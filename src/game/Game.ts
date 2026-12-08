@@ -1,0 +1,132 @@
+import { Application, Container } from 'pixi.js';
+import { ECS } from '../engine/ecs';
+import { GameLoop } from '../engine/loop';
+import { Input } from '../engine/input';
+import { Camera } from '../engine/camera';
+import { Physics, PhysicsDebugDraw } from '../engine/physics';
+import type { Components } from './components';
+import {
+  cameraSystem,
+  physicsSystem,
+  playerControlSystem,
+  renderSyncSystem,
+} from './systems';
+import { buildTestWorld } from './testWorld';
+import { uiStore } from '../ui/store';
+
+/** Owns every engine service and runs the systems in order. */
+export class Game {
+  readonly app = new Application();
+  readonly ecs = new ECS<Components>();
+  readonly physics = new Physics();
+  readonly camera = new Camera();
+  input!: Input;
+  loop!: GameLoop;
+
+  /** Meter-scaled world. Children are positioned in meters. */
+  readonly worldLayer = new Container();
+  readonly groundLayer = new Container();
+  readonly objectLayer = new Container();
+  readonly debugLayer = new Container();
+  /** Screen-space layer (pixels) for in-canvas HUD such as the minimap later. */
+  readonly screenLayer = new Container();
+
+  debugDraw!: PhysicsDebugDraw;
+  debug = false;
+  paused = false;
+  private statsTimer = 0;
+
+  async init(mount: HTMLElement): Promise<void> {
+    await this.app.init({
+      resizeTo: window,
+      background: '#15171c',
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      preference: 'webgl',
+    });
+    mount.appendChild(this.app.canvas);
+    this.app.ticker.stop(); // our GameLoop drives rendering
+
+    this.input = new Input(this.app.canvas);
+    this.objectLayer.sortableChildren = true;
+    this.worldLayer.addChild(this.groundLayer, this.objectLayer, this.debugLayer);
+    this.app.stage.addChild(this.worldLayer, this.screenLayer);
+
+    this.debugDraw = new PhysicsDebugDraw(this.physics);
+    this.debugLayer.addChild(this.debugDraw.g);
+
+    // Free physics bodies and views when components are removed.
+    this.ecs.onRemove = (_e, key, value) => {
+      if (key === 'body') this.physics.remove(value as Components['body']);
+      if (key === 'view') (value as Components['view']).destroy({ children: true });
+    };
+
+    const onResize = () => this.camera.resize(this.app.screen.width, this.app.screen.height);
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    buildTestWorld(this);
+
+    this.loop = new GameLoop({
+      fixedUpdate: (dt) => this.fixedUpdate(dt),
+      update: (dt, alpha) => this.update(dt, alpha),
+    });
+    this.loop.start();
+  }
+
+  private fixedUpdate(dt: number): void {
+    if (this.paused) return;
+    playerControlSystem(this, dt);
+    physicsSystem(this, dt);
+    this.ecs.flush();
+  }
+
+  private update(dt: number, alpha: number): void {
+    this.input.poll();
+
+    if (this.input.pressed('debug')) {
+      this.debug = !this.debug;
+      this.debugDraw.g.visible = this.debug;
+      uiStore.set({ debug: this.debug });
+    }
+    if (this.input.pressed('pause')) {
+      this.paused = !this.paused;
+      uiStore.set({ paused: this.paused });
+    }
+
+    renderSyncSystem(this, this.paused ? 1 : alpha);
+    cameraSystem(this, dt, this.paused ? 1 : alpha);
+    if (this.debug) this.debugDraw.draw(this.camera.scale, this.camera.viewRect());
+
+    this.app.renderer.render(this.app.stage);
+    this.publishStats(dt);
+    this.input.endFrame();
+  }
+
+  private publishStats(dt: number): void {
+    this.statsTimer += dt;
+    if (this.statsTimer < 0.25) return;
+    this.statsTimer = 0;
+    const player = this.ecs.query('player', 'transform')[0];
+    const t = player !== undefined ? this.ecs.get(player, 'transform') : undefined;
+    const b = player !== undefined ? this.ecs.get(player, 'body') : undefined;
+    const c = player !== undefined ? this.ecs.get(player, 'character') : undefined;
+    const v = b?.getLinearVelocity();
+    uiStore.set({
+      stats: {
+        fps: Math.round(this.loop.fps),
+        steps: this.loop.stepsLastFrame,
+        entities: this.ecs.count(),
+        bodies: this.physics.bodyCount(),
+        x: t?.x ?? 0,
+        y: t?.y ?? 0,
+        speedKmh: v ? Math.hypot(v.x, v.y) * 3.6 : 0,
+        moveState: c?.moveState ?? '-',
+        zoom: this.camera.zoom,
+        device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
+        renderer: this.app.renderer.name,
+      },
+    });
+  }
+}
