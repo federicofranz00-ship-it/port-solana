@@ -1,0 +1,123 @@
+{
+  "pack": "style-test",
+  "notes": "Step 2 look-development pack. Prompts are assembled by tools/prompt.mjs (style prefix + prompt + background + negative).",
+  "assets": [
+    {
+      "id": "veh_sedan_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original mid-size four-door family sedan (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the roof, hood, trunk lid and the top edges of the doors. Clean glossy white paint, dark tinted windshield, rear window and side windows, thin chrome window trim, side mirrors, slim headlights at the top and red tail lights at the bottom, tires barely visible at the edges. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.8,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_sedan_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sedan_body",
+      "prompt": "Edit this exact car: keep its exact outline, size, position, wheels, paint, hood and trunk unchanged, but remove the roof and all the window glass so we look down into the cabin: two front seats and a rear bench in dark charcoal fabric, a dashboard with a steering wheel on the left side (driver seat on the left), center console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.8,
+        "alignTo": "veh_sedan_body"
+      }
+    },
+    {
+      "id": "veh_sedan_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sedan_body",
+      "prompt": "Edit this exact car: keep everything identical except remove the hood panel completely so the engine bay is visible from above: an inline four-cylinder engine cover, battery, coolant reservoir, air intake box, hoses and wiring, radiator at the front. Same position and size as the original car.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.8,
+        "alignTo": "veh_sedan_body"
+      }
+    },
+    {
+      "id": "veh_sedan_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sedan_body",
+      "prompt": "Edit this exact car: keep everything identical except remove the trunk lid completely so the empty cargo area is visible from above: black carpeted trunk floor, a spare-wheel cover, the rear seat back at the front of the trunk. Same position and size as the original car.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.8,
+        "alignTo": "veh_sedan_body"
+      }
+    },
+    {
+      "id": "chr_hero_concept",
+      "kind": "reference",
+      "aspect": "3:4",
+      "prompt": "Character design reference sheet of an original video game protagonist: a man in his mid-thirties with warm brown skin, close-cropped black hair with a sharp skin fade, a thin mustache, an athletic build, wearing a sky-blue short-sleeve camp-collar shirt with a single coral stripe across the chest, charcoal chino pants and white sneakers. Relaxed confident stance. Three views side by side: front view, back view and a straight top-down view from directly above. Clean neutral light grey background, even lighting, painterly-realistic game concept art.",
+      "post": {
+        "keepRaw": true
+      }
+    },
+    {
+      "id": "chr_hero_parts",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "refs": [
+        "chr_hero_concept"
+      ],
+      "prompt": "Character sprite parts for a top-down 2D game of the same man as the reference image (a man in his mid-thirties with warm brown skin, close-cropped black hair with a sharp skin fade, a thin mustache, an athletic build, wearing a sky-blue short-sleeve camp-collar shirt with a single coral stripe across the chest, charcoal chino pants and white sneakers). Every part is seen exactly from directly above, as a camera on the ceiling would see it, laid out separately with generous empty space between them, all pointing up. Six parts in two rows of three, same scale: top row: 1) the head seen from directly above: mostly the top of the close-cropped black hair, with only the tip of the nose and the ears visible, 2) the shoulders and upper torso seen from directly above: the sky-blue shirt over broad shoulders with the collar, as a rounded oval, no head and no arms, 3) the left arm seen from above lying straight: short blue sleeve, brown forearm and hand. Bottom row: 4) the matching right arm, 5) the left white sneaker seen from directly above with a little charcoal trouser hem, 6) the matching right sneaker.",
+      "post": {
+        "slice": [
+          "head",
+          "torso",
+          "arm_l",
+          "arm_r",
+          "foot_l",
+          "foot_r"
+        ],
+        "rotate": 90,
+        "pxPerMeter": 64,
+        "partRotate": {
+          "head": 270
+        },
+        "notes": "v1 sheet drew the face toward the bottom, so the head turns the other way"
+      }
+    },
+    {
+      "id": "tex_asphalt",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Asphalt road surface texture seen from directly above: warm dark grey aggregate asphalt with subtle sun-faded patches, tiny cracks and a few dark oil stains, realistic but slightly painterly. No road markings.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "tex_sidewalk",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Light warm grey concrete sidewalk seen from directly above: square concrete slabs about one meter wide separated by thin expansion joints, subtle staining and wear, a few tiny cracks, painterly-realistic.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "bld_minimarket_roof",
+      "kind": "sprite",
+      "aspect": "4:3",
+      "prompt": "The flat roof of a small single-storey corner convenience store seen exactly from above: rectangular white membrane roof with a low coral-painted parapet around the edge, two grey rooftop air-conditioning units with fan grilles, a vent pipe, a roof hatch, some weathering streaks and drainage marks. Only the roof is visible, perfectly rectangular footprint filling most of the image.",
+      "post": {
+        "widthMeters": 18
+      }
+    },
+    {
+      "id": "veg_palm",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A tall coconut palm tree seen exactly from directly above: a round crown of about twelve long feathery green fronds radiating from the center like a star, a few yellowed older fronds, small cluster of coconuts at the center. Only the crown is visible from above.",
+      "post": {
+        "widthMeters": 6
+      }
+    }
+  ]
+}
