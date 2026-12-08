@@ -19,7 +19,9 @@ interface Manifest {
   assets: Record<string, Entry>;
 }
 
-const BASE = '/assets/';
+// The gallery always lives at <root>/dev/gallery/, so assets resolve relative to the page.
+// This works in dev, on Vercel and inside a Claude artifact (served from a sub-path).
+const BASE = new URL('../../assets/', location.href).href;
 const IS_DEV = import.meta.env.DEV;
 const PAINTS = ['#f3f3f0', '#c8102e', '#1f4fa3', '#2de2d2', '#ff8a7a', '#ffd166', '#1c1c1f', '#4c8c3a'];
 
@@ -48,6 +50,7 @@ function App() {
     <>
       <header>
         <h1>Port Solana · asset gallery</h1>
+        <a class="back" href="../../index.html">← Play the game</a>
         <p>
           {ids.length} assets · {ids.reduce((s, id) => s + m.assets[id].variants.length, 0)} variants ·{' '}
           {IS_DEV ? 'click a variant to publish it' : 'read-only (choices are made in the dev build)'}

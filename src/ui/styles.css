@@ -120,3 +120,18 @@ kbd {
 .pause p {
   color: #c8ccd4;
 }
+
+.gallery-link {
+  position: absolute;
+  top: 38px;
+  right: 18px;
+  pointer-events: auto;
+  color: #9aa3b2;
+  font-size: 12px;
+  text-decoration: none;
+}
+.gallery-link:hover,
+.gallery-link:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}

@@ -8,6 +8,7 @@ export function App() {
   return (
     <>
       <div class="brand">PORT SOLANA <span>pre-alpha</span></div>
+      <a class="gallery-link" href="dev/gallery/index.html">Asset gallery →</a>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
       <Controls />
       {s.paused && (

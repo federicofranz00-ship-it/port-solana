@@ -188,3 +188,6 @@ section h2 {
   font-size: 11px;
   color: #8a909a;
 }
+
+.back { color: #9aa3b2; font-size: 13px; text-decoration: none; }
+.back:hover, .back:focus-visible { color: #fff; text-decoration: underline; }
