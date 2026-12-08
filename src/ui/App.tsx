@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { uiStore, type UIState } from './store';
+import { uiStore, type UIState, type VehicleHud } from './store';
 
 export function App() {
   const [s, setS] = useState<UIState>(uiStore.state);
@@ -11,6 +11,7 @@ export function App() {
       <div class="dev-links">
         <a href="dev/editor/index.html">Map editor →</a>
         <a href="dev/gallery/index.html">Asset gallery →</a>
+        <a href="dev/rig/index.html">Vehicle rigs →</a>
       </div>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
       {s.location && <div class="location">{s.location}</div>}
@@ -25,7 +26,8 @@ export function App() {
           ))}
         </div>
       )}
-      <Controls />
+      {s.vehicle && <Speedo v={s.vehicle} />}
+      <Controls driving={!!s.vehicle} />
       {s.paused && (
         <div class="pause">
           <h1>Paused</h1>
@@ -50,13 +52,52 @@ function DebugOverlay({ s }: { s: NonNullable<UIState['stats']> }) {
   );
 }
 
-function Controls() {
+function Speedo({ v }: { v: VehicleHud }) {
+  const bars = 14;
+  const lit = Math.round(v.rpm * bars);
+  return (
+    <div class="speedo">
+      <div class="speedo-name">{v.name}</div>
+      <div class="speedo-main">
+        <b>{v.kmh}</b>
+        <span>km/h</span>
+        <i class="gear">{v.gear}</i>
+      </div>
+      <div class="revs">
+        {Array.from({ length: bars }, (_, i) => (
+          <s key={i} class={i < lit ? (i >= bars - 2 ? 'on red' : i >= bars - 4 ? 'on amber' : 'on') : ''} />
+        ))}
+      </div>
+      <div class="speedo-row">
+        <span class={`ind ${v.indicator === 'left' || v.indicator === 'hazard' ? 'on' : ''}`}>◀</span>
+        <span class={`lamp ${v.lights ? 'on' : ''}`}>●</span>
+        {v.police && <span class={`siren ${v.siren ? 'on' : ''}`}>◆</span>}
+        <span class={`ind ${v.indicator === 'right' || v.indicator === 'hazard' ? 'on' : ''}`}>▶</span>
+        <span class="health"><i style={{ width: `${v.health * 100}%`, background: v.health > 0.5 ? '#6fd36f' : v.health > 0.25 ? '#e8b53a' : '#e0453a' }} /></span>
+      </div>
+    </div>
+  );
+}
+
+function Controls({ driving }: { driving: boolean }) {
   const [open, setOpen] = useState(true);
   if (!open)
     return (
       <button class="controls-toggle" onClick={() => setOpen(true)}>
         Controls
       </button>
+    );
+  if (driving)
+    return (
+      <div class="controls">
+        <button class="close" onClick={() => setOpen(false)} aria-label="Hide controls">×</button>
+        <div><kbd>W</kbd><kbd>S</kbd> throttle · brake / reverse</div>
+        <div><kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> handbrake</div>
+        <div><kbd>E</kbd> get out (at speed: bail out)</div>
+        <div><kbd>H</kbd> horn · <kbd>L</kbd> lights · <kbd>G</kbd> siren</div>
+        <div><kbd>Z</kbd><kbd>C</kbd> indicators · <kbd>X</kbd> hazards</div>
+        <div class="muted">Pad: RT / LT throttle and brake, A handbrake</div>
+      </div>
     );
   return (
     <div class="controls">
@@ -65,7 +106,7 @@ function Controls() {
       <div><kbd>Shift</kbd> sprint · <kbd>Alt</kbd> walk</div>
       <div><kbd>Right mouse</kbd> aim at cursor</div>
       <div><kbd>Wheel</kbd> / <kbd>+</kbd><kbd>-</kbd> zoom</div>
-      <div><kbd>E</kbd> / <kbd>Q</kbd> interact · <kbd>Click</kbd> punch</div>
+      <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars · <kbd>Click</kbd> punch</div>
       <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
       <div><kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
       <div class="muted">Gamepad supported</div>

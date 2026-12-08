@@ -96,6 +96,11 @@ export class CharacterRig {
   }
   private pants: number;
 
+  /** Shirt colour (multiplies the torso sprite). */
+  setShirt(tint: number): void {
+    (this.parts.torso.node as Container & { tint: number }).tint = tint;
+  }
+
   get fallen(): boolean {
     return this.fallK > 0.5 || this.fallGoal > 0;
   }

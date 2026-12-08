@@ -2824,6 +2824,528 @@
       "published": {
         "main": "sprites/int_exam_bed.png"
       }
+    },
+    "veh_pickup_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_00.png",
+          "files": {
+            "main": "variants/veh_pickup_body/v1.png",
+            "paint": "variants/veh_pickup_body/v1_paint.png"
+          },
+          "size": [
+            352,
+            155
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_01.png",
+          "files": {
+            "main": "variants/veh_pickup_body/v2.png",
+            "paint": "variants/veh_pickup_body/v2_paint.png"
+          },
+          "size": [
+            352,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_pickup_body.png",
+        "paint": "sprites/veh_pickup_body__paint.png"
+      }
+    },
+    "veh_suv_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_02.png",
+          "files": {
+            "main": "variants/veh_suv_body/v1.png",
+            "paint": "variants/veh_suv_body/v1_paint.png"
+          },
+          "size": [
+            314,
+            143
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_03.png",
+          "files": {
+            "main": "variants/veh_suv_body/v2.png",
+            "paint": "variants/veh_suv_body/v2_paint.png"
+          },
+          "size": [
+            314,
+            151
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_suv_body.png",
+        "paint": "sprites/veh_suv_body__paint.png"
+      }
+    },
+    "veh_police_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_04.png",
+          "files": {
+            "main": "variants/veh_police_body/v1.png"
+          },
+          "size": [
+            320,
+            135
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_11.png",
+          "files": {
+            "main": "variants/veh_police_body/v2.png"
+          },
+          "size": [
+            320,
+            141
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_police_body.png"
+      }
+    },
+    "veh_sports_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_05.png",
+          "files": {
+            "main": "variants/veh_sports_body/v1.png",
+            "paint": "variants/veh_sports_body/v1_paint.png"
+          },
+          "size": [
+            288,
+            142
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_06.png",
+          "files": {
+            "main": "variants/veh_sports_body/v2.png",
+            "paint": "variants/veh_sports_body/v2_paint.png"
+          },
+          "size": [
+            288,
+            140
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sports_body.png",
+        "paint": "sprites/veh_sports_body__paint.png"
+      }
+    },
+    "veh_muscle_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_07.png",
+          "files": {
+            "main": "variants/veh_muscle_body/v1.png",
+            "paint": "variants/veh_muscle_body/v1_paint.png"
+          },
+          "size": [
+            314,
+            143
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_08.png",
+          "files": {
+            "main": "variants/veh_muscle_body/v2.png",
+            "paint": "variants/veh_muscle_body/v2_paint.png"
+          },
+          "size": [
+            314,
+            137
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_muscle_body.png",
+        "paint": "sprites/veh_muscle_body__paint.png"
+      }
+    },
+    "veh_compact_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__b1raw_09.png",
+          "files": {
+            "main": "variants/veh_compact_body/v1.png",
+            "paint": "variants/veh_compact_body/v1_paint.png"
+          },
+          "size": [
+            256,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__b1raw_10.png",
+          "files": {
+            "main": "variants/veh_compact_body/v2.png",
+            "paint": "variants/veh_compact_body/v2_paint.png"
+          },
+          "size": [
+            256,
+            146
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_compact_body.png",
+        "paint": "sprites/veh_compact_body__paint.png"
+      }
+    },
+    "veh_compact_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_compact_1.png",
+          "files": {
+            "main": "variants/veh_compact_interior/v1.png"
+          },
+          "size": [
+            256,
+            146
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_compact_interior.png"
+      }
+    },
+    "veh_compact_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_compact_2.png",
+          "files": {
+            "main": "variants/veh_compact_engine/v1.png"
+          },
+          "size": [
+            256,
+            146
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_compact_engine.png"
+      }
+    },
+    "veh_muscle_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_muscle_1.png",
+          "files": {
+            "main": "variants/veh_muscle_interior/v1.png"
+          },
+          "size": [
+            314,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_muscle_interior.png"
+      }
+    },
+    "veh_muscle_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_muscle_2.png",
+          "files": {
+            "main": "variants/veh_muscle_engine/v1.png"
+          },
+          "size": [
+            314,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_muscle_engine.png"
+      }
+    },
+    "veh_muscle_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_muscle_3.png",
+          "files": {
+            "main": "variants/veh_muscle_trunk/v1.png"
+          },
+          "size": [
+            314,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_muscle_trunk.png"
+      }
+    },
+    "veh_pickup_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_pickup_1.png",
+          "files": {
+            "main": "variants/veh_pickup_interior/v1.png"
+          },
+          "size": [
+            352,
+            155
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_pickup_interior.png"
+      }
+    },
+    "veh_pickup_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_pickup_2.png",
+          "files": {
+            "main": "variants/veh_pickup_engine/v1.png"
+          },
+          "size": [
+            352,
+            155
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_pickup_engine.png"
+      }
+    },
+    "veh_police_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_police_1.png",
+          "files": {
+            "main": "variants/veh_police_interior/v1.png"
+          },
+          "size": [
+            320,
+            135
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_police_interior.png"
+      }
+    },
+    "veh_police_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_police_2.png",
+          "files": {
+            "main": "variants/veh_police_engine/v1.png"
+          },
+          "size": [
+            320,
+            135
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_police_engine.png"
+      }
+    },
+    "veh_police_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_police_3.png",
+          "files": {
+            "main": "variants/veh_police_trunk/v1.png"
+          },
+          "size": [
+            320,
+            135
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_police_trunk.png"
+      }
+    },
+    "veh_sports_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_sports_1.png",
+          "files": {
+            "main": "variants/veh_sports_interior/v1.png"
+          },
+          "size": [
+            288,
+            142
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sports_interior.png"
+      }
+    },
+    "veh_sports_frunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_sports_2.png",
+          "files": {
+            "main": "variants/veh_sports_frunk/v1.png"
+          },
+          "size": [
+            288,
+            142
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sports_frunk.png"
+      }
+    },
+    "veh_sports_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_sports_3.png",
+          "files": {
+            "main": "variants/veh_sports_engine/v1.png"
+          },
+          "size": [
+            288,
+            142
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sports_engine.png"
+      }
+    },
+    "veh_suv_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_suv_1.png",
+          "files": {
+            "main": "variants/veh_suv_interior/v1.png"
+          },
+          "size": [
+            314,
+            143
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_suv_interior.png"
+      }
+    },
+    "veh_suv_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_suv_2.png",
+          "files": {
+            "main": "variants/veh_suv_engine/v1.png"
+          },
+          "size": [
+            314,
+            143
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_suv_engine.png"
+      }
     }
   }
 }

@@ -28,6 +28,7 @@ export function physicsSystem(game: Game, dt: number): void {
 /** On-foot movement for the player: accelerate toward the input direction. */
 export function playerControlSystem(game: Game, dt: number): void {
   const { ecs, input, camera } = game;
+  if (game.vehicles?.boarding.busy) return;
   for (const e of ecs.query('player', 'character', 'body', 'transform')) {
     const c = ecs.req(e, 'character');
     const b = ecs.req(e, 'body');
@@ -144,7 +145,7 @@ export function playerActionSystem(game: Game, dt: number): void {
     const t = ecs.req(e, 'transform');
     const b = ecs.get(e, 'body');
     const isPlayer = ecs.has(e, 'player');
-    if (isPlayer && !rig.fallen && !game.paused) {
+    if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy) {
       c.crouch = input.held('crouch');
       if (input.pressed('handsUp')) c.handsUp = !c.handsUp;
       if (input.pressed('attack') && !input.held('aim') && !c.handsUp) rig.punch();

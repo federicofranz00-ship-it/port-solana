@@ -39,6 +39,30 @@ function assetTools(): Plugin {
         }
       });
 
+      // /dev/rig: POST /__rig/save?id=<vehicle> with the model JSON -> public/vehicles/<id>.json
+      server.middlewares.use('/__rig/save', (req, res) => {
+        const id = new URL(req.url ?? '', 'http://x').searchParams.get('id') ?? '';
+        if (req.method !== 'POST' || !/^[a-z0-9_]+$/.test(id)) {
+          res.statusCode = 400;
+          res.end('bad request');
+          return;
+        }
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', async () => {
+          try {
+            const text = Buffer.concat(chunks).toString('utf8');
+            const data = JSON.parse(text);
+            if (data.id !== id || !Array.isArray(data.doors) || !data.handling) throw new Error('not a vehicle');
+            await writeFile(resolve(__dirname, 'public/vehicles', `${id}.json`), text);
+            res.end('ok');
+          } catch (e) {
+            res.statusCode = 500;
+            res.end(String(e));
+          }
+        });
+      });
+
       // /dev/editor: POST /__map/save?name=<map> with the map JSON as body -> public/maps/<map>.json
       server.middlewares.use('/__map/save', (req, res) => {
         const name = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '';
@@ -75,6 +99,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         gallery: resolve(__dirname, 'dev/gallery/index.html'),
         editor: resolve(__dirname, 'dev/editor/index.html'),
+        rig: resolve(__dirname, 'dev/rig/index.html'),
       },
     },
   },

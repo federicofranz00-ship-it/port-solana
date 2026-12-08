@@ -2,6 +2,8 @@ import type { Body } from 'planck';
 import type { Container } from 'pixi.js';
 import type { ECS } from '../engine/ecs';
 import type { CharacterRig } from './rig';
+import type { Vehicle } from '../vehicles/vehicle';
+import type { Npc } from './npc';
 
 /** World-space pose in meters / radians, with the previous fixed-step pose for interpolation. */
 export interface Transform {
@@ -43,6 +45,8 @@ export interface Components {
   /** Rotate the view by `character.facing` instead of the physics angle. */
   faceView: true;
   rig: CharacterRig;
+  vehicle: Vehicle;
+  npc: Npc;
 }
 
 export type GameECS = ECS<Components>;

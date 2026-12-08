@@ -1,0 +1,30 @@
+{
+  "id": "police",
+  "name": "Patrol Interceptor",
+  "class": "police",
+  "art": { "body": "veh_police_body", "interior": "veh_police_interior", "engine": "veh_police_engine", "trunk": "veh_police_trunk" },
+  "paint": false,
+  "length": 4.98,
+  "width": 1.92,
+  "axles": { "front": 1.5, "rear": -1.5, "halfTrack": 0.82 },
+  "tire": { "w": 0.26, "d": 0.7 },
+  "doors": [
+    { "id": "fl", "side": -1, "poly": [[0.95, -0.95], [-0.3, -0.95], [-0.3, -0.65], [0.9, -0.63]], "hinge": [0.93, -0.9], "open": 1.15, "seat": [0.1, -0.38] },
+    { "id": "fr", "side": 1, "poly": [[0.95, 0.95], [-0.3, 0.95], [-0.3, 0.65], [0.9, 0.63]], "hinge": [0.93, 0.9], "open": -1.15, "seat": [0.1, 0.38] },
+    { "id": "rl", "side": -1, "poly": [[-0.3, -0.95], [-1.35, -0.93], [-1.35, -0.65], [-0.3, -0.65]], "hinge": [-0.32, -0.9], "open": 1.1 },
+    { "id": "rr", "side": 1, "poly": [[-0.3, 0.95], [-1.35, 0.93], [-1.35, 0.65], [-0.3, 0.65]], "hinge": [-0.32, 0.9], "open": -1.1 }
+  ],
+  "hood": { "poly": [[1.05, -0.82], [2.25, -0.8], [2.45, -0.5], [2.48, 0], [2.45, 0.5], [2.25, 0.8], [1.05, 0.82], [1.0, 0]], "hingeX": 1.02 },
+  "trunk": { "poly": [[-1.5, -0.8], [-2.3, -0.75], [-2.45, -0.4], [-2.45, 0.4], [-2.3, 0.75], [-1.5, 0.8], [-1.45, 0]], "hingeX": -1.48 },
+  "lights": { "head": [[2.3, -0.75], [2.3, 0.75]], "tail": [[-2.4, -0.75], [-2.4, 0.75]] },
+  "lightbar": { "red": [-0.1, -0.38], "blue": [-0.1, 0.38] },
+  "exhaust": [-2.55, 0.5],
+  "engine": [1.75, 0],
+  "handling": {
+    "mass": 1850, "drivetrain": "RWD", "peakTorque": 470, "peakRpm": 4200, "idleRpm": 750, "redline": 6200,
+    "gears": [2.9, 1.9, 1.4, 1.1, 0.88, 0.7], "reverse": 3.0, "finalDrive": 3.3, "shiftTime": 0.22,
+    "wheelRadius": 0.34, "brakeTorque": 8200, "brakeBias": 0.64, "abs": true,
+    "grip": 1.15, "rearGrip": 0.97, "cornering": 11, "steerLock": 0.6, "steerSpeed": 2.8,
+    "handbrakeGrip": 0.42, "cgHeight": 0.55, "drag": 0.45, "rolling": 0.015, "fragility": 0.75
+  }
+}

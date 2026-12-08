@@ -1,0 +1,2 @@
+.rig-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; cursor: crosshair; touch-action: none; }
+.rig-stage canvas { position: absolute; inset: 0; }

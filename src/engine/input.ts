@@ -20,7 +20,14 @@ export type Action =
   | 'lanes'
   | 'zoomIn'
   | 'zoomOut'
-  | 'pause';
+  | 'pause'
+  | 'handbrake'
+  | 'horn'
+  | 'lights'
+  | 'indLeft'
+  | 'indRight'
+  | 'hazard'
+  | 'siren';
 
 interface Binding {
   keys?: string[];
@@ -47,6 +54,14 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   zoomIn: { keys: ['Equal', 'NumpadAdd'] },
   zoomOut: { keys: ['Minus', 'NumpadSubtract'] },
   pause: { keys: ['Escape', 'KeyP'], pad: [9] },
+  // driving
+  handbrake: { keys: ['Space'], pad: [0] },
+  horn: { keys: ['KeyH'], pad: [10] },
+  lights: { keys: ['KeyL'], pad: [5] },
+  indLeft: { keys: ['KeyZ'] },
+  indRight: { keys: ['KeyC'] },
+  hazard: { keys: ['KeyX'] },
+  siren: { keys: ['KeyG'], pad: [4] },
 };
 
 const BLOCK_DEFAULT = new Set([
@@ -73,6 +88,7 @@ export class Input {
   private padButtons: boolean[] = [];
   private padPrev: boolean[] = [];
   private padAxes: number[] = [0, 0, 0, 0];
+  private padValues: number[] = [];
   private wheel = 0;
 
   bindings = DEFAULT_BINDINGS;
@@ -136,10 +152,12 @@ export class Input {
     if (!pad) {
       this.padButtons = [];
       this.padAxes = [0, 0, 0, 0];
+      this.padValues = [];
       return;
     }
     this.padButtons = pad.buttons.map((b) => b.pressed || b.value > 0.5);
     this.padAxes = [0, 1, 2, 3].map((i) => pad.axes[i] ?? 0);
+    this.padValues = pad.buttons.map((b) => b.value);
     const active =
       this.padButtons.some(Boolean) || this.padAxes.some((a) => Math.abs(a) > DEADZONE);
     if (active) this.lastDevice = 'pad';
@@ -169,6 +187,11 @@ export class Input {
       (b.mouse?.some((m) => this.mousePressed.has(m)) ?? false) ||
       (b.pad?.some((p) => this.padButtons[p] && !this.padPrev[p]) ?? false)
     );
+  }
+
+  /** Analog value of a gamepad button (triggers 6 and 7), 0..1. */
+  padValue(i: number): number {
+    return this.padValues[i] ?? 0;
   }
 
   /** Movement vector, length 0..1. Screen space: +x right, +y down. */

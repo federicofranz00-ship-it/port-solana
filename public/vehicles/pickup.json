@@ -1,0 +1,29 @@
+{
+  "id": "pickup",
+  "name": "Haulmark",
+  "class": "pickup",
+  "art": { "body": "veh_pickup_body", "interior": "veh_pickup_interior", "engine": "veh_pickup_engine" },
+  "paint": true,
+  "length": 5.45,
+  "width": 1.98,
+  "axles": { "front": 1.75, "rear": -1.75, "halfTrack": 0.85 },
+  "tire": { "w": 0.3, "d": 0.8 },
+  "doors": [
+    { "id": "fl", "side": -1, "poly": [[1.0, -0.98], [0.0, -0.98], [0.0, -0.7], [0.95, -0.68]], "hinge": [0.98, -0.93], "open": 1.1, "seat": [0.3, -0.4] },
+    { "id": "fr", "side": 1, "poly": [[1.0, 0.98], [0.0, 0.98], [0.0, 0.7], [0.95, 0.68]], "hinge": [0.98, 0.93], "open": -1.1, "seat": [0.3, 0.4] },
+    { "id": "rl", "side": -1, "poly": [[0.0, -0.98], [-0.8, -0.98], [-0.8, -0.7], [0.0, -0.7]], "hinge": [-0.02, -0.93], "open": 1.05 },
+    { "id": "rr", "side": 1, "poly": [[0.0, 0.98], [-0.8, 0.98], [-0.8, 0.7], [0.0, 0.7]], "hinge": [-0.02, 0.93], "open": -1.05 }
+  ],
+  "hood": { "poly": [[1.12, -0.85], [2.55, -0.85], [2.7, -0.5], [2.72, 0], [2.7, 0.5], [2.55, 0.85], [1.12, 0.85], [1.08, 0]], "hingeX": 1.1 },
+  "lights": { "head": [[2.6, -0.78], [2.6, 0.78]], "tail": [[-2.72, -0.88], [-2.72, 0.88]] },
+  "exhaust": [-2.6, 0.6],
+  "engine": [2.0, 0],
+  "handling": {
+    "mass": 2300, "drivetrain": "AWD", "rearBias": 0.75, "peakTorque": 470, "peakRpm": 3200, "idleRpm": 700, "redline": 5600,
+    "gears": [4.0, 2.4, 1.55, 1.15, 0.9, 0.72], "reverse": 3.6, "finalDrive": 3.55, "shiftTime": 0.32,
+    "wheelRadius": 0.39, "brakeTorque": 8400, "brakeBias": 0.68, "abs": true,
+    "grip": 0.98, "rearGrip": 0.95, "cornering": 8.5, "steerLock": 0.6, "steerSpeed": 2.1,
+    "handbrakeGrip": 0.45, "cgHeight": 0.85, "drag": 0.66, "rolling": 0.018, "fragility": 0.75
+  },
+  "colors": [15987696, 2763310, 13111342, 2051235, 9227415, 7022391, 14262593, 3817287]
+}

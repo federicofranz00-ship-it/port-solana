@@ -200,3 +200,37 @@ kbd {
   color: #e8e2d4;
   pointer-events: none;
 }
+
+/* --- driving HUD -------------------------------------------------------------------- */
+.speedo {
+  position: fixed;
+  right: 196px;
+  bottom: 22px;
+  min-width: 170px;
+  padding: 10px 14px 9px;
+  border-radius: 12px;
+  background: rgba(12, 14, 18, 0.72);
+  color: #f2efe6;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.speedo-name { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+.speedo-main { display: flex; align-items: baseline; gap: 6px; }
+.speedo-main b { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.speedo-main span { font-size: 12px; opacity: 0.7; }
+.speedo-main .gear { margin-left: auto; font-style: normal; font-size: 22px; font-weight: 700; color: #ffd166; }
+.revs { display: flex; gap: 3px; margin: 4px 0 6px; }
+.revs s { flex: 1; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+.revs s.on { background: #8fd3f4; }
+.revs s.on.amber { background: #ffb347; }
+.revs s.on.red { background: #ff4d3d; }
+.speedo-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.speedo-row span { opacity: 0.25; }
+.speedo-row .on { opacity: 1; }
+.speedo-row .ind.on { color: #7dff4f; }
+.speedo-row .lamp.on { color: #9fd0ff; }
+.speedo-row .siren.on { color: #ff4d6d; animation: siren 0.5s steps(2) infinite; }
+@keyframes siren { 50% { color: #4d7dff; } }
+.speedo-row .health { margin-left: auto; width: 54px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); opacity: 1; overflow: hidden; }
+.speedo-row .health i { display: block; height: 100%; }

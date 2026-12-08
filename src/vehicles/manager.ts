@@ -1,0 +1,452 @@
+import type { Contact } from 'planck';
+import type { Game } from '../game/Game';
+import type { Entity } from '../engine/ecs';
+import type { Vec } from '../map/types';
+import { Audio } from '../engine/audio';
+import { uiStore } from '../ui/store';
+import { VehicleArt } from './art';
+import { Effects } from './effects';
+import type { VehicleModel } from './model';
+import { SurfaceMap } from './surface';
+import { spawnVehicle, toLocal, toWorld, type Vehicle } from './vehicle';
+import { Boarding } from './boarding';
+import { spawnNpc, seatNpc } from '../game/npc';
+
+const SPAWN_R = 110;
+const DESPAWN_R = 170;
+
+interface Slot {
+  id: string;
+  x: number;
+  y: number;
+  rot: number;
+  model?: string;
+  color?: number;
+  driver?: boolean;
+  engineOn?: boolean;
+}
+
+interface Hit {
+  e: Entity;
+  other: unknown;
+  impulse: number;
+  point: Vec;
+  normal: Vec;
+}
+
+/**
+ * Owns vehicle data and the per-frame vehicle logic: spawning from parking slots, the tyre sim,
+ * collision damage, fire and explosions, lights, particles and the player's car sounds.
+ */
+export class VehicleManager {
+  readonly art: VehicleArt;
+  readonly surface: SurfaceMap;
+  readonly effects = new Effects();
+  readonly audio = new Audio();
+  readonly boarding: Boarding;
+  private slots: Slot[] = [];
+  private taken = new Set<string>();
+  private hits: Hit[] = [];
+  private t = 0;
+
+  private constructor(
+    private game: Game,
+    readonly models: Map<string, VehicleModel>,
+  ) {
+    this.art = new VehicleArt(game.map?.art);
+    this.surface = new SurfaceMap(game.map!.geo);
+    game.objectLayer.addChild(this.effects.layer, this.effects.ground);
+    this.boarding = new Boarding(game, this);
+    game.physics.world.on('post-solve', (c: Contact, imp: { normalImpulses: number[] }) => this.onContact(c, imp));
+    this.buildSlots();
+  }
+
+  static async load(game: Game): Promise<VehicleManager> {
+    const base = `${import.meta.env.BASE_URL}vehicles/`;
+    const index = (await (await fetch(`${base}index.json`)).json()) as { models: string[] };
+    const list = await Promise.all(index.models.map((id) => fetch(`${base}${id}.json`).then((r) => r.json() as Promise<VehicleModel>)));
+    return new VehicleManager(game, new Map(list.map((m) => [m.id, m])));
+  }
+
+  model(id: string): VehicleModel {
+    return this.models.get(id) ?? this.models.values().next().value!;
+  }
+
+  // --- spawning ----------------------------------------------------------------------------
+
+  private buildSlots(): void {
+    const geo = this.game.map!.geo;
+    const ids = [...this.models.keys()];
+    // parking slots from the map: the lot by the start point shows off the whole roster
+    const sp = geo.data.spawn;
+    const parked = geo.data.props
+      .filter((p) => p.type === 'parked_car')
+      .sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
+    parked.forEach((p, i) => this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model: ids[i % ids.length] }));
+    // a couple of cars idling at the kerb with someone at the wheel (to carjack)
+    const s = geo.data.spawn;
+    const lanes = [...geo.lanes.lanes.values()]
+      .filter((l) => l.index === l.count - 1 && l.line.length > 40)
+      .map((l) => ({ l, d: Math.hypot(l.line.at(l.line.length / 2).p[0] - s.x, l.line.at(l.line.length / 2).p[1] - s.y) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3);
+    lanes.forEach(({ l }, i) => {
+      const { p, t } = l.line.at(l.line.length * 0.45);
+      const n: Vec = [-t[1], t[0]];
+      // right of travel, near the kerb
+      const q: Vec = [p[0] + n[0] * 0.9, p[1] + n[1] * 0.9];
+      this.slots.push({ id: `idle${i}`, x: q[0], y: q[1], rot: Math.atan2(t[1], t[0]), model: ids[(i * 3 + 1) % ids.length], driver: true, engineOn: true });
+    });
+  }
+
+  private stream(px: number, py: number): void {
+    const { ecs } = this.game;
+    for (const s of this.slots) {
+      if (this.taken.has(s.id)) continue;
+      if (Math.hypot(s.x - px, s.y - py) > SPAWN_R) continue;
+      const e = spawnVehicle(this.game, this.model(s.model ?? 'sedan'), s.x, s.y, s.rot, {
+        slot: s.id,
+        locked: !s.driver && hashUnit(s.id) < 0.45,
+        engineOn: s.engineOn,
+      });
+      this.taken.add(s.id);
+      if (s.driver) {
+        const v = ecs.req(e, 'vehicle');
+        const npc = spawnNpc(this.game, s.x, s.y, hashUnit(s.id + 'n'));
+        seatNpc(this.game, npc);
+        v.driver = npc;
+        v.occupants.add(npc);
+      }
+    }
+    for (const e of ecs.query('vehicle', 'transform')) {
+      const v = ecs.req(e, 'vehicle');
+      const t = ecs.req(e, 'transform');
+      if (v.keep || this.boarding.vehicle === e) continue;
+      if (Math.hypot(t.x - px, t.y - py) < DESPAWN_R) continue;
+      this.despawn(e);
+    }
+  }
+
+  despawn(e: Entity): void {
+    const { ecs } = this.game;
+    const v = ecs.get(e, 'vehicle');
+    if (!v) return;
+    for (const o of v.occupants) ecs.destroy(o);
+    v.view.beams.destroy({ children: true });
+    if (v.slot) {
+      // a car moved away from its slot frees the slot only once it is gone
+      this.taken.delete(v.slot);
+    }
+    ecs.destroy(e);
+  }
+
+  // --- fixed step ----------------------------------------------------------------------------
+
+  fixed(dt: number): void {
+    const { ecs, input } = this.game;
+    this.boarding.fixed(dt);
+    for (const e of ecs.query('vehicle', 'body', 'transform')) {
+      const v = ecs.req(e, 'vehicle');
+      const b = ecs.req(e, 'body');
+      const c = v.controls;
+      const isPlayer = this.boarding.driving && this.boarding.vehicle === e;
+      if (isPlayer && !this.game.paused && this.boarding.phase === 'driving') {
+        const ax = input.moveAxis();
+        c.throttle = Math.max(input.held('up') ? 1 : 0, input.padValue(7));
+        c.brake = Math.max(input.held('down') ? 1 : 0, input.padValue(6));
+        c.steer = Math.abs(ax.x) > 0.05 ? ax.x : 0;
+        if (input.held('left') || input.held('right')) c.steer = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
+        c.handbrake = input.held('handbrake');
+      } else if (isPlayer) {
+        // getting out: pull up
+        c.throttle = 0;
+        c.steer = 0;
+        c.brake = 1;
+        c.handbrake = v.speed < 1;
+      } else {
+        // nobody driving (or an NPC waiting; traffic AI comes in Step 7): coast, then hold still
+        c.throttle = 0;
+        c.steer = 0;
+        c.brake = 0;
+        c.handbrake = v.speed < 0.6 || v.driver !== null;
+      }
+      if (v.burnt) {
+        c.throttle = 0;
+        c.handbrake = true;
+      }
+      v.sim.power = v.burnt ? 0 : 0.35 + 0.65 * Math.max(0, v.engine);
+      v.sim.step(b, c, dt);
+    }
+  }
+
+  /** Physics callback: collect impacts (applied after the step). */
+  private onContact(c: Contact, imp: { normalImpulses: number[] }): void {
+    const a = c.getFixtureA().getBody(), b = c.getFixtureB().getBody();
+    const sum = imp.normalImpulses.reduce((s, x) => s + Math.abs(x), 0);
+    if (sum < 50) return;
+    const wm = c.getWorldManifold(null);
+    const p = wm?.points[0];
+    if (!p || !wm) return;
+    const n: Vec = [wm.normal.x, wm.normal.y];
+    for (const [self, other] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const ud = self.getUserData() as { kind?: string; entity?: Entity } | undefined;
+      if (ud?.entity === undefined) continue;
+      if (ud.kind === 'vehicle' || ud.kind === 'player' || ud.kind === 'npc') this.hits.push({ e: ud.entity, other: other.getUserData(), impulse: sum, point: [p.x, p.y], normal: n });
+    }
+  }
+
+  /** After the physics step: turn impacts into damage, sparks and knock-downs. */
+  afterStep(): void {
+    const { ecs } = this.game;
+    const seen = new Map<Entity, Hit>();
+    for (const h of this.hits) {
+      const prev = seen.get(h.e);
+      if (!prev || prev.impulse < h.impulse) seen.set(h.e, h);
+    }
+    this.hits.length = 0;
+    for (const h of seen.values()) {
+      const v = ecs.get(h.e, 'vehicle');
+      const body = ecs.get(h.e, 'body');
+      if (!body) continue;
+      if (!v) {
+        // a person hit hard by something (usually a car): knocked down
+        const rig = ecs.get(h.e, 'rig');
+        const other = h.other as { kind?: string } | undefined;
+        if (rig && other?.kind === 'vehicle' && h.impulse > 260) {
+          rig.fall(1.8);
+          this.audio.hit('thud', h.impulse / 800, h.point[0], h.point[1]);
+          if (ecs.has(h.e, 'player')) this.game.camera.shake(0.25);
+          const npc = ecs.get(h.e, 'npc');
+          if (npc && npc.mode !== 'seated') (npc.mode = 'flee'), (npc.t = 8);
+        }
+        continue;
+      }
+      const dv = h.impulse / body.getMass();
+      if (dv < 1.6) continue;
+      const pos = body.getPosition();
+      const local = toLocal(pos.x, pos.y, body.getAngle(), h.point);
+      const hl = v.model.length / 2, hw = v.model.width / 2;
+      const zone = Math.abs(local[0]) / hl > Math.abs(local[1]) / hw ? (local[0] > 0 ? 0 : 1) : local[1] < 0 ? 2 : 3;
+      const dmg = (dv - 1.6) * 0.055 * v.model.handling.fragility;
+      v.zones[zone] = Math.max(0, v.zones[zone] - dmg);
+      v.engine -= dmg * (zone === 0 ? 0.9 : 0.35);
+      v.rig.dents[zone] = 1 - v.zones[zone];
+      if (v.zones[0] < 0.45) v.rig.headBroken = true;
+      if (v.zones[1] < 0.45) v.rig.tailBroken = true;
+      // hard side hits near a wheel can burst the tyre
+      if (dv > 7 && Math.random() < 0.35) {
+        const wi = (local[0] > 0 ? 0 : 2) + (local[1] > 0 ? 1 : 0);
+        v.sim.wheels[wi].popped = true;
+        v.rig.popped[wi] = true;
+      }
+      v.rig.flash = Math.min(1, dv / 10);
+      const sparks = Math.min(14, Math.floor(dv * 1.5));
+      this.effects.emit('spark', h.point[0], h.point[1], 0, 0, sparks);
+      if (dv > 6) this.effects.emit('glass', h.point[0], h.point[1], 0, 0, Math.floor(dv));
+      this.audio.hit('crash', dv / 12, h.point[0], h.point[1]);
+      if (this.boarding.vehicle === h.e && this.boarding.driving) this.game.camera.shake(Math.min(0.6, dv * 0.04));
+    }
+  }
+
+  // --- per frame ---------------------------------------------------------------------------
+
+  update(dt: number): void {
+    const { ecs } = this.game;
+    this.t += dt;
+    const player = ecs.query('player', 'transform')[0];
+    const pt = player !== undefined ? ecs.req(player, 'transform') : undefined;
+    const listenAt = this.boarding.vehicle !== null && this.boarding.driving ? ecs.get(this.boarding.vehicle, 'transform') : pt;
+    if (listenAt) this.audio.listener = { x: listenAt.x, y: listenAt.y };
+    if (pt) this.stream(pt.x, pt.y);
+    this.boarding.update(dt);
+
+    let screech = 0;
+    let sirenOn = false;
+    for (const e of ecs.query('vehicle', 'body', 'transform', 'view')) {
+      const v = ecs.req(e, 'vehicle');
+      const b = ecs.req(e, 'body');
+      const t = ecs.req(e, 'transform');
+      const view = ecs.req(e, 'view');
+      const r = v.rig;
+      const mine = this.boarding.vehicle === e && this.boarding.driving;
+
+      // doors: animate toward their goals; doors left open swing shut as the car moves
+      for (let i = 0; i < r.doors.length; i++) {
+        if (v.doorFree[i]) {
+          const k = v.sim.vLong;
+          r.doors[i] = Math.max(0, Math.min(1, r.doors[i] - k * dt * 0.09 + (Math.random() - 0.5) * dt * 0.2));
+          if (r.doors[i] <= 0.02 && Math.abs(k) > 2) {
+            v.doorFree[i] = false;
+            v.doorGoal[i] = 0;
+            this.audio.hit('door', 0.8, t.x, t.y);
+          }
+        } else r.doors[i] = approach(r.doors[i], v.doorGoal[i], dt * 3.2);
+      }
+      r.hood = approach(r.hood, v.hoodGoal, dt * 1.8);
+      r.trunk = approach(r.trunk, v.trunkGoal, dt * 1.8);
+      r.steer = v.sim.steerAngle;
+      r.brake = v.sim.braking && v.driver !== null;
+      r.reverse = v.sim.reversing && v.driver !== null;
+      r.headlights = v.headlights && v.sim.engineOn;
+      v.blinkT += dt;
+      const blink = v.blinkT % 0.8 < 0.45;
+      const alarm = v.alarm > 0;
+      r.indL = blink && (v.indicator === 'left' || v.indicator === 'hazard' || alarm);
+      r.indR = blink && (v.indicator === 'right' || v.indicator === 'hazard' || alarm);
+      if (v.siren) v.lightbarT += dt;
+      r.lightbar = v.siren ? v.lightbarT : 0;
+      r.flash = Math.max(0, r.flash - dt * 4);
+      r.burnt = v.burnt;
+      v.view.update(r, dt);
+      v.view.beams.position.copyFrom(view.position);
+      v.view.beams.rotation = view.rotation;
+
+      // alarm: honks in bursts
+      if (alarm) {
+        v.alarm -= dt;
+        if (blink && Math.floor(this.t * 2) % 2 === 0) this.audio.hit('door', 0.3, t.x, t.y);
+      }
+
+      // tyre marks and smoke
+      const ang = t.angle;
+      const wv = b.getLinearVelocity();
+      for (let i = 0; i < 4; i++) {
+        const wh = v.sim.wheels[i];
+        const p = toWorld(t.x, t.y, ang, wh.pos);
+        const marking = wh.slide > 3 || wh.spin > 3;
+        if (marking && v.speed > 2 && wh.surface > 0.9) {
+          const q = toWorld(t.px, t.py, t.pangle, wh.pos);
+          this.effects.skidMark(q[0], q[1], p[0], p[1], v.model.tire.w * 0.9, Math.min(0.5, (wh.slide + wh.spin) * 0.04));
+          if (Math.random() < dt * 30) this.effects.emit('tiresmoke', p[0], p[1], wv.x * 0.2, wv.y * 0.2);
+          if (mine) screech = Math.max(screech, Math.min(1, (wh.slide + wh.spin) / 10));
+        } else if ((wh.slide > 2 || v.speed > 8) && wh.surface < 0.8 && Math.random() < dt * 14) {
+          this.effects.emit('dust', p[0], p[1], wv.x * 0.15, wv.y * 0.15);
+        }
+        if (wh.popped && v.speed > 4 && Math.random() < dt * 20) this.effects.emit('spark', p[0], p[1], wv.x * 0.3, wv.y * 0.3);
+      }
+
+      // engine smoke, fire, explosion
+      const ep = toWorld(t.x, t.y, ang, v.model.engine);
+      if (!v.burnt) {
+        if (v.engine < 0.5 && Math.random() < dt * (v.engine < 0.25 ? 18 : 8)) this.effects.emit(v.engine < 0.25 ? 'blacksmoke' : 'smoke', ep[0], ep[1], 0.6, -0.4);
+        if (v.engine <= 0) {
+          v.fire += dt;
+          v.sim.engineOn = v.fire < 2;
+          if (Math.random() < dt * 40) this.effects.emit('fire', ep[0] + (Math.random() - 0.5) * 0.8, ep[1] + (Math.random() - 0.5) * 0.8, 0.3, -0.5);
+          if (v.fire > 9) this.explode(e, v);
+        }
+      } else if (Math.random() < dt * 5) this.effects.emit('blacksmoke', t.x, t.y, 0.5, -0.4);
+
+      // the player's car: sounds and HUD
+      if (mine) {
+        const load = v.controls.throttle;
+        this.audio.setEngine(v.sim.engineOn ? v.sim.rpm : 0, load, v.model.class === 'muscle' ? 8 : v.model.class === 'compact' ? 4 : 6);
+        this.audio.setHorn(v.horn);
+        if (v.siren) sirenOn = true;
+        this.publishHud(v);
+      }
+      if (v.siren) this.audio.setSiren(true, v.lightbarT, t.x, t.y);
+    }
+    if (!sirenOn) this.audio.setSiren(false, this.t);
+    if (!this.boarding.driving) {
+      this.audio.setEngine(0, 0);
+      this.audio.setHorn(false);
+      if (this.hudShown) {
+        this.hudShown = false;
+        uiStore.set({ vehicle: null });
+      }
+    }
+    this.audio.setScreech(screech);
+    this.effects.update(dt);
+  }
+
+  private hudShown = false;
+  private hudT = 0;
+  private publishHud(v: Vehicle): void {
+    this.hudT += 1;
+    if (this.hudT % 3 !== 0 && this.hudShown) return;
+    this.hudShown = true;
+    const health = Math.max(0, Math.min(1, (v.engine + v.zones.reduce((a, b) => a + b, 0) / 4) / 2));
+    uiStore.set({
+      vehicle: {
+        name: v.model.name,
+        kmh: Math.round(v.speed * 3.6),
+        gear: v.sim.gear === -1 ? 'R' : String(v.sim.gear),
+        rpm: v.sim.rpm / v.model.handling.redline,
+        health,
+        lights: v.headlights,
+        siren: v.siren,
+        indicator: v.indicator,
+        police: !!v.model.lightbar,
+      },
+    });
+  }
+
+  private explode(e: Entity, v: Vehicle): void {
+    const { ecs, physics } = this.game;
+    const t = ecs.req(e, 'transform');
+    const body = ecs.req(e, 'body');
+    v.burnt = true;
+    v.engine = 0;
+    v.sim.engineOn = false;
+    v.siren = false;
+    v.headlights = false;
+    for (let i = 0; i < 4; i++) (v.sim.wheels[i].popped = true), (v.rig.popped[i] = true);
+    v.rig.dents = [1, 1, 1, 1];
+    v.doorFree = v.doorFree.map(() => false);
+    this.effects.emit('flash', t.x, t.y);
+    this.effects.emit('fire', t.x, t.y, 0, 0, 40);
+    this.effects.emit('debris', t.x, t.y, 0, 0, 30);
+    this.effects.emit('blacksmoke', t.x, t.y, 0, 0, 16);
+    this.audio.hit('boom', 1, t.x, t.y);
+    body.applyLinearImpulse({ x: (Math.random() - 0.5) * 3000, y: (Math.random() - 0.5) * 3000 }, body.getWorldPoint({ x: 0.8, y: 0.3 }), true);
+    // blast: shove bodies, wreck nearby cars, knock people down
+    const R = 7;
+    physics.world.queryAABB({ lowerBound: { x: t.x - R, y: t.y - R }, upperBound: { x: t.x + R, y: t.y + R } }, (fix) => {
+      const ob = fix.getBody();
+      if (ob === body || !ob.isDynamic()) return true;
+      const p = ob.getPosition();
+      const dx = p.x - t.x, dy = p.y - t.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > R) return true;
+      const k = 1 - d / R;
+      ob.applyLinearImpulse({ x: (dx / d) * k * ob.getMass() * 9, y: (dy / d) * k * ob.getMass() * 9 }, p, true);
+      const ud = ob.getUserData() as { kind?: string; entity?: Entity } | undefined;
+      if (ud?.entity !== undefined) {
+        const ov = ecs.get(ud.entity, 'vehicle');
+        if (ov && !ov.burnt) ov.engine = Math.min(ov.engine, ov.engine - k * 1.2);
+        const rig = ecs.get(ud.entity, 'rig');
+        if (rig) rig.fall(2.5);
+      }
+      return true;
+    });
+    if (this.boarding.vehicle === e) this.boarding.eject(true);
+    const pl = ecs.query('player', 'transform')[0];
+    const pt = pl !== undefined ? ecs.get(pl, 'transform') : undefined;
+    if (pt) this.game.camera.shake(Math.max(0.1, 1 - Math.hypot(pt.x - t.x, pt.y - t.y) / 60));
+  }
+
+  vehicleNear(x: number, y: number, r: number): Entity[] {
+    const out: Entity[] = [];
+    for (const e of this.game.ecs.query('vehicle', 'transform')) {
+      const t = this.game.ecs.req(e, 'transform');
+      if (Math.hypot(t.x - x, t.y - y) < r) out.push(e);
+    }
+    return out;
+  }
+
+  get count(): number {
+    return this.game.ecs.query('vehicle').length;
+  }
+}
+
+const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
+
+function hashUnit(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+}

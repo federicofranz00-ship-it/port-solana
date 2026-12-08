@@ -237,7 +237,7 @@ class ObjectStreamer {
           const aw = awningView(b);
           if (aw) views.push(aw);
         }
-        for (const p of c.props) views.push(propView(p, this.art));
+        for (const p of c.props) if (p.type !== 'parked_car') views.push(propView(p, this.art));
         for (const v of views) this.layer.addChild(v);
       }
       this.live_.set(k, views);

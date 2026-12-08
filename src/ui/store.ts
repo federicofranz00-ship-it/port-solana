@@ -23,6 +23,20 @@ export interface Prompt {
   progress: number;
 }
 
+/** The car the player is driving. */
+export interface VehicleHud {
+  name: string;
+  kmh: number;
+  gear: string;
+  /** rpm as a fraction of the redline */
+  rpm: number;
+  health: number;
+  lights: boolean;
+  siren: boolean;
+  indicator: string;
+  police: boolean;
+}
+
 export interface UIState {
   debug: boolean;
   paused: boolean;
@@ -30,12 +44,13 @@ export interface UIState {
   prompts: Prompt[];
   /** Where the player is, e.g. "Mini-market · ground floor" (empty outdoors). */
   location: string;
+  vehicle: VehicleHud | null;
 }
 
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '' };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

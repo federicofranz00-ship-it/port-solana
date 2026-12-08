@@ -19,6 +19,8 @@ import { Minimap } from './minimap';
 import { uiStore } from '../ui/store';
 import { Interactions } from './interact';
 import { InteriorManager } from '../interior/manager';
+import { VehicleManager } from '../vehicles/manager';
+import { npcSystem } from './npc';
 
 /** Owns every engine service and runs the systems in order. */
 export class Game {
@@ -40,6 +42,7 @@ export class Game {
   map?: MapWorld;
   minimap?: Minimap;
   interiors?: InteriorManager;
+  vehicles?: VehicleManager;
   readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
@@ -80,6 +83,7 @@ export class Game {
     const { spawn } = this.map.geo.data;
     addPlayer(this, spawn.x, spawn.y);
     this.interiors = new InteriorManager(this);
+    this.vehicles = await VehicleManager.load(this);
     this.minimap = new Minimap(mount, this.map.geo);
 
     this.loop = new GameLoop({
@@ -92,8 +96,11 @@ export class Game {
   private fixedUpdate(dt: number): void {
     if (this.paused) return;
     playerControlSystem(this, dt);
+    npcSystem(this, dt);
+    this.vehicles?.fixed(dt);
     this.interiors?.fixed();
     physicsSystem(this, dt);
+    this.vehicles?.afterStep();
     impactSystem(this);
     this.ecs.flush();
   }
@@ -115,6 +122,7 @@ export class Game {
     if (!this.paused) {
       playerActionSystem(this, dt);
       this.interiors?.update(dt);
+      this.vehicles?.update(dt);
     }
     this.interactions.update(this.input, dt, !this.paused);
     renderSyncSystem(this, this.paused ? 1 : alpha);
@@ -150,7 +158,7 @@ export class Game {
         zoom: this.camera.zoom,
         device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
         renderer: this.app.renderer.name,
-        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors` : '-',
+        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors, ${this.vehicles?.count ?? 0} cars, ${this.vehicles?.effects.count ?? 0} particles` : '-',
       },
     });
   }

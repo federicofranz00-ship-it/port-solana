@@ -1,0 +1,133 @@
+import type { Vec } from '../map/types';
+
+/**
+ * Vehicle data files: `public/vehicles/<id>.json`, listed in `public/vehicles/index.json`.
+ *
+ * Local frame (meters): origin at the centre of the body sprite, +x forward (the nose), +y to the
+ * car's right. The driver sits on the left (-y). Rig polygons are edited with /dev/rig; handling
+ * numbers are edited by hand.
+ */
+
+export type Drivetrain = 'FWD' | 'RWD' | 'AWD';
+export type VehicleClass = 'compact' | 'sedan' | 'muscle' | 'sports' | 'suv' | 'pickup' | 'police' | 'van' | 'truck' | 'bus' | 'taxi' | 'super' | 'moto' | 'scooter';
+
+export interface Handling {
+  /** kg */
+  mass: number;
+  drivetrain: Drivetrain;
+  /** AWD: share of drive torque sent to the rear axle. */
+  rearBias?: number;
+  /** Nm at the crank, at `peakRpm`. */
+  peakTorque: number;
+  peakRpm: number;
+  idleRpm: number;
+  redline: number;
+  /** Forward gear ratios, first to top. */
+  gears: number[];
+  reverse: number;
+  finalDrive: number;
+  /** Seconds the drive is cut while shifting. */
+  shiftTime: number;
+  wheelRadius: number;
+  /** Total brake torque at full pedal, N·m (all wheels). */
+  brakeTorque: number;
+  /** Front share of the brake torque. */
+  brakeBias: number;
+  abs: boolean;
+  /** Tyre friction coefficient on dry asphalt. */
+  grip: number;
+  /** Rear grip relative to the front (<1 = tail-happy). */
+  rearGrip: number;
+  /** Lateral stiffness: force per unit load per radian of slip. */
+  cornering: number;
+  /** Max front-wheel angle (rad) and how fast the wheel turns (rad/s). */
+  steerLock: number;
+  steerSpeed: number;
+  /** Rear grip multiplier with the handbrake pulled. */
+  handbrakeGrip: number;
+  /** Centre of gravity height (m): more = more weight transfer. */
+  cgHeight: number;
+  /** Aerodynamic drag, N per (m/s)². */
+  drag: number;
+  /** Rolling resistance coefficient. */
+  rolling: number;
+  /** Damage taken per unit impact (1 = normal). */
+  fragility: number;
+}
+
+/** A hinged door: its polygon swings about `hinge` up to `open` radians (signed). */
+export interface DoorDef {
+  id: string;
+  poly: Vec[];
+  hinge: Vec;
+  open: number;
+  /** -1 = left side, 1 = right side. */
+  side: -1 | 1;
+  /** Seat behind this door (front doors only). */
+  seat?: Vec;
+}
+
+/** Hood or trunk lid: hinged along the line x = hingeX, it flips up (drawn squashing toward it). */
+export interface FlapDef {
+  poly: Vec[];
+  hingeX: number;
+}
+
+export interface VehicleModel {
+  id: string;
+  name: string;
+  class: VehicleClass;
+  art: { body: string; interior?: string; engine?: string; trunk?: string };
+  /** Paintable (has a `__paint` mask). Police cars keep their livery. */
+  paint: boolean;
+  /** Body length and width used for physics (m). */
+  length: number;
+  width: number;
+  /** Collision outline (local, convex). Defaults to a rounded box from length × width. */
+  shape?: Vec[];
+  /** Axle positions (x) and half track (y) of the wheels. */
+  axles: { front: number; rear: number; halfTrack: number };
+  tire: { w: number; d: number };
+  doors: DoorDef[];
+  hood?: FlapDef;
+  trunk?: FlapDef;
+  /** Mid-engine cars carry luggage under the front lid. */
+  frunk?: boolean;
+  lights: { head: Vec[]; tail: Vec[] };
+  /** Police light bar: red and blue lamp positions. */
+  lightbar?: { red: Vec; blue: Vec };
+  exhaust: Vec;
+  /** Engine position (smoke and fire). */
+  engine: Vec;
+  handling: Handling;
+  /** Paint colours picked for spawned cars. */
+  colors?: number[];
+}
+
+export const DEFAULT_COLORS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0, 0x3a3f47, 0xe86a1c];
+
+/** Wheel positions in order FL, FR, RL, RR. */
+export function wheelPositions(m: VehicleModel): Vec[] {
+  const { front, rear, halfTrack } = m.axles;
+  return [
+    [front, -halfTrack],
+    [front, halfTrack],
+    [rear, -halfTrack],
+    [rear, halfTrack],
+  ];
+}
+
+export function collisionShape(m: VehicleModel): Vec[] {
+  if (m.shape && m.shape.length >= 3) return m.shape;
+  const hl = m.length / 2, hw = m.width / 2, c = Math.min(0.35, hw * 0.4);
+  return [
+    [hl, -hw + c],
+    [hl, hw - c],
+    [hl - c, hw],
+    [-hl + c * 0.6, hw],
+    [-hl, hw - c * 0.6],
+    [-hl, -hw + c * 0.6],
+    [-hl + c * 0.6, -hw],
+    [hl - c, -hw],
+  ];
+}

@@ -1,0 +1,251 @@
+{
+  "pack": "vehicles",
+  "notes": "Step 5 starter roster. Bodies point up in the source image (front at the top) and are rotated to face +x. Opening layers (interior, engine, trunk) are Flow image edits of the chosen body, aligned to it. The sedan comes from the style-test pack.",
+  "assets": [
+    {
+      "id": "veh_compact_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original small two-box five-door city hatchback (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the roof, short hood, the rear hatch and the top edges of the doors. Clean glossy white paint, dark tinted windshield, rear window and side windows, thin black window trim, side mirrors, compact round-cornered headlights at the top and red tail lights at the bottom, tires barely visible at the edges. Short and wide proportions. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_muscle_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original classic American-style two-door muscle car (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the roof, a long hood with a raised center scoop, a short trunk deck and the top edges of the two long doors. Clean glossy white paint, dark tinted windshield, rear window and side windows, chrome bumpers and window trim, side mirrors, twin headlights at the top and wide red tail lights at the bottom, wide rear tires barely visible at the edges. Long, low and wide proportions. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_sports_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original sleek two-door front-engine sports coupe (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see a long curved hood, a small fastback roof, a short rear deck with a small lip spoiler and the top edges of the two doors. Clean glossy white paint, dark tinted wraparound windshield and rear window, black side mirrors, slim swept-back headlights at the top and a thin full-width red tail light bar at the bottom, wide tires barely visible at the edges. Low and wide with flared rear fenders. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_suv_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original large boxy four-door sport utility vehicle (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see a long flat roof with black roof rails, a short tall hood, the rear tailgate and the top edges of the four doors. Clean glossy white paint, dark tinted windshield, rear window and side windows, black plastic wheel-arch trim, side mirrors, square headlights at the top and vertical red tail lights at the bottom, tires barely visible at the edges. Tall, long and wide proportions. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_pickup_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original full-size four-door crew-cab pickup truck (not any real brand or model), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see a long flat hood, the cab roof, and behind the cab an open empty cargo bed with a ribbed black bed liner, wheel-well humps and the tailgate at the bottom. Clean glossy white paint, dark tinted windshield, rear cab window and side windows, chrome grille edge, side mirrors, large headlights at the top and red tail lights at the bottom corners, tires barely visible at the edges. Long and wide proportions. The truck fills about 88 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.5,
+        "paintMask": true
+      }
+    },
+    {
+      "id": "veh_police_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "An original four-door police patrol sedan (not any real brand or model, no text, no lettering, no badges), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the roof, hood, trunk lid and the top edges of the doors. Classic two-tone livery: glossy black hood, black trunk and black front and rear ends, with a white roof and white doors. A slim light bar across the middle of the roof with a red half on the left and a blue half on the right, a black push bar on the front bumper, dark tinted windows, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5
+      }
+    },
+    {
+      "id": "veh_compact_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_compact_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4,
+        "alignTo": "veh_compact_body"
+      }
+    },
+    {
+      "id": "veh_muscle_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_muscle_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "alignTo": "veh_muscle_body"
+      }
+    },
+    {
+      "id": "veh_sports_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sports_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "alignTo": "veh_sports_body"
+      }
+    },
+    {
+      "id": "veh_suv_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_suv_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "alignTo": "veh_suv_body"
+      }
+    },
+    {
+      "id": "veh_pickup_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_pickup_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.5,
+        "alignTo": "veh_pickup_body"
+      }
+    },
+    {
+      "id": "veh_police_interior",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_police_body",
+      "prompt": "Remove the roof and all window glass so the cabin is visible from above: seats, dashboard with the steering wheel on the left, console, floor mats, door inner panels.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5,
+        "alignTo": "veh_police_body"
+      }
+    },
+    {
+      "id": "veh_compact_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_compact_body",
+      "prompt": "Remove the hood so the engine bay is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4,
+        "alignTo": "veh_compact_body"
+      }
+    },
+    {
+      "id": "veh_muscle_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_muscle_body",
+      "prompt": "Remove the hood so the engine bay is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "alignTo": "veh_muscle_body"
+      }
+    },
+    {
+      "id": "veh_suv_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_suv_body",
+      "prompt": "Remove the hood so the engine bay is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "alignTo": "veh_suv_body"
+      }
+    },
+    {
+      "id": "veh_pickup_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_pickup_body",
+      "prompt": "Remove the hood so the engine bay is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.5,
+        "alignTo": "veh_pickup_body"
+      }
+    },
+    {
+      "id": "veh_police_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_police_body",
+      "prompt": "Remove the hood so the engine bay is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5,
+        "alignTo": "veh_police_body"
+      }
+    },
+    {
+      "id": "veh_sports_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sports_body",
+      "prompt": "Remove the rear window and rear engine cover so the rear-mounted flat-six engine is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "alignTo": "veh_sports_body"
+      }
+    },
+    {
+      "id": "veh_sports_frunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sports_body",
+      "prompt": "Remove the front luggage lid so the front storage tub is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "alignTo": "veh_sports_body"
+      }
+    },
+    {
+      "id": "veh_muscle_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_muscle_body",
+      "prompt": "Remove the trunk lid so the empty carpeted cargo area is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.9,
+        "alignTo": "veh_muscle_body"
+      }
+    },
+    {
+      "id": "veh_police_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_police_body",
+      "prompt": "Remove the trunk lid so the empty carpeted cargo area is visible from above.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5,
+        "alignTo": "veh_police_body"
+      }
+    }
+  ]
+}
