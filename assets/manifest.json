@@ -464,6 +464,624 @@
         "foot_l": "sprites/chr_hero_parts__foot_l.png",
         "foot_r": "sprites/chr_hero_parts__foot_r.png"
       }
+    },
+    "tex_concrete": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_concrete/v1.png",
+            "tiled": "variants/tex_concrete/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_concrete/v2.png",
+            "tiled": "variants/tex_concrete/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_concrete.png"
+      }
+    },
+    "tex_dirt": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_dirt/v1.png",
+            "tiled": "variants/tex_dirt/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_dirt/v2.png",
+            "tiled": "variants/tex_dirt/v2_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/tex_dirt.png"
+      }
+    },
+    "tex_grass": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_grass/v1.png",
+            "tiled": "variants/tex_grass/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_grass/v2.png",
+            "tiled": "variants/tex_grass/v2_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_grass.png"
+      }
+    },
+    "tex_plaza": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_plaza/v1.png",
+            "tiled": "variants/tex_plaza/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_plaza/v2.png",
+            "tiled": "variants/tex_plaza/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_plaza.png"
+      }
+    },
+    "tex_roof_gravel": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_roof_gravel/v1.png",
+            "tiled": "variants/tex_roof_gravel/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_roof_gravel/v2.png",
+            "tiled": "variants/tex_roof_gravel/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_gravel.png"
+      }
+    },
+    "tex_roof_membrane": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_roof_membrane/v1.png",
+            "tiled": "variants/tex_roof_membrane/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_roof_membrane/v2.png",
+            "tiled": "variants/tex_roof_membrane/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_membrane.png"
+      }
+    },
+    "tex_roof_metal": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_roof_metal/v1.png",
+            "tiled": "variants/tex_roof_metal/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_metal.png"
+      }
+    },
+    "tex_roof_tar": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_roof_tar/v1.png",
+            "tiled": "variants/tex_roof_tar/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_roof_tar/v2.png",
+            "tiled": "variants/tex_roof_tar/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_tar.png"
+      }
+    },
+    "tex_roof_terracotta": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_roof_terracotta/v1.png",
+            "tiled": "variants/tex_roof_terracotta/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_roof_terracotta/v2.png",
+            "tiled": "variants/tex_roof_terracotta/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_terracotta.png"
+      }
+    },
+    "tex_sand": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_sand/v1.png",
+            "tiled": "variants/tex_sand/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_sand/v2.png",
+            "tiled": "variants/tex_sand/v2_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_sand.png"
+      }
+    },
+    "tex_water": {
+      "pack": "district1",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/tex_water/v1.png",
+            "tiled": "variants/tex_water/v1_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/tex_water/v2.png",
+            "tiled": "variants/tex_water/v2_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_water.png"
+      }
+    },
+    "veg_tree": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/veg_tree/v1.png"
+          },
+          "size": [
+            448,
+            451
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/veg_tree/v2.png"
+          },
+          "size": [
+            448,
+            431
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veg_tree.png"
+      }
+    },
+    "veg_bush": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/veg_bush/v1.png"
+          },
+          "size": [
+            128,
+            127
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/veg_bush/v2.png"
+          },
+          "size": [
+            128,
+            127
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veg_bush.png"
+      }
+    },
+    "prop_bench": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/prop_bench/v1.png"
+          },
+          "size": [
+            115,
+            51
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/prop_bench/v2.png"
+          },
+          "size": [
+            115,
+            53
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_bench.png"
+      }
+    },
+    "prop_bin": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/prop_bin/v1.png"
+          },
+          "size": [
+            45,
+            45
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/prop_bin/v2.png"
+          },
+          "size": [
+            45,
+            45
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_bin.png"
+      }
+    },
+    "prop_hydrant": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/prop_hydrant/v1.png"
+          },
+          "size": [
+            32,
+            21
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/prop_hydrant/v2.png"
+          },
+          "size": [
+            32,
+            22
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_hydrant.png"
+      }
+    },
+    "prop_ac_unit": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/prop_ac_unit/v1.png"
+          },
+          "size": [
+            102,
+            103
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/prop_ac_unit/v2.png"
+          },
+          "size": [
+            102,
+            102
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_ac_unit.png"
+      }
+    },
+    "prop_gas_pump": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/prop_gas_pump/v1.png"
+          },
+          "size": [
+            166,
+            50
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/prop_gas_pump/v2.png"
+          },
+          "size": [
+            166,
+            57
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_gas_pump.png"
+      }
+    },
+    "bld_gas_canopy": {
+      "pack": "district1",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/bld_gas_canopy/v1.png"
+          },
+          "size": [
+            1408,
+            637
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/bld_gas_canopy/v2.png"
+          },
+          "size": [
+            1408,
+            716
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/bld_gas_canopy.png"
+      }
     }
   }
 }

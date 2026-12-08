@@ -1,4 +1,5 @@
-import { World, Box, Circle, type Polygon, type Body, type Fixture } from 'planck';
+import { World, Box, Circle, Polygon, type Body, type Fixture } from 'planck';
+import earcut from 'earcut';
 import { Graphics } from 'pixi.js';
 
 /** Collision categories (bit flags). Extend as systems are added. */
@@ -43,6 +44,38 @@ export class Physics {
       friction: 0.6,
       filterCategoryBits: CAT.STATIC,
     });
+    return b;
+  }
+
+  /** Static body from a polygon in world meters (any simple polygon; concave ones are triangulated). */
+  staticPolygon(pts: [number, number][], userData?: unknown): Body {
+    // Body sits at the centroid (so debug drawing and queries can cull by position).
+    let cx = 0, cy = 0;
+    for (const [x, y] of pts) {
+      cx += x / pts.length;
+      cy += y / pts.length;
+    }
+    const b = this.world.createBody({ type: 'static', position: { x: cx, y: cy }, userData });
+    const fix = (verts: [number, number][]) =>
+      b.createFixture({
+        shape: new Polygon(verts.map(([x, y]) => ({ x: x - cx, y: y - cy }))),
+        friction: 0.6,
+        filterCategoryBits: CAT.STATIC,
+      });
+    if (pts.length <= 8 && isConvex(pts)) fix(pts);
+    else {
+      const idx = earcut(pts.flat());
+      for (let i = 0; i < idx.length; i += 3) {
+        const tri: [number, number][] = [pts[idx[i]], pts[idx[i + 1]], pts[idx[i + 2]]];
+        if (Math.abs(polyArea2(tri)) > 1e-3) fix(tri);
+      }
+    }
+    return b;
+  }
+
+  staticCircle(x: number, y: number, r: number, userData?: unknown): Body {
+    const b = this.world.createBody({ type: 'static', position: { x, y }, userData });
+    b.createFixture({ shape: new Circle(r), friction: 0.6, filterCategoryBits: CAT.STATIC });
     return b;
   }
 
@@ -92,6 +125,27 @@ export class Physics {
   bodyCount(): number {
     return this.world.getBodyCount();
   }
+}
+
+function polyArea2(p: [number, number][]): number {
+  let a = 0;
+  for (let i = 0; i < p.length; i++) {
+    const j = (i + 1) % p.length;
+    a += p[i][0] * p[j][1] - p[j][0] * p[i][1];
+  }
+  return a;
+}
+
+function isConvex(p: [number, number][]): boolean {
+  let sign = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length], c = p[(i + 2) % p.length];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) < 1e-9) continue;
+    if (sign === 0) sign = Math.sign(cr);
+    else if (Math.sign(cr) !== sign) return false;
+  }
+  return true;
 }
 
 /** Draws every fixture as an outline. Lives inside the scaled world container (meters). */

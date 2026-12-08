@@ -121,17 +121,31 @@ kbd {
   color: #c8ccd4;
 }
 
-.gallery-link {
+.dev-links {
   position: absolute;
   top: 38px;
   right: 18px;
+  display: flex;
+  gap: 14px;
   pointer-events: auto;
+}
+.dev-links a {
   color: #9aa3b2;
   font-size: 12px;
   text-decoration: none;
 }
-.gallery-link:hover,
-.gallery-link:focus-visible {
+.dev-links a:hover,
+.dev-links a:focus-visible {
   color: #fff;
   text-decoration: underline;
+}
+
+.minimap {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  border-radius: 50%;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 5;
 }

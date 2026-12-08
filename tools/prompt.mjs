@@ -27,7 +27,7 @@ export function buildPrompt(asset) {
   return `${STYLE_PREFIX} ${asset.prompt} ${bg} ${NEGATIVE}`;
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('prompt.mjs')) {
+if (process.argv[1]?.endsWith('prompt.mjs')) {
   const [pack, id] = process.argv.slice(2);
   if (!pack) {
     console.error('Usage: node tools/prompt.mjs <pack> <assetId|--all>');

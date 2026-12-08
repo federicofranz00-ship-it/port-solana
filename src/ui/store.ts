@@ -11,6 +11,7 @@ export interface Stats {
   zoom: number;
   device: string;
   renderer: string;
+  map: string;
 }
 
 export interface UIState {

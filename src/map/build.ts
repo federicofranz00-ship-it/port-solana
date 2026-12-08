@@ -1,0 +1,681 @@
+import type { Building, Control, MapData, MapNode, Prop, Road, Vec } from './types';
+import {
+  Polyline,
+  add,
+  angleOf,
+  bbox,
+  catmullRom,
+  circle,
+  cubicBezier,
+  dist,
+  hashStr,
+  lineX,
+  mul,
+  norm,
+  quadBezier,
+  right,
+  rng,
+  sub,
+  wrapAngle,
+} from './geom';
+
+/**
+ * Turns MapData into everything the game draws and simulates:
+ *  - `shapes`: filled polygons in draw order (ground, lots, sidewalks, curbs, asphalt, medians,
+ *    markings, crosswalks, building shadows), baked into chunk textures by the renderer;
+ *  - road/junction geometry, the lane graph (lanes + junction connectors) and junction control
+ *    (traffic-light groups, stop signs, priority), used by traffic AI in Step 7;
+ *  - `decor`: props generated from the roads (traffic lights, stop signs, street lights, hydrants).
+ */
+
+export const LAYER = {
+  GROUND: 0,
+  LOT: 1,
+  SIDEWALK: 2,
+  CURB: 3,
+  ROAD: 4,
+  ISLAND: 5,
+  LINES: 6,
+  PAINT: 7,
+  SHADOW: 8,
+} as const;
+
+export interface Shape {
+  layer: number;
+  mat: string;
+  pts: Vec[];
+}
+
+export interface RoadGeom {
+  road: Road;
+  line: Polyline;
+  /** Half the asphalt width. */
+  hw: number;
+  sw: number;
+  width: number;
+  /** Lateral offset (right of a->b) of the centre divider. */
+  divider: number;
+  trimA: number;
+  trimB: number;
+  crossA: boolean;
+  crossB: boolean;
+}
+
+export interface RoadEnd {
+  key: string; // `${roadId}:a` | `${roadId}:b`
+  rg: RoadGeom;
+  atA: boolean;
+  node: string;
+  /** Unit direction leaving the node along the road. */
+  dir: Vec;
+  angle: number;
+  trim: number;
+}
+
+export interface NodeGeom {
+  node: MapNode;
+  ends: RoadEnd[];
+  control: Control;
+  /** Traffic-light phase groups (road end keys) for signal junctions. */
+  signalGroups?: string[][];
+  /** Road ends that must stop or yield (stop / yield / allstop control). */
+  mustStop: Set<string>;
+  mustYield: Set<string>;
+}
+
+export interface Lane {
+  id: string;
+  road: string;
+  dir: 1 | -1;
+  /** 0 = innermost (next to the divider). */
+  index: number;
+  count: number;
+  from: string;
+  to: string;
+  /** Road end key at the `to` node (where the lane enters a junction). */
+  endKey: string;
+  line: Polyline;
+  /** Speed limit, m/s. */
+  speed: number;
+  /** Distance before the lane end where vehicles stop (stop line), if controlled. */
+  stopBeforeEnd?: number;
+}
+
+export type Turn = 'left' | 'straight' | 'right' | 'uturn' | 'ring' | 'enter' | 'exit';
+
+export interface Connector {
+  id: string;
+  from: string;
+  to: string;
+  node: string;
+  turn: Turn;
+  line: Polyline;
+  /** Signal group index at signal junctions. */
+  group?: number;
+}
+
+export interface LaneGraph {
+  lanes: Map<string, Lane>;
+  connectors: Connector[];
+  /** Connectors leaving each lane. */
+  next: Map<string, Connector[]>;
+}
+
+export interface DecorProp extends Prop {
+  node?: string;
+  end?: string;
+  group?: number;
+}
+
+export interface MapGeometry {
+  data: MapData;
+  shapes: Shape[];
+  roads: Map<string, RoadGeom>;
+  nodes: Map<string, NodeGeom>;
+  lanes: LaneGraph;
+  decor: DecorProp[];
+}
+
+const CROSSWALK = 3.4; // zebra length along the road
+const STOP_GAP = 0.6;
+
+export function roadWidth(r: Road): number {
+  return (r.lanesF + r.lanesB) * r.laneWidth + (r.median ?? 0);
+}
+
+export function buildMap(data: MapData): MapGeometry {
+  const nodeById = new Map(data.nodes.map((n) => [n.id, n]));
+  const roads = new Map<string, RoadGeom>();
+  const shapes: Shape[] = [];
+  const decor: DecorProp[] = [];
+
+  // --- road centre lines -----------------------------------------------------------------
+  for (const r of data.roads) {
+    const a = nodeById.get(r.a), b = nodeById.get(r.b);
+    if (!a || !b) continue;
+    const pts = catmullRom([[a.x, a.y], ...(r.points ?? []), [b.x, b.y]], 2);
+    const line = new Polyline(pts);
+    const width = roadWidth(r);
+    const med = r.median ?? 0;
+    roads.set(r.id, {
+      road: r,
+      line,
+      hw: width / 2,
+      sw: r.sidewalk,
+      width,
+      divider: -width / 2 + r.lanesB * r.laneWidth + med / 2,
+      trimA: 0,
+      trimB: 0,
+      crossA: false,
+      crossB: false,
+    });
+  }
+
+  // --- junctions: ends sorted by angle, trims, control -------------------------------------
+  const nodes = new Map<string, NodeGeom>();
+  for (const n of data.nodes) nodes.set(n.id, { node: n, ends: [], control: 'none', mustStop: new Set(), mustYield: new Set() });
+  for (const rg of roads.values()) {
+    for (const atA of [true, false]) {
+      const nid = atA ? rg.road.a : rg.road.b;
+      const ng = nodes.get(nid)!;
+      const s = atA ? 0.01 : rg.line.length - 0.01;
+      const t = rg.line.at(atA ? Math.min(2, rg.line.length * 0.3) : rg.line.length - Math.min(2, rg.line.length * 0.3)).t;
+      void s;
+      const dir: Vec = atA ? t : mul(t, -1);
+      ng.ends.push({ key: `${rg.road.id}:${atA ? 'a' : 'b'}`, rg, atA, node: nid, dir, angle: angleOf(dir), trim: 0 });
+    }
+  }
+  for (const ng of nodes.values()) {
+    ng.ends.sort((p, q) => p.angle - q.angle);
+    ng.control = resolveControl(ng);
+    computeTrims(ng);
+    for (const e of ng.ends) {
+      if (e.atA) e.rg.trimA = e.trim;
+      else e.rg.trimB = e.trim;
+    }
+  }
+  // crosswalks at controlled urban junctions
+  for (const ng of nodes.values()) {
+    if (ng.ends.length < 3 || ng.control === 'roundabout') continue;
+    for (const e of ng.ends) {
+      const r = e.rg.road;
+      if (r.kind === 'alley' || r.sidewalk <= 0 || r.markings === false) continue;
+      if (e.atA) e.rg.crossA = true;
+      else e.rg.crossB = true;
+    }
+  }
+
+  // --- shapes ---------------------------------------------------------------------------
+  const B = data.bounds;
+  shapes.push({ layer: LAYER.GROUND, mat: data.ground, pts: [[B.x0, B.y0], [B.x1, B.y0], [B.x1, B.y1], [B.x0, B.y1]] });
+  for (const lot of data.lots) shapes.push({ layer: LAYER.LOT, mat: lot.surface, pts: lot.poly });
+  for (const lot of data.lots) if (lot.kind === 'parking') shapes.push(...parkingStalls(lot.poly));
+
+  for (const rg of roads.values()) roadShapes(rg, nodes, shapes);
+  for (const ng of nodes.values()) junctionShapes(ng, shapes);
+  for (const b of data.buildings) shapes.push(buildingShadow(b));
+
+  shapes.forEach((s, i) => ((s as Shape & { i: number }).i = i));
+  shapes.sort((a, b) => a.layer - b.layer || (a as Shape & { i: number }).i - (b as Shape & { i: number }).i);
+
+  // --- lane graph + decor ---------------------------------------------------------------
+  const lanes = buildLanes(roads, nodes);
+  for (const ng of nodes.values()) junctionDecor(ng, decor);
+  for (const rg of roads.values()) streetDecor(rg, decor);
+
+  return { data, shapes, roads, nodes, lanes, decor };
+}
+
+// ---------------------------------------------------------------------------------------
+// junction control
+
+const CLASS: Record<string, number> = { highway: 5, avenue: 4, coastal: 3, street: 2, alley: 1 };
+
+function resolveControl(ng: NodeGeom): Control {
+  const n = ng.ends.length;
+  let c = ng.node.control ?? 'auto';
+  if (c === 'auto') {
+    if (n <= 2) c = 'none';
+    else if (n >= 4) c = 'signal';
+    else c = ng.ends.some((e) => e.rg.road.kind === 'avenue') && !ng.ends.some((e) => e.rg.road.kind === 'alley') ? 'signal' : 'stop';
+  }
+  if (c === 'signal') {
+    // Two phases split by axis: ends roughly parallel to the first end share a phase.
+    const g0: string[] = [], g1: string[] = [];
+    const a0 = ng.ends[0].angle;
+    for (const e of ng.ends) {
+      let d = Math.abs(wrapAngle(e.angle - a0));
+      if (d > Math.PI / 2) d = Math.PI - d;
+      (d < Math.PI / 4 ? g0 : g1).push(e.key);
+    }
+    ng.signalGroups = g1.length ? [g0, g1] : [g0];
+  } else if (c === 'stop' || c === 'yield') {
+    // The two ends that line up best (and rank highest) keep priority; the others stop/yield.
+    let best: [RoadEnd, RoadEnd] | null = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const p = ng.ends[i], q = ng.ends[j];
+        const straight = Math.abs(wrapAngle(p.angle - q.angle)); // pi = perfectly straight
+        const score = straight + (CLASS[p.rg.road.kind] + CLASS[q.rg.road.kind]) * 0.4;
+        if (score > bestScore) {
+          bestScore = score;
+          best = [p, q];
+        }
+      }
+    for (const e of ng.ends) if (!best || !best.includes(e)) (c === 'stop' ? ng.mustStop : ng.mustYield).add(e.key);
+  } else if (c === 'allstop') {
+    for (const e of ng.ends) ng.mustStop.add(e.key);
+  } else if (c === 'roundabout') {
+    for (const e of ng.ends) ng.mustYield.add(e.key);
+  }
+  return c;
+}
+
+function computeTrims(ng: NodeGeom): void {
+  const n = ng.ends.length;
+  const P: Vec = [ng.node.x, ng.node.y];
+  if (ng.control === 'roundabout') {
+    const R = ng.node.radius ?? 16;
+    for (const e of ng.ends) e.trim = Math.sqrt(Math.max(0, R * R - e.rg.hw * e.rg.hw)) - 0.4;
+  } else if (n >= 2) {
+    const r = n >= 3 ? 3.5 : 0.6;
+    for (let i = 0; i < n; i++) {
+      const e = ng.ends[i], f = ng.ends[(i + 1) % n];
+      const He = e.rg.hw + e.rg.sw, Hf = f.rg.hw + f.rg.sw;
+      const x = lineX(add(P, mul(right(e.dir), He)), e.dir, add(P, mul(right(f.dir), -Hf)), f.dir);
+      if (!x || x.t < -0.5 || x.u < -0.5 || x.t > 80 || x.u > 80) continue;
+      e.trim = Math.max(e.trim, x.t + r);
+      f.trim = Math.max(f.trim, x.u + r);
+    }
+  }
+  for (const e of ng.ends) e.trim = Math.max(0, Math.min(e.trim, e.rg.line.length * 0.45));
+}
+
+// ---------------------------------------------------------------------------------------
+// shapes
+
+/** Point on a road end at distance u from the node and lateral offset w (right of `dir`). */
+function endPoint(e: RoadEnd, u: number, w: number): { p: Vec; back: Vec } {
+  const s = e.atA ? u : e.rg.line.length - u;
+  const { p, t } = e.rg.line.at(s);
+  const dir = e.atA ? t : mul(t, -1);
+  return { p: add(p, mul(right(dir), w)), back: mul(dir, -1) };
+}
+
+function junctionPoly(ng: NodeGeom, ext: (e: RoadEnd) => number): Vec[] {
+  const out: Vec[] = [];
+  const n = ng.ends.length;
+  for (let i = 0; i < n; i++) {
+    const e = ng.ends[i], f = ng.ends[(i + 1) % n];
+    const He = e.rg.hw + ext(e), Hf = f.rg.hw + ext(f);
+    const R = endPoint(e, e.trim, -He), L = endPoint(e, e.trim, He);
+    const Rn = endPoint(f, f.trim, -Hf);
+    out.push(R.p, L.p);
+    const x = lineX(L.p, L.back, Rn.p, Rn.back);
+    if (x && x.t > 0 && x.u > 0 && x.t < 60 && x.u < 60) out.push(...quadBezier(L.p, add(L.p, mul(L.back, x.t)), Rn.p, 10).slice(1, -1));
+  }
+  return out;
+}
+
+function junctionShapes(ng: NodeGeom, shapes: Shape[]): void {
+  const n = ng.ends.length;
+  const c: Vec = [ng.node.x, ng.node.y];
+  if (ng.control === 'roundabout') {
+    const R = ng.node.radius ?? 16;
+    const lanes = Math.max(1, ...ng.ends.map((e) => Math.max(e.rg.road.lanesF, e.rg.road.lanesB)));
+    const ring = lanes * 4.5;
+    const island = Math.max(3, R - ring);
+    const sw = Math.max(...ng.ends.map((e) => e.rg.sw), 0);
+    if (sw > 0) {
+      shapes.push({ layer: LAYER.SIDEWALK, mat: 'sidewalk', pts: circle(c, R + sw, 64) });
+      shapes.push({ layer: LAYER.CURB, mat: 'curb', pts: circle(c, R + 0.2, 64) });
+    }
+    shapes.push({ layer: LAYER.ROAD, mat: 'asphalt', pts: circle(c, R, 64) });
+    shapes.push({ layer: LAYER.ISLAND, mat: 'curb', pts: circle(c, island, 48) });
+    shapes.push({ layer: LAYER.ISLAND, mat: 'grass', pts: circle(c, island - 0.35, 48) });
+    // dashed lane edge around the island
+    dashedArc(c, island + 0.5, 0.12, 'mark_white', shapes);
+    return;
+  }
+  if (n < 2) return;
+  const sw = (e: RoadEnd) => e.rg.sw;
+  if (ng.ends.some((e) => e.rg.sw > 0)) {
+    shapes.push({ layer: LAYER.SIDEWALK, mat: 'sidewalk', pts: junctionPoly(ng, sw) });
+    shapes.push({ layer: LAYER.CURB, mat: 'curb', pts: junctionPoly(ng, (e) => (e.rg.sw > 0 ? 0.2 : 0)) });
+  }
+  shapes.push({ layer: LAYER.ROAD, mat: ng.ends.every((e) => e.rg.road.kind === 'alley') ? 'alley' : 'asphalt', pts: junctionPoly(ng, () => 0) });
+}
+
+function dashedArc(c: Vec, r: number, w: number, mat: string, shapes: Shape[]): void {
+  const n = Math.max(8, Math.round((Math.PI * 2 * r) / 4));
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = a0 + ((Math.PI * 2) / n) * 0.5;
+    const pts: Vec[] = [];
+    for (let k = 0; k <= 4; k++) {
+      const a = a0 + ((a1 - a0) * k) / 4;
+      pts.push([c[0] + Math.cos(a) * (r + w / 2), c[1] + Math.sin(a) * (r + w / 2)]);
+    }
+    for (let k = 4; k >= 0; k--) {
+      const a = a0 + ((a1 - a0) * k) / 4;
+      pts.push([c[0] + Math.cos(a) * (r - w / 2), c[1] + Math.sin(a) * (r - w / 2)]);
+    }
+    shapes.push({ layer: LAYER.LINES, mat, pts });
+  }
+}
+
+function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, shapes: Shape[]): void {
+  const { line, hw, sw, road: r } = rg;
+  const L = line.length;
+  const degA = nodes.get(r.a)!.ends.length, degB = nodes.get(r.b)!.ends.length;
+  const s0 = rg.trimA, s1 = L - rg.trimB;
+  if (s1 - s0 < 0.05) return;
+  if (sw > 0) {
+    // dead ends: the sidewalk wraps around the end of the road
+    const e0 = degA === 1 ? -sw : 0, e1 = degB === 1 ? sw : 0;
+    shapes.push({ layer: LAYER.SIDEWALK, mat: 'sidewalk', pts: line.strip(-hw - sw, hw + sw, s0 + e0, s1 + e1) });
+    shapes.push({ layer: LAYER.CURB, mat: 'curb', pts: line.strip(-hw - 0.2, hw + 0.2, s0 + (degA === 1 ? -0.2 : 0), s1 + (degB === 1 ? 0.2 : 0)) });
+  }
+  shapes.push({ layer: LAYER.ROAD, mat: r.kind === 'alley' ? 'alley' : 'asphalt', pts: line.strip(-hw, hw, s0, s1) });
+
+  const med = r.median ?? 0;
+  const dv = rg.divider;
+  if (med > 0 && s1 - s0 > 10) {
+    shapes.push({ layer: LAYER.ISLAND, mat: 'curb', pts: line.strip(dv - med / 2, dv + med / 2, s0 + 4, s1 - 4) });
+    shapes.push({ layer: LAYER.ISLAND, mat: 'grass', pts: line.strip(dv - med / 2 + 0.3, dv + med / 2 - 0.3, s0 + 4.3, s1 - 4.3) });
+  }
+
+  if (r.markings === false || r.kind === 'alley') return;
+  const m0 = s0 + (rg.crossA ? CROSSWALK + 1.4 : 0.5);
+  const m1 = s1 - (rg.crossB ? CROSSWALK + 1.4 : 0.5);
+  const lw = r.laneWidth;
+  if (m1 > m0) {
+    // centre line
+    if (r.lanesF > 0 && r.lanesB > 0 && med === 0) {
+      if (r.lanesF + r.lanesB >= 4 || r.kind === 'avenue') {
+        solid(line, dv - 0.14, 0.12, m0, m1, 'mark_yellow', shapes);
+        solid(line, dv + 0.14, 0.12, m0, m1, 'mark_yellow', shapes);
+      } else dashed(line, dv, 0.13, m0, m1, 3, 4, 'mark_yellow', shapes);
+    }
+    if (r.lanesB === 0) solid(line, -hw + 0.35, 0.12, m0, m1, 'mark_yellow', shapes);
+    // lane dividers
+    for (let k = 1; k < r.lanesF; k++) dashed(line, dv + med / 2 + k * lw, 0.12, m0, m1, 3, 6, 'mark_white', shapes);
+    for (let k = 1; k < r.lanesB; k++) dashed(line, dv - med / 2 - k * lw, 0.12, m0, m1, 3, 6, 'mark_white', shapes);
+    // edge lines on wide roads
+    if (r.kind === 'avenue' || r.kind === 'highway' || r.kind === 'coastal') {
+      solid(line, hw - 0.35, 0.12, m0, m1, 'mark_white', shapes);
+      if (r.lanesB > 0) solid(line, -hw + 0.35, 0.12, m0, m1, 'mark_white', shapes);
+    }
+  }
+  // crosswalks and stop lines at both ends
+  for (const atA of [true, false]) {
+    const ng = nodes.get(atA ? r.a : r.b)!;
+    const cross = atA ? rg.crossA : rg.crossB;
+    const trim = atA ? rg.trimA : rg.trimB;
+    const sAt = (u: number) => (atA ? u : L - u);
+    if (cross) {
+      const ua = trim + 0.5, ub = trim + 0.5 + CROSSWALK;
+      for (let w = -hw + 0.6; w <= hw - 0.4; w += 1.1) {
+        if (med > 0 && Math.abs(w - dv) < med / 2) continue;
+        shapes.push({ layer: LAYER.PAINT, mat: 'mark_white', pts: line.strip(w - 0.28, w + 0.28, Math.min(sAt(ua), sAt(ub)), Math.max(sAt(ua), sAt(ub)), 4) });
+      }
+    }
+    const key = `${r.id}:${atA ? 'a' : 'b'}`;
+    const stops = ng.control === 'signal' || ng.mustStop.has(key);
+    const yields = ng.mustYield.has(key);
+    if (!stops && !yields) continue;
+    const u = trim + (cross ? CROSSWALK + 0.5 + STOP_GAP : 0.8);
+    // incoming lanes: at end a they are the b->a lanes (left of a->b), at end b the a->b lanes
+    const lo = atA ? -hw + 0.2 : dv + med / 2 + 0.05;
+    const hi = atA ? dv - med / 2 - 0.05 : hw - 0.2;
+    if (hi <= lo) continue;
+    const sa = sAt(u), sb = sAt(u + (stops ? 0.5 : 0.35));
+    if (stops) shapes.push({ layer: LAYER.PAINT, mat: 'mark_white', pts: line.strip(lo, hi, Math.min(sa, sb), Math.max(sa, sb), 4) });
+    else for (let w = lo; w < hi - 0.3; w += 0.9) shapes.push({ layer: LAYER.PAINT, mat: 'mark_white', pts: line.strip(w, Math.min(w + 0.5, hi), Math.min(sa, sb), Math.max(sa, sb), 4) });
+  }
+}
+
+function solid(line: Polyline, off: number, w: number, s0: number, s1: number, mat: string, shapes: Shape[]): void {
+  shapes.push({ layer: LAYER.LINES, mat, pts: line.strip(off - w / 2, off + w / 2, s0, s1, 2) });
+}
+
+function dashed(line: Polyline, off: number, w: number, s0: number, s1: number, dash: number, gap: number, mat: string, shapes: Shape[]): void {
+  for (let s = s0; s < s1; s += dash + gap) shapes.push({ layer: LAYER.LINES, mat, pts: line.strip(off - w / 2, off + w / 2, s, Math.min(s + dash, s1), 1) });
+}
+
+function parkingStalls(poly: Vec[]): Shape[] {
+  if (poly.length !== 4) return [];
+  const out: Shape[] = [];
+  // stalls along both long sides, 2.6 m wide, 5 m deep
+  const e0 = dist(poly[0], poly[1]), e1 = dist(poly[1], poly[2]);
+  const [a, b, , d] = e0 >= e1 ? poly : [poly[1], poly[2], poly[3], poly[0]];
+  const along = norm(sub(b, a)), across = norm(sub(d, a));
+  const L = dist(a, b), D = dist(a, d);
+  if (D < 11) return out;
+  for (const [base, inward] of [[a, across], [d, mul(across, -1)]] as [Vec, Vec][]) {
+    for (let s = 1.5; s <= L - 1.5; s += 2.6) {
+      const p = add(base, mul(along, s));
+      const q = add(p, mul(inward, 5));
+      const n = mul(along, 0.06);
+      out.push({ layer: LAYER.LINES, mat: 'mark_white', pts: [add(p, n), add(q, n), sub(q, n), sub(p, n)] });
+    }
+  }
+  return out;
+}
+
+function buildingShadow(b: Building): Shape {
+  const k = Math.min(7, 0.8 + b.floors * 1.1);
+  const moved = b.poly.map(([x, y]) => [x + k, y + k] as Vec);
+  return { layer: LAYER.SHADOW, mat: 'shadow', pts: convexHull([...b.poly, ...moved]) };
+}
+
+function convexHull(pts: Vec[]): Vec[] {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: Vec, a: Vec, b: Vec) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Vec[] = [], upper: Vec[] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cr(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  for (const q of p.reverse()) {
+    while (upper.length >= 2 && cr(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+// ---------------------------------------------------------------------------------------
+// lane graph
+
+function buildLanes(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>): LaneGraph {
+  const lanes = new Map<string, Lane>();
+  const byEnd = new Map<string, { inc: Lane[]; out: Lane[] }>(); // per road end key
+  const slot = (k: string) => {
+    let v = byEnd.get(k);
+    if (!v) byEnd.set(k, (v = { inc: [], out: [] }));
+    return v;
+  };
+  for (const rg of roads.values()) {
+    const r = rg.road;
+    const med = r.median ?? 0;
+    const s0 = rg.trimA, s1 = rg.line.length - rg.trimB;
+    if (s1 - s0 < 0.5) continue;
+    const speed = r.speed / 3.6;
+    for (let k = 0; k < r.lanesF; k++) {
+      const off = rg.divider + med / 2 + (k + 0.5) * r.laneWidth;
+      const lane: Lane = {
+        id: `${r.id}>f${k}`, road: r.id, dir: 1, index: k, count: r.lanesF, from: r.a, to: r.b, endKey: `${r.id}:b`,
+        line: new Polyline(rg.line.offset(off, s0, s1, 2)), speed,
+      };
+      lanes.set(lane.id, lane);
+      slot(`${r.id}:b`).inc.push(lane);
+      slot(`${r.id}:a`).out.push(lane);
+    }
+    for (let k = 0; k < r.lanesB; k++) {
+      const off = rg.divider - med / 2 - (k + 0.5) * r.laneWidth;
+      const lane: Lane = {
+        id: `${r.id}>b${k}`, road: r.id, dir: -1, index: k, count: r.lanesB, from: r.b, to: r.a, endKey: `${r.id}:a`,
+        line: new Polyline(rg.line.offset(off, s0, s1, 2).reverse()), speed,
+      };
+      lanes.set(lane.id, lane);
+      slot(`${r.id}:a`).inc.push(lane);
+      slot(`${r.id}:b`).out.push(lane);
+    }
+  }
+  for (const v of byEnd.values()) {
+    v.inc.sort((a, b) => a.index - b.index);
+    v.out.sort((a, b) => a.index - b.index);
+  }
+
+  const connectors: Connector[] = [];
+  const connect = (from: Lane, to: Lane, node: string, turn: Turn, group?: number) => {
+    const p0 = from.line.pts[from.line.pts.length - 1];
+    const t0 = from.line.at(from.line.length).t;
+    const p1 = to.line.pts[0];
+    const t1 = to.line.at(0).t;
+    const d = dist(p0, p1) * 0.42;
+    const pts = cubicBezier(p0, add(p0, mul(t0, d)), sub(p1, mul(t1, d)), p1, Math.max(4, Math.ceil(dist(p0, p1) / 2)));
+    connectors.push({ id: `${from.id}~${to.id}`, from: from.id, to: to.id, node, turn, line: new Polyline(pts), group });
+  };
+
+  for (const ng of nodes.values()) {
+    const nid = ng.node.id;
+    // stop line distances for controlled approaches
+    for (const e of ng.ends) {
+      const stops = ng.control === 'signal' || ng.mustStop.has(e.key) || ng.mustYield.has(e.key);
+      if (!stops) continue;
+      const cross = e.atA ? e.rg.crossA : e.rg.crossB;
+      for (const lane of slot(e.key).inc) lane.stopBeforeEnd = cross ? CROSSWALK + 0.5 + STOP_GAP : 0.8;
+    }
+    if (ng.control === 'roundabout') {
+      roundaboutLanes(ng, slot, lanes, connectors, connect);
+      continue;
+    }
+    const groupOf = (key: string) => ng.signalGroups?.findIndex((g) => g.includes(key));
+    for (const ei of ng.ends) {
+      const inc = slot(ei.key).inc;
+      if (!inc.length) continue;
+      const inDir = mul(ei.dir, -1);
+      for (const ej of ng.ends) {
+        const out = slot(ej.key).out;
+        if (!out.length) continue;
+        const delta = wrapAngle(angleOf(ej.dir) - angleOf(inDir));
+        let turn: Turn = Math.abs(delta) < 0.6 ? 'straight' : delta > 0 ? 'right' : 'left';
+        if (ei === ej) {
+          if (ng.ends.length > 1) continue;
+          turn = 'uturn';
+        } else if (Math.abs(delta) > 2.75) continue;
+        const group = ng.control === 'signal' ? groupOf(ei.key) : undefined;
+        if (turn === 'straight' || turn === 'uturn') {
+          for (let k = 0; k < inc.length; k++) connect(inc[k], out[Math.min(k, out.length - 1)], nid, turn, group);
+          for (let k = inc.length; k < out.length; k++) connect(inc[inc.length - 1], out[k], nid, turn, group);
+        } else if (turn === 'right') connect(inc[inc.length - 1], out[out.length - 1], nid, turn, group);
+        else connect(inc[0], out[0], nid, turn, group);
+      }
+    }
+  }
+  const next = new Map<string, Connector[]>();
+  for (const c of connectors) {
+    let l = next.get(c.from);
+    if (!l) next.set(c.from, (l = []));
+    l.push(c);
+  }
+  return { lanes, connectors, next };
+}
+
+/** Roundabout: a ring of lane segments (anticlockwise on screen) between the road attachments. */
+function roundaboutLanes(
+  ng: NodeGeom,
+  slot: (k: string) => { inc: Lane[]; out: Lane[] },
+  lanes: Map<string, Lane>,
+  connectors: Connector[],
+  connect: (from: Lane, to: Lane, node: string, turn: Turn) => void,
+): void {
+  const c: Vec = [ng.node.x, ng.node.y];
+  const R = ng.node.radius ?? 16;
+  const lanesN = Math.max(1, ...ng.ends.map((e) => Math.max(e.rg.road.lanesF, e.rg.road.lanesB)));
+  const island = Math.max(3, R - lanesN * 4.5);
+  const rr = (island + R) / 2;
+  // attachment angles, sorted descending (screen anticlockwise = decreasing atan2 with y down)
+  const att = ng.ends.map((e) => ({ e, a: e.angle })).sort((p, q) => q.a - p.a);
+  const ring: Lane[] = [];
+  for (let i = 0; i < att.length; i++) {
+    const a0 = att[i].a, a1 = att[(i + 1) % att.length].a;
+    let span = a0 - a1;
+    if (span <= 0) span += Math.PI * 2;
+    const n = Math.max(4, Math.ceil((span * rr) / 2));
+    const pts: Vec[] = [];
+    for (let k = 0; k <= n; k++) {
+      const a = a0 - (span * k) / n;
+      pts.push([c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr]);
+    }
+    const lane: Lane = {
+      id: `ring:${ng.node.id}:${i}`, road: `ring:${ng.node.id}`, dir: 1, index: 0, count: 1,
+      from: ng.node.id, to: ng.node.id, endKey: att[(i + 1) % att.length].e.key, line: new Polyline(pts), speed: 25 / 3.6,
+    };
+    lanes.set(lane.id, lane);
+    ring.push(lane);
+  }
+  for (let i = 0; i < att.length; i++) {
+    const here = att[i].e;
+    const enterSeg = ring[i]; // starts at this attachment
+    const leaveSeg = ring[(i - 1 + ring.length) % ring.length]; // ends at this attachment
+    for (const inc of slot(here.key).inc) connect(inc, enterSeg, ng.node.id, 'enter');
+    for (const out of slot(here.key).out) connect(leaveSeg, out, ng.node.id, 'exit');
+    connect(leaveSeg, enterSeg, ng.node.id, 'ring');
+  }
+  void connectors;
+}
+
+// ---------------------------------------------------------------------------------------
+// decor props generated from the roads
+
+function junctionDecor(ng: NodeGeom, decor: DecorProp[]): void {
+  if (ng.control === 'roundabout' || ng.ends.length < 3) return;
+  for (const e of ng.ends) {
+    const r = e.rg.road;
+    if (r.kind === 'alley') continue;
+    const cross = e.atA ? e.rg.crossA : e.rg.crossB;
+    const signal = ng.control === 'signal';
+    const stop = ng.mustStop.has(e.key);
+    if (!signal && !stop) continue;
+    if (!(e.atA ? r.lanesB : r.lanesF)) continue; // no incoming lanes at this end
+    const u = e.trim + (cross ? CROSSWALK + 0.9 : 1.2);
+    const w = -(e.rg.hw + Math.min(0.9, e.rg.sw * 0.4 + 0.3));
+    const { p } = endPoint(e, u, w);
+    const into = right(e.dir); // from the curb toward the road centre
+    if (signal) {
+      decor.push({
+        id: `tl:${e.key}`, type: 'traffic_light', x: p[0], y: p[1], rot: angleOf(into),
+        node: ng.node.id, end: e.key, group: ng.signalGroups?.findIndex((g) => g.includes(e.key)),
+      });
+    } else {
+      decor.push({ id: `stop:${e.key}`, type: 'stop_sign', x: p[0], y: p[1], rot: angleOf(e.dir), node: ng.node.id, end: e.key });
+    }
+  }
+}
+
+function streetDecor(rg: RoadGeom, decor: DecorProp[]): void {
+  const r = rg.road;
+  if (rg.sw < 1.8 || r.kind === 'alley') return;
+  const rand = rng(hashStr(r.id));
+  const s0 = rg.trimA + 9, s1 = rg.line.length - rg.trimB - 9;
+  let side = rand() < 0.5 ? 1 : -1;
+  for (let s = s0; s < s1; s += 26 + rand() * 8) {
+    const { p, t } = rg.line.at(s);
+    const w = side * (rg.hw + rg.sw - 0.55);
+    const q = add(p, mul(right(t), w));
+    decor.push({ id: `sl:${r.id}:${Math.round(s)}`, type: 'streetlight', x: q[0], y: q[1], rot: angleOf(mul(right(t), -side)) });
+    if (rand() < 0.18) {
+      const h = add(p, mul(right(t), -side * (rg.hw + 0.55)));
+      decor.push({ id: `hy:${r.id}:${Math.round(s)}`, type: 'hydrant', x: h[0], y: h[1] });
+    }
+    side = -side;
+  }
+}
+
+/** Bounding box of a shape, cached on the object. */
+export function shapeBox(s: Shape): { x0: number; y0: number; x1: number; y1: number } {
+  const c = s as Shape & { _bb?: ReturnType<typeof bbox> };
+  return (c._bb ??= bbox(s.pts));
+}

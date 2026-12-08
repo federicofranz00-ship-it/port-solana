@@ -8,7 +8,10 @@ export function App() {
   return (
     <>
       <div class="brand">PORT SOLANA <span>pre-alpha</span></div>
-      <a class="gallery-link" href="dev/gallery/index.html">Asset gallery →</a>
+      <div class="dev-links">
+        <a href="dev/editor/index.html">Map editor →</a>
+        <a href="dev/gallery/index.html">Asset gallery →</a>
+      </div>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
       <Controls />
       {s.paused && (
@@ -29,7 +32,8 @@ function DebugOverlay({ s }: { s: NonNullable<UIState['stats']> }) {
       <div>pos {s.x.toFixed(1)}, {s.y.toFixed(1)} m</div>
       <div>speed {s.speedKmh.toFixed(1)} km/h · {s.moveState}</div>
       <div>zoom {s.zoom.toFixed(2)} · input {s.device}</div>
-      <div class="hint">F3 hides debug · physics outlines shown</div>
+      <div>map {s.map}</div>
+      <div class="hint">F3 hides debug · F4 lane graph</div>
     </div>
   );
 }

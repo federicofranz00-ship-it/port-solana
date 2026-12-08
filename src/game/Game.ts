@@ -11,7 +11,9 @@ import {
   playerControlSystem,
   renderSyncSystem,
 } from './systems';
-import { buildTestWorld } from './testWorld';
+import { MapWorld } from './mapWorld';
+import { addPlayer } from './player';
+import { Minimap } from './minimap';
 import { uiStore } from '../ui/store';
 
 /** Owns every engine service and runs the systems in order. */
@@ -31,6 +33,8 @@ export class Game {
   /** Screen-space layer (pixels) for in-canvas HUD such as the minimap later. */
   readonly screenLayer = new Container();
 
+  map?: MapWorld;
+  minimap?: Minimap;
   debugDraw!: PhysicsDebugDraw;
   debug = false;
   paused = false;
@@ -66,7 +70,10 @@ export class Game {
     window.addEventListener('resize', onResize);
     onResize();
 
-    buildTestWorld(this);
+    this.map = await MapWorld.load(this);
+    const { spawn } = this.map.geo.data;
+    addPlayer(this, spawn.x, spawn.y);
+    this.minimap = new Minimap(mount, this.map.geo);
 
     this.loop = new GameLoop({
       fixedUpdate: (dt) => this.fixedUpdate(dt),
@@ -90,6 +97,7 @@ export class Game {
       this.debugDraw.g.visible = this.debug;
       uiStore.set({ debug: this.debug });
     }
+    if (this.input.pressed('lanes')) this.map?.toggleLanes();
     if (this.input.pressed('pause')) {
       this.paused = !this.paused;
       uiStore.set({ paused: this.paused });
@@ -97,6 +105,8 @@ export class Game {
 
     renderSyncSystem(this, this.paused ? 1 : alpha);
     cameraSystem(this, dt, this.paused ? 1 : alpha);
+    this.map?.update(this);
+    this.minimap?.update(this, dt);
     if (this.debug) this.debugDraw.draw(this.camera.scale, this.camera.viewRect());
 
     this.app.renderer.render(this.app.stage);
@@ -126,6 +136,7 @@ export class Game {
         zoom: this.camera.zoom,
         device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
         renderer: this.app.renderer.name,
+        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects` : '-',
       },
     });
   }

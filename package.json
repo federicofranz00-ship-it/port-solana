@@ -8,9 +8,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:map": "tsx tools/gen-map.ts"
   },
   "dependencies": {
+    "earcut": "^3.2.4",
     "pixi.js": "^8.23.0",
     "planck": "^1.5.1",
     "preact": "^11.3.0"
@@ -18,6 +20,7 @@
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }

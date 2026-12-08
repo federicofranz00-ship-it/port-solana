@@ -1,10 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { resolve } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 
 /**
- * Dev-only endpoint used by /dev/gallery to publish a chosen variant:
+ * Dev-only endpoints. /dev/gallery publishes a chosen variant:
  *   POST /__assets/choose?id=<assetId>&n=<variant>
  * Runs tools/process.mjs choose + tools/atlas.mjs.
  */
@@ -37,6 +38,29 @@ function assetTools(): Plugin {
           res.end(String(e));
         }
       });
+
+      // /dev/editor: POST /__map/save?name=<map> with the map JSON as body -> public/maps/<map>.json
+      server.middlewares.use('/__map/save', (req, res) => {
+        const name = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '';
+        if (req.method !== 'POST' || !/^[a-z0-9_-]+$/.test(name)) {
+          res.statusCode = 400;
+          res.end('bad request');
+          return;
+        }
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', async () => {
+          try {
+            const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            if (data.version !== 1 || !Array.isArray(data.roads)) throw new Error('not a map');
+            await writeFile(resolve(__dirname, 'public/maps', `${name}.json`), JSON.stringify(data));
+            res.end('ok');
+          } catch (e) {
+            res.statusCode = 500;
+            res.end(String(e));
+          }
+        });
+      });
     },
   };
 }
@@ -50,6 +74,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         gallery: resolve(__dirname, 'dev/gallery/index.html'),
+        editor: resolve(__dirname, 'dev/editor/index.html'),
       },
     },
   },

@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; height: 100%; background: #14161b; color: #e8e6e1; font: 13px/1.35 system-ui, sans-serif; }
+.ed { display: flex; flex-direction: column; height: 100%; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #1f2229; border-bottom: 1px solid #2d313a; flex-wrap: wrap; }
+.bar .home { color: #9bb6ff; text-decoration: none; }
+.bar .name { color: #ffd34d; font-weight: 600; }
+.bar .spacer { flex: 1; }
+.tools { display: flex; gap: 2px; }
+button, .file { background: #2b2f38; color: #e8e6e1; border: 1px solid #3a3f4a; border-radius: 5px; padding: 4px 9px; cursor: pointer; font: inherit; }
+button:hover, .file:hover { background: #353a45; }
+button.on { background: #ffd34d; color: #111; border-color: #ffd34d; }
+button.primary { background: #2f6fd6; border-color: #2f6fd6; }
+button.danger { background: #5a2323; border-color: #7a2d2d; margin-top: 8px; }
+button:disabled { opacity: 0.4; cursor: default; }
+kbd { font: 10px ui-monospace, monospace; opacity: 0.6; }
+.file input { display: none; }
+select, input { background: #14161b; color: #e8e6e1; border: 1px solid #3a3f4a; border-radius: 4px; padding: 3px 5px; font: inherit; }
+.chk { display: flex; align-items: center; gap: 4px; }
+main { flex: 1; display: flex; min-height: 0; }
+canvas { flex: 1; min-width: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+.inspector { width: 290px; overflow-y: auto; background: #1a1d23; border-left: 1px solid #2d313a; padding: 10px 12px; }
+.inspector h3 { margin: 0 0 8px; font-size: 14px; }
+.inspector h4 { margin: 12px 0 6px; font-size: 12px; opacity: 0.8; }
+.f { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+.f span { opacity: 0.75; }
+.f input[type='checkbox'] { justify-self: start; }
+.row { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+.ent { border: 1px solid #2d313a; border-radius: 6px; padding: 4px 8px 8px; margin: 6px 0; }
+.dim { opacity: 0.6; font-size: 12px; }
+.help { margin-top: 18px; border-top: 1px solid #2d313a; padding-top: 8px; }
+.help p { margin: 4px 0; }
+.inspector a { color: #9bb6ff; }
+.status { border-top: 1px solid #2d313a; border-bottom: none; font-size: 12px; gap: 18px; }
+.status .msg { color: #8fd18f; }

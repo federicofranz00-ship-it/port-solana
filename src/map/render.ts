@@ -1,0 +1,238 @@
+import { Container, Graphics, Matrix, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import type { MapGeometry, Shape } from './build';
+import { shapeBox } from './build';
+import { clipRect, centroid } from './geom';
+import type { MapArt } from './art';
+import { buildingView, propView } from './views';
+import type { Building, Prop } from './types';
+
+/** Ground materials: a flat colour, optionally a tiling texture (tile size in meters). */
+interface Mat {
+  color: number;
+  alpha?: number;
+  tex?: string;
+  tile?: number;
+  tint?: number;
+  /** Texture opacity over the flat colour (softens busy textures). */
+  texAlpha?: number;
+}
+
+export const MATS: Record<string, Mat> = {
+  grass: { color: 0x6b8f42, tex: 'tex_grass', tile: 6, texAlpha: 0.55 },
+  dirt: { color: 0x8f7a58, tex: 'tex_dirt', tile: 6 },
+  concrete: { color: 0xb3ada2, tex: 'tex_concrete', tile: 4 },
+  plaza: { color: 0xcdbfa6, tex: 'tex_plaza', tile: 4 },
+  parking: { color: 0x3e3e42, tex: 'tex_asphalt', tile: 4, tint: 0xd8d8d8 },
+  sand: { color: 0xe2cf9c, tex: 'tex_sand', tile: 6 },
+  water: { color: 0x2b86a8, tex: 'tex_water', tile: 8 },
+  asphalt: { color: 0x38383d, tex: 'tex_asphalt', tile: 4 },
+  alley: { color: 0x403d3b, tex: 'tex_asphalt', tile: 4, tint: 0xbfb6ad },
+  sidewalk: { color: 0xc8c2b5, tex: 'tex_sidewalk', tile: 4 },
+  curb: { color: 0xe1ddd3 },
+  mark_white: { color: 0xf3f1ea, alpha: 0.9 },
+  mark_yellow: { color: 0xf1c33c, alpha: 0.9 },
+  shadow: { color: 0x0b0d14, alpha: 0.3 },
+};
+
+/** Bake chunks are CHUNK meters square, rendered at one of these pixel-per-meter levels. */
+const CHUNK = 16;
+const LEVELS = [16, 32, 64];
+const MAX_CACHED = 64;
+const BAKES_PER_FRAME = 3;
+
+interface GroundChunk {
+  key: string;
+  sprite: Sprite;
+  rt: RenderTexture;
+  level: number;
+  used: number;
+}
+
+/**
+ * Bakes the map's ground shapes (roads, sidewalks, markings, lots, shadows) into chunk textures
+ * around the camera and streams buildings and props in and out by cell.
+ */
+export class MapRenderer {
+  readonly ground = new Container();
+  private index = new Map<string, number[]>();
+  private chunks = new Map<string, GroundChunk>();
+  private frame = 0;
+  private objects: ObjectStreamer;
+
+  constructor(
+    private renderer: Renderer,
+    private geo: MapGeometry,
+    private art: MapArt,
+    objectLayer: Container,
+  ) {
+    geo.shapes.forEach((s, i) => {
+      const b = shapeBox(s);
+      for (let cx = Math.floor(b.x0 / CHUNK); cx <= Math.floor(b.x1 / CHUNK); cx++)
+        for (let cy = Math.floor(b.y0 / CHUNK); cy <= Math.floor(b.y1 / CHUNK); cy++) {
+          const k = `${cx},${cy}`;
+          let l = this.index.get(k);
+          if (!l) this.index.set(k, (l = []));
+          l.push(i);
+        }
+    });
+    this.objects = new ObjectStreamer(geo, art, objectLayer);
+  }
+
+  /** Call every frame with the visible rectangle (m) and the on-screen pixels per meter. */
+  update(view: { x0: number; y0: number; x1: number; y1: number }, screenPPM: number): void {
+    this.frame++;
+    const level = LEVELS.find((l) => l >= screenPPM * 0.85) ?? LEVELS[LEVELS.length - 1];
+    const cx0 = Math.floor(view.x0 / CHUNK) - 1, cx1 = Math.floor(view.x1 / CHUNK) + 1;
+    const cy0 = Math.floor(view.y0 / CHUNK) - 1, cy1 = Math.floor(view.y1 / CHUNK) + 1;
+    const ccx = (view.x0 + view.x1) / 2 / CHUNK, ccy = (view.y0 + view.y1) / 2 / CHUNK;
+    const todo: { k: string; cx: number; cy: number; d: number; visible: boolean }[] = [];
+    for (let cx = cx0; cx <= cx1; cx++)
+      for (let cy = cy0; cy <= cy1; cy++) {
+        const k = `${cx},${cy}`;
+        const c = this.chunks.get(k);
+        const visible = cx > cx0 && cx < cx1 && cy > cy0 && cy < cy1;
+        if (c) {
+          c.used = this.frame;
+          c.sprite.visible = true;
+          if (c.level === level) continue;
+        }
+        todo.push({ k, cx, cy, d: Math.hypot(cx + 0.5 - ccx, cy + 0.5 - ccy), visible });
+      }
+    todo.sort((a, b) => Number(b.visible) - Number(a.visible) || a.d - b.d);
+    // Visible chunks with no texture at all are baked first, regardless of the per-frame budget.
+    let budget = BAKES_PER_FRAME;
+    for (const t of todo) {
+      const missing = !this.chunks.has(t.k);
+      if (budget <= 0 && !(missing && t.visible)) break;
+      this.bake(t.k, t.cx, t.cy, level);
+      budget--;
+    }
+    for (const c of this.chunks.values()) if (c.used !== this.frame) c.sprite.visible = false;
+    if (this.chunks.size > MAX_CACHED) {
+      const old = [...this.chunks.values()].filter((c) => c.used !== this.frame).sort((a, b) => a.used - b.used);
+      for (const c of old.slice(0, this.chunks.size - MAX_CACHED)) this.drop(c);
+    }
+    this.objects.update(view);
+  }
+
+  private bake(k: string, cx: number, cy: number, level: number): void {
+    const x0 = cx * CHUNK, y0 = cy * CHUNK;
+    const px = CHUNK * level;
+    let c = this.chunks.get(k);
+    if (c && c.rt.width !== px) {
+      this.drop(c);
+      c = undefined;
+    }
+    const g = new Graphics();
+    const pad = 1 / level;
+    for (const i of this.index.get(k) ?? []) this.drawShape(g, this.geo.shapes[i], x0 - pad, y0 - pad, x0 + CHUNK + pad, y0 + CHUNK + pad);
+    const rt = c?.rt ?? RenderTexture.create({ width: px, height: px, antialias: true });
+    this.renderer.render({
+      container: g,
+      target: rt,
+      clear: true,
+      clearColor: [0, 0, 0, 0],
+      transform: new Matrix(level, 0, 0, level, -x0 * level, -y0 * level),
+    });
+    g.destroy({ context: true });
+    if (!c) {
+      const sprite = new Sprite(rt);
+      sprite.position.set(x0, y0);
+      sprite.scale.set(1 / level);
+      this.ground.addChild(sprite);
+      c = { key: k, sprite, rt, level, used: this.frame };
+      this.chunks.set(k, c);
+    }
+    c.level = level;
+    c.used = this.frame;
+    c.sprite.visible = true;
+  }
+
+  private drawShape(g: Graphics, s: Shape, x0: number, y0: number, x1: number, y1: number): void {
+    const b = shapeBox(s);
+    const pts = b.x0 >= x0 && b.y0 >= y0 && b.x1 <= x1 && b.y1 <= y1 ? s.pts : clipRect(s.pts, x0, y0, x1, y1);
+    if (pts.length < 3) return;
+    const m = MATS[s.mat] ?? { color: 0xff00ff };
+    const tex = m.tex ? this.art.texture(m.tex) : undefined;
+    g.poly(pts.flat());
+    if (tex) {
+      const tile = m.tile ?? 4;
+      if (m.texAlpha !== undefined) {
+        g.fill({ color: m.color, alpha: m.alpha ?? 1 });
+        g.poly(pts.flat());
+      }
+      g.fill({
+        texture: tex,
+        color: m.tint ?? 0xffffff,
+        alpha: (m.alpha ?? 1) * (m.texAlpha ?? 1),
+        textureSpace: 'global',
+        matrix: new Matrix().scale(tile / tex.width, tile / tex.height),
+      });
+    } else g.fill({ color: m.color, alpha: m.alpha ?? 1 });
+  }
+
+  private drop(c: GroundChunk): void {
+    c.sprite.destroy();
+    c.rt.destroy(true);
+    this.chunks.delete(c.key);
+  }
+
+  get stats(): { chunks: number; objects: number } {
+    return { chunks: this.chunks.size, objects: this.objects.live };
+  }
+}
+
+/** Creates building and prop views for cells near the camera and destroys them when far. */
+class ObjectStreamer {
+  private static CELL = 48;
+  private cells = new Map<string, { buildings: Building[]; props: Prop[] }>();
+  private live_ = new Map<string, Container[]>();
+
+  constructor(
+    geo: MapGeometry,
+    private art: MapArt,
+    private layer: Container,
+  ) {
+    const C = ObjectStreamer.CELL;
+    const cell = (x: number, y: number) => {
+      const k = `${Math.floor(x / C)},${Math.floor(y / C)}`;
+      let c = this.cells.get(k);
+      if (!c) this.cells.set(k, (c = { buildings: [], props: [] }));
+      return c;
+    };
+    for (const b of geo.data.buildings) {
+      const [x, y] = centroid(b.poly);
+      cell(x, y).buildings.push(b);
+    }
+    for (const p of [...geo.data.props, ...geo.decor]) cell(p.x, p.y).props.push(p);
+  }
+
+  get live(): number {
+    let n = 0;
+    for (const l of this.live_.values()) n += l.length;
+    return n;
+  }
+
+  update(view: { x0: number; y0: number; x1: number; y1: number }): void {
+    const C = ObjectStreamer.CELL;
+    const want = new Set<string>();
+    for (let cx = Math.floor(view.x0 / C) - 1; cx <= Math.floor(view.x1 / C) + 1; cx++)
+      for (let cy = Math.floor(view.y0 / C) - 1; cy <= Math.floor(view.y1 / C) + 1; cy++) want.add(`${cx},${cy}`);
+    for (const k of want) {
+      if (this.live_.has(k)) continue;
+      const c = this.cells.get(k);
+      const views: Container[] = [];
+      if (c) {
+        for (const b of c.buildings) views.push(buildingView(b, this.art));
+        for (const p of c.props) views.push(propView(p, this.art));
+        for (const v of views) this.layer.addChild(v);
+      }
+      this.live_.set(k, views);
+    }
+    for (const [k, views] of this.live_) {
+      if (want.has(k)) continue;
+      for (const v of views) v.destroy({ children: true });
+      this.live_.delete(k);
+    }
+  }
+}

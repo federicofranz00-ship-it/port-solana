@@ -14,6 +14,7 @@ export type Action =
   | 'attack'
   | 'aim'
   | 'debug'
+  | 'lanes'
   | 'zoomIn'
   | 'zoomOut'
   | 'pause';
@@ -36,6 +37,7 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   attack: { mouse: [0], pad: [7] },
   aim: { mouse: [2], pad: [6] },
   debug: { keys: ['F3'], pad: [8] },
+  lanes: { keys: ['F4'] },
   zoomIn: { keys: ['Equal', 'NumpadAdd'] },
   zoomOut: { keys: ['Minus', 'NumpadSubtract'] },
   pause: { keys: ['Escape', 'KeyP'], pad: [9] },
@@ -43,6 +45,7 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
 
 const BLOCK_DEFAULT = new Set([
   'F3',
+  'F4',
   'Tab',
   'Space',
   'ArrowUp',

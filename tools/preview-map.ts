@@ -1,0 +1,44 @@
+/**
+ * Renders a map (or a region of it) to PNG through SVG, for checking geometry without the game.
+ *   npx tsx tools/preview-map.ts <out.png> [x0 y0 x1 y1] [pxPerMeter] [--lanes]
+ */
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { buildMap } from '../src/map/build.ts';
+import type { MapData } from '../src/map/types.ts';
+
+const args = process.argv.slice(2);
+const out = args[0];
+const nums = args.slice(1).filter((a) => !a.startsWith('--')).map(Number);
+const map = JSON.parse(readFileSync('public/maps/district1.json', 'utf8')) as MapData;
+const geo = buildMap(map);
+const [x0, y0, x1, y1] = nums.length >= 4 ? nums : [map.bounds.x0, map.bounds.y0, map.bounds.x1, map.bounds.y1];
+const ppm = nums[4] ?? Math.min(4, 2000 / (x1 - x0));
+const COL: Record<string, string> = {
+  grass: '#6b8f42', dirt: '#8f7a58', concrete: '#b3ada2', plaza: '#cdbfa6', parking: '#4a4a4e', sand: '#e2cf9c', water: '#2b86a8',
+  asphalt: '#38383d', alley: '#4a4542', sidewalk: '#c8c2b5', curb: '#e8e4da', mark_white: '#f3f1ea', mark_yellow: '#f1c33c', shadow: 'rgba(10,12,20,0.3)',
+};
+const P = (pts: [number, number][]) => pts.map(([x, y]) => `${((x - x0) * ppm).toFixed(1)},${((y - y0) * ppm).toFixed(1)}`).join(' ');
+const inView = (pts: [number, number][]) => pts.some(([x, y]) => x > x0 - 60 && x < x1 + 60 && y > y0 - 60 && y < y1 + 60);
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round((x1 - x0) * ppm)}" height="${Math.round((y1 - y0) * ppm)}">`;
+for (const s of geo.shapes) if (inView(s.pts)) svg += `<polygon points="${P(s.pts)}" fill="${COL[s.mat] ?? '#f0f'}"/>`;
+for (const b of map.buildings) if (inView(b.poly)) {
+  const c = b.key ? '#e85d5d' : b.type === 'house' ? '#c0673f' : b.type === 'warehouse' ? '#9aa4ad' : '#e2e0d9';
+  svg += `<polygon points="${P(b.poly)}" fill="${c}" stroke="#222" stroke-width="1"/>`;
+  for (const e of b.entrances) {
+    const a = b.poly[e.edge], q = b.poly[(e.edge + 1) % b.poly.length];
+    const p: [number, number] = [a[0] + (q[0] - a[0]) * e.t, a[1] + (q[1] - a[1]) * e.t];
+    svg += `<circle cx="${(p[0] - x0) * ppm}" cy="${(p[1] - y0) * ppm}" r="${Math.max(1.5, ppm * 0.8)}" fill="${e.kind === 'front' ? '#2d8f3a' : '#3355cc'}"/>`;
+  }
+}
+for (const p of [...map.props, ...geo.decor]) if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) {
+  const c = p.type === 'traffic_light' ? '#ff3b3b' : p.type === 'stop_sign' ? '#ff9900' : p.type === 'palm' || p.type === 'tree' ? '#2f6b22' : '#555';
+  svg += `<circle cx="${(p.x - x0) * ppm}" cy="${(p.y - y0) * ppm}" r="${Math.max(1, ppm * (p.type === 'palm' || p.type === 'tree' ? 2 : 0.5))}" fill="${c}"/>`;
+}
+if (args.includes('--lanes')) {
+  for (const l of geo.lanes.lanes.values()) if (inView(l.line.pts)) svg += `<polyline points="${P(l.line.pts)}" fill="none" stroke="#00e5ff" stroke-width="1"/>`;
+  for (const c of geo.lanes.connectors) if (inView(c.line.pts)) svg += `<polyline points="${P(c.line.pts)}" fill="none" stroke="${c.turn === 'left' ? '#ff4fa3' : c.turn === 'right' ? '#7dff4f' : '#ffd166'}" stroke-width="0.8"/>`;
+}
+svg += '</svg>';
+await sharp(Buffer.from(svg)).png().toFile(out);
+console.log(`wrote ${out}`);

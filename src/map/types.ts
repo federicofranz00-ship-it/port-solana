@@ -1,0 +1,170 @@
+/**
+ * Map data format (stored as JSON in public/maps/<name>.json, edited with /dev/editor).
+ *
+ * Coordinates are meters, x to the right, y DOWN (screen convention). Roads are splines between
+ * nodes; everything else (junction shapes, sidewalks, curbs, crosswalks, markings, the lane graph,
+ * traffic lights) is generated from this data by src/map/build.ts.
+ */
+
+export type Vec = [number, number];
+
+export interface MapData {
+  version: 1;
+  name: string;
+  /** World rectangle in meters. */
+  bounds: { x0: number; y0: number; x1: number; y1: number };
+  /** Ground surface outside lots, roads and buildings. */
+  ground: Surface;
+  spawn: { x: number; y: number };
+  nodes: MapNode[];
+  roads: Road[];
+  lots: Lot[];
+  buildings: Building[];
+  props: Prop[];
+}
+
+/**
+ * Junction control. `auto` picks one from the roads meeting there: 4+ roads or an avenue get
+ * traffic lights, 3-way junctions give the minor road a stop sign, 2 roads join freely.
+ */
+export type Control = 'auto' | 'signal' | 'stop' | 'allstop' | 'yield' | 'none' | 'roundabout';
+
+export interface MapNode {
+  id: string;
+  x: number;
+  y: number;
+  control?: Control;
+  /** Roundabout: outer radius of the circulating roadway (m). */
+  radius?: number;
+}
+
+export type RoadKind = 'street' | 'avenue' | 'alley' | 'coastal' | 'highway';
+
+export interface Road {
+  id: string;
+  name?: string;
+  kind: RoadKind;
+  a: string;
+  b: string;
+  /** Extra spline control points between node a and node b (Catmull-Rom through all of them). */
+  points?: Vec[];
+  /** Lanes travelling a -> b (on the right-hand side of that direction). */
+  lanesF: number;
+  /** Lanes travelling b -> a. 0 makes the road one-way. */
+  lanesB: number;
+  laneWidth: number;
+  /** Raised centre median width (m), 0 for none. */
+  median?: number;
+  /** Sidewalk width on each side (m), 0 for none (alleys). */
+  sidewalk: number;
+  /** Speed limit, km/h. */
+  speed: number;
+  /** Paint lane markings (default true except alleys). */
+  markings?: boolean;
+}
+
+export type Surface =
+  | 'grass'
+  | 'dirt'
+  | 'concrete'
+  | 'plaza'
+  | 'parking'
+  | 'sand'
+  | 'water'
+  | 'asphalt';
+
+export type LotKind = 'generic' | 'park' | 'parking' | 'gas_station' | 'beach' | 'sea' | 'plaza' | 'yard';
+
+export interface Lot {
+  id: string;
+  kind: LotKind;
+  surface: Surface;
+  poly: Vec[];
+}
+
+export type BuildingType =
+  | 'house'
+  | 'apartment'
+  | 'store'
+  | 'minimarket'
+  | 'gunshop'
+  | 'gas_store'
+  | 'restaurant'
+  | 'bar'
+  | 'office'
+  | 'warehouse'
+  | 'garage'
+  | 'motel'
+  | 'workshop'
+  | 'hotel'
+  | 'police'
+  | 'clinic';
+
+export type RoofMaterial = 'membrane' | 'tar' | 'terracotta' | 'metal' | 'gravel';
+
+export interface Entrance {
+  /** Footprint edge index (edge i runs from poly[i] to poly[i+1]). */
+  edge: number;
+  /** Position along the edge, 0..1. */
+  t: number;
+  kind: 'front' | 'back' | 'service' | 'garage';
+  /** Door width (m). */
+  width?: number;
+}
+
+export interface Building {
+  id: string;
+  type: BuildingType;
+  /** Footprint polygon, clockwise on screen (y down). */
+  poly: Vec[];
+  floors: number;
+  entrances: Entrance[];
+  roof?: RoofMaterial;
+  /** Optional generated roof sprite id (stretched over the footprint), e.g. bld_minimarket_roof. */
+  roofSprite?: string;
+  /** Hand-made key building (interior authored by hand in Step 4). */
+  key?: boolean;
+  name?: string;
+}
+
+export type PropType =
+  | 'palm'
+  | 'tree'
+  | 'bush'
+  | 'bench'
+  | 'bin'
+  | 'hydrant'
+  | 'streetlight'
+  | 'traffic_light'
+  | 'stop_sign'
+  | 'gas_pump'
+  | 'gas_canopy'
+  | 'parked_car'
+  | 'ac_unit';
+
+export interface Prop {
+  id: string;
+  type: PropType;
+  x: number;
+  y: number;
+  /** Radians; 0 faces +x. */
+  rot?: number;
+  /** Footprint for sized props (canopy, parked car), meters. */
+  w?: number;
+  h?: number;
+}
+
+export function emptyMap(name: string): MapData {
+  return {
+    version: 1,
+    name,
+    bounds: { x0: 0, y0: 0, x1: 500, y1: 500 },
+    ground: 'grass',
+    spawn: { x: 250, y: 250 },
+    nodes: [],
+    roads: [],
+    lots: [],
+    buildings: [],
+    props: [],
+  };
+}
