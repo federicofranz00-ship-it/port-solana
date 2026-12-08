@@ -13,6 +13,18 @@ export function App() {
         <a href="dev/gallery/index.html">Asset gallery →</a>
       </div>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
+      {s.location && <div class="location">{s.location}</div>}
+      {s.prompts.length > 0 && (
+        <div class="prompts">
+          {s.prompts.map((p) => (
+            <div class="prompt" key={p.key}>
+              <kbd>{p.key}</kbd>
+              <span>{p.hold ? `Hold · ${p.text}` : p.text}</span>
+              {p.hold && <i style={{ width: `${p.progress * 100}%` }} />}
+            </div>
+          ))}
+        </div>
+      )}
       <Controls />
       {s.paused && (
         <div class="pause">
@@ -53,6 +65,8 @@ function Controls() {
       <div><kbd>Shift</kbd> sprint · <kbd>Alt</kbd> walk</div>
       <div><kbd>Right mouse</kbd> aim at cursor</div>
       <div><kbd>Wheel</kbd> / <kbd>+</kbd><kbd>-</kbd> zoom</div>
+      <div><kbd>E</kbd> / <kbd>Q</kbd> interact · <kbd>Click</kbd> punch</div>
+      <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
       <div><kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
       <div class="muted">Gamepad supported</div>
     </div>

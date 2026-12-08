@@ -11,6 +11,9 @@ export type Action =
   | 'sprint'
   | 'walk'
   | 'interact'
+  | 'interact2'
+  | 'crouch'
+  | 'handsUp'
   | 'attack'
   | 'aim'
   | 'debug'
@@ -34,6 +37,9 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   sprint: { keys: ['ShiftLeft', 'ShiftRight'], pad: [0] },
   walk: { keys: ['AltLeft'], pad: [10] },
   interact: { keys: ['KeyE'], pad: [3] },
+  interact2: { keys: ['KeyQ'], pad: [2] },
+  crouch: { keys: ['KeyC', 'ControlLeft'], pad: [11] },
+  handsUp: { keys: ['KeyX'], pad: [1] },
   attack: { mouse: [0], pad: [7] },
   aim: { mouse: [2], pad: [6] },
   debug: { keys: ['F3'], pad: [8] },

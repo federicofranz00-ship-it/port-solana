@@ -1,6 +1,7 @@
 import type { Body } from 'planck';
 import type { Container } from 'pixi.js';
 import type { ECS } from '../engine/ecs';
+import type { CharacterRig } from './rig';
 
 /** World-space pose in meters / radians, with the previous fixed-step pose for interpolation. */
 export interface Transform {
@@ -23,6 +24,12 @@ export interface Character {
   facing: number;
   turnRate: number;
   moveState: MoveState;
+  crouch: boolean;
+  handsUp: boolean;
+  /** Facing on the previous frame (for the turn rate). */
+  prevFacing: number;
+  /** Building level the character is on: 0 = ground, n = floor n, -1 = outdoors. */
+  level: number;
 }
 
 /** Everything a component can be. Add new component types here. */
@@ -35,6 +42,7 @@ export interface Components {
   cameraTarget: true;
   /** Rotate the view by `character.facing` instead of the physics angle. */
   faceView: true;
+  rig: CharacterRig;
 }
 
 export type GameECS = ECS<Components>;

@@ -107,7 +107,10 @@ export function buildingView(b: Building, art: MapArt): Container {
     roofDetails(g, view, b, mat, rand, art);
   }
 
-  // entrances: an awning or canopy outside each door, so you can read the front from above
+  // entrances: an awning or canopy outside each door, so you can read the front from above.
+  // Separate from the roof so it stays when the roof fades out (player inside).
+  const aw = new Graphics();
+  aw.label = 'awning';
   for (const e of b.entrances) {
     const a = b.poly[e.edge], c = b.poly[(e.edge + 1) % b.poly.length];
     if (!a || !c) continue;
@@ -118,20 +121,21 @@ export function buildingView(b: Building, art: MapArt): Container {
     const d = e.kind === 'front' ? 1.4 : 0.6;
     const color = e.kind === 'front' ? (AWNING[b.type] ?? 0x6c7480) : 0x4b4f57;
     const q0 = add(p, mul(along, -w / 2)), q1 = add(p, mul(along, w / 2));
-    g.poly([...q0, ...q1, ...add(q1, mul(out, d)), ...add(q0, mul(out, d))]).fill(color);
+    aw.poly([...q0, ...q1, ...add(q1, mul(out, d)), ...add(q0, mul(out, d))]).fill(color);
     if (e.kind === 'front' && AWNING[b.type]) {
       // white stripes on shop awnings
       for (let k = 0.25; k < w - 0.2; k += 0.5) {
         const s0 = add(q0, mul(along, k));
-        g.poly([...s0, ...add(s0, mul(along, 0.22)), ...add(add(s0, mul(along, 0.22)), mul(out, d)), ...add(s0, mul(out, d))]).fill({
+        aw.poly([...s0, ...add(s0, mul(along, 0.22)), ...add(add(s0, mul(along, 0.22)), mul(out, d)), ...add(s0, mul(out, d))]).fill({
           color: 0xffffff,
           alpha: 0.75,
         });
       }
     }
-    g.poly([...q0, ...q1, ...add(q1, mul(out, d)), ...add(q0, mul(out, d))]).stroke({ width: 0.06, color: 0x000000, alpha: 0.35 });
+    aw.poly([...q0, ...q1, ...add(q1, mul(out, d)), ...add(q0, mul(out, d))]).stroke({ width: 0.06, color: 0x000000, alpha: 0.35 });
   }
   view.addChildAt(g, 0);
+  view.addChild(aw);
   return view;
 }
 
@@ -217,7 +221,8 @@ export function propView(p: Prop, art: MapArt): Container {
       const off = p.type === 'bush' ? 0.25 : size * 0.12;
       // Undo the container rotation so the shadow always falls the same way.
       const cs = Math.cos(-c.rotation), sn = Math.sin(-c.rotation);
-      const sh = new Graphics().circle(off * cs - off * sn, off * sn + off * cs, r).fill({ color: 0x0b0d14, alpha: 0.22 });
+      const sh = new Graphics().circle((off * cs - off * sn) * 100, (off * sn + off * cs) * 100, r * 100).fill({ color: 0x0b0d14, alpha: 0.22 });
+      sh.scale.set(0.01);
       c.addChild(sh);
     }
     c.addChild(s);

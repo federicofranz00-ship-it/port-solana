@@ -177,6 +177,11 @@ export class MapRenderer {
     this.chunks.delete(c.key);
   }
 
+  /** The live roof view of a building, if it is streamed in. */
+  buildingView(id: string): Container | undefined {
+    return this.objects.buildingViews.get(id);
+  }
+
   get stats(): { chunks: number; objects: number } {
     return { chunks: this.chunks.size, objects: this.objects.live };
   }
@@ -187,6 +192,8 @@ class ObjectStreamer {
   private static CELL = 48;
   private cells = new Map<string, { buildings: Building[]; props: Prop[] }>();
   private live_ = new Map<string, Container[]>();
+  /** Live building views by building id (the interior system fades the roof). */
+  readonly buildingViews = new Map<string, Container>();
 
   constructor(
     geo: MapGeometry,
@@ -223,7 +230,11 @@ class ObjectStreamer {
       const c = this.cells.get(k);
       const views: Container[] = [];
       if (c) {
-        for (const b of c.buildings) views.push(buildingView(b, this.art));
+        for (const b of c.buildings) {
+          const v = buildingView(b, this.art);
+          this.buildingViews.set(b.id, v);
+          views.push(v);
+        }
         for (const p of c.props) views.push(propView(p, this.art));
         for (const v of views) this.layer.addChild(v);
       }
@@ -231,7 +242,10 @@ class ObjectStreamer {
     }
     for (const [k, views] of this.live_) {
       if (want.has(k)) continue;
-      for (const v of views) v.destroy({ children: true });
+      for (const v of views) {
+        if (v.label.startsWith('building:')) this.buildingViews.delete(v.label.slice(9));
+        v.destroy({ children: true });
+      }
       this.live_.delete(k);
     }
   }

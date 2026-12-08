@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "gen:map": "tsx tools/gen-map.ts"
+    "gen:map": "tsx tools/gen-map.ts",
+    "check:interiors": "tsx tools/check-interiors.ts"
   },
   "dependencies": {
     "earcut": "^3.2.4",

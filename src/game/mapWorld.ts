@@ -1,4 +1,5 @@
 import { Graphics } from 'pixi.js';
+import type { Body } from 'planck';
 import type { Game } from './Game';
 import { buildMap, type MapGeometry } from '../map/build';
 import { MapArt } from '../map/art';
@@ -9,6 +10,8 @@ import type { MapData, Prop } from '../map/types';
 /** The loaded map: data + generated geometry + art + renderer. */
 export class MapWorld {
   readonly laneDebug = new Graphics();
+  /** Solid footprint body per building; switched off while its interior is built. */
+  readonly footprints = new Map<string, Body>();
   showLanes = false;
 
   private constructor(
@@ -36,7 +39,7 @@ export class MapWorld {
   private addColliders(game: Game): void {
     const { data } = this.geo;
     const P = game.physics;
-    for (const b of data.buildings) P.staticPolygon(b.poly, { kind: 'building', id: b.id });
+    for (const b of data.buildings) this.footprints.set(b.id, P.staticPolygon(b.poly, { kind: 'building', id: b.id }));
     for (const lot of data.lots) if (lot.surface === 'water') P.staticPolygon(lot.poly, { kind: 'water' });
     for (const p of [...data.props, ...this.geo.decor]) addPropCollider(game, p);
     const { x0, y0, x1, y1 } = data.bounds;

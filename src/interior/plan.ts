@@ -1,0 +1,1028 @@
+import type { Building, BuildingType, Vec } from '../map/types';
+import { add, dist, dot, hashStr, mul, norm, right, rng, sub } from '../map/geom';
+import { ITEMS, type ItemType } from './furniture';
+import { handmadePlan } from './handmade';
+
+/**
+ * Procedural floor plans. Everything is generated in the building's local frame: u runs along the
+ * front wall (the wall with the main entrance), v points inward. Rooms are axis-aligned rects in
+ * that frame; walls are derived from room edges, then cut where doors are. A building's plan for a
+ * given level is always the same (seeded by building id + level).
+ */
+
+export type R = [number, number, number, number]; // u0, v0, u1, v1
+
+export type RoomKind =
+  | 'sales' | 'storage' | 'office' | 'restroom'
+  | 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'hall'
+  | 'corridor' | 'lobby' | 'dining' | 'bar' | 'kitchen_pro'
+  | 'apt' | 'hotel_room' | 'motel_room' | 'open_office' | 'meeting' | 'exam' | 'waiting'
+  | 'warehouse' | 'workshop' | 'garage' | 'stairs' | 'elevator' | 'roof';
+
+export type FloorMat = 'wood' | 'tile' | 'carpet' | 'linoleum' | 'concrete' | 'bath' | 'checker' | 'roof';
+
+export interface Frame {
+  o: Vec;
+  u: Vec;
+  v: Vec;
+  W: number;
+  D: number;
+  /** World angle of the u axis. */
+  angle: number;
+  /** Footprint in local coordinates. */
+  outline: Vec[];
+}
+
+export interface Room {
+  id: number;
+  kind: RoomKind;
+  r: R;
+  floor: FloorMat;
+}
+
+export type DoorKind = 'hinged' | 'double' | 'garage' | 'arch';
+
+export interface Door {
+  id: string;
+  /** Opening end points (local), on a wall line. */
+  a: Vec;
+  b: Vec;
+  kind: DoorKind;
+  exterior: boolean;
+  locked: boolean;
+  /** Rooms on each side (-1 = outdoors). */
+  rooms: [number, number];
+}
+
+export interface Seg {
+  a: Vec;
+  b: Vec;
+  exterior: boolean;
+}
+
+export interface Item {
+  type: ItemType;
+  /** Centre (local). */
+  c: Vec;
+  /** Quarter turns: 0 = front toward +v, 1 = -u, 2 = -v, 3 = +u. */
+  rot: number;
+  room: number;
+}
+
+export interface Stairs {
+  r: R;
+  kind: 'stairs' | 'elevator';
+  room: number;
+}
+
+export interface FloorPlan {
+  building: string;
+  level: number;
+  /** Number of floors (the roof is level `levels`). */
+  levels: number;
+  frame: Frame;
+  rooms: Room[];
+  walls: Seg[];
+  doors: Door[];
+  windows: Seg[];
+  items: Item[];
+  stairs: Stairs[];
+  lights: Vec[];
+}
+
+export const WALL_EXT = 0.3;
+export const WALL_INT = 0.14;
+const EPS = 0.02;
+
+// --- frame ------------------------------------------------------------------------------------
+
+export function frameOf(b: Building): Frame {
+  const n = b.poly.length;
+  const front = b.entrances.find((e) => e.kind === 'front') ?? b.entrances[0];
+  let i = front?.edge ?? 0;
+  if (!front) {
+    let best = 0;
+    for (let k = 0; k < n; k++) {
+      const l = dist(b.poly[k], b.poly[(k + 1) % n]);
+      if (l > best) (best = l), (i = k);
+    }
+  }
+  const p0 = b.poly[i], p1 = b.poly[(i + 1) % n];
+  const u = norm(sub(p1, p0));
+  const v = right(u); // inward for clockwise footprints
+  const W = dist(p0, p1);
+  let D = 0;
+  for (const p of b.poly) D = Math.max(D, dot(sub(p, p0), v));
+  const f: Frame = { o: p0, u, v, W, D, angle: Math.atan2(u[1], u[0]), outline: [] };
+  f.outline = b.poly.map((p) => toLocal(f, p));
+  return f;
+}
+
+export const toWorld = (f: Frame, [x, y]: Vec): Vec => add(f.o, add(mul(f.u, x), mul(f.v, y)));
+export const toLocal = (f: Frame, p: Vec): Vec => {
+  const d = sub(p, f.o);
+  return [dot(d, f.u), dot(d, f.v)];
+};
+
+/** Floors a building really gets (tiny footprints stay single-storey). */
+export function levelsOf(b: Building): number {
+  const f = frameOf(b);
+  if (f.W < 7 || f.D < 6) return 1;
+  // the tiny-house layout has no room for a staircase
+  if (b.type === 'house' && (f.W < 7.5 || f.D < 7.5)) return 1;
+  return Math.max(1, Math.min(b.floors, 30));
+}
+
+// --- generation context -----------------------------------------------------------------------
+
+type Family = 'retail' | 'restaurant' | 'bar' | 'house' | 'corridor' | 'motel' | 'hall';
+
+const FAMILY: Record<BuildingType, Family> = {
+  store: 'retail',
+  minimarket: 'retail',
+  gunshop: 'retail',
+  gas_store: 'retail',
+  restaurant: 'restaurant',
+  bar: 'bar',
+  house: 'house',
+  apartment: 'corridor',
+  hotel: 'corridor',
+  office: 'corridor',
+  clinic: 'corridor',
+  police: 'corridor',
+  motel: 'motel',
+  warehouse: 'hall',
+  garage: 'hall',
+  workshop: 'hall',
+};
+
+const FLOOR_OF: Partial<Record<RoomKind, FloorMat>> = {
+  sales: 'linoleum', storage: 'concrete', office: 'carpet', restroom: 'bath', living: 'wood',
+  kitchen: 'tile', bedroom: 'wood', bathroom: 'bath', hall: 'wood', corridor: 'linoleum',
+  lobby: 'tile', dining: 'wood', bar: 'wood', kitchen_pro: 'tile', apt: 'wood', hotel_room: 'carpet',
+  motel_room: 'carpet', open_office: 'carpet', meeting: 'carpet', exam: 'linoleum', waiting: 'linoleum',
+  warehouse: 'concrete', workshop: 'concrete', garage: 'concrete', stairs: 'concrete', elevator: 'linoleum',
+  roof: 'roof',
+};
+
+export class Ctx {
+  rooms: Room[] = [];
+  doors: Door[] = [];
+  stairs: Stairs[] = [];
+  items: Item[] = [];
+  /** Areas items must keep clear of (door swings, stairs), local rects. */
+  clear: R[] = [];
+  rand: () => number;
+  constructor(
+    readonly b: Building,
+    readonly f: Frame,
+    readonly level: number,
+    readonly levels: number,
+  ) {
+    this.rand = rng(hashStr(`${b.id}#${level}`));
+  }
+  get W(): number {
+    return this.f.W;
+  }
+  get D(): number {
+    return this.f.D;
+  }
+  room(kind: RoomKind, r: R, floor?: FloorMat): number {
+    const id = this.rooms.length;
+    this.rooms.push({ id, kind, r, floor: floor ?? FLOOR_OF[kind] ?? 'linoleum' });
+    return id;
+  }
+  /** Door on the wall shared by two rooms; `at` picks the position along it (0..1, default middle). */
+  connect(a: number, b: number, kind: DoorKind = 'hinged', at = 0.5, width?: number, locked = false): boolean {
+    const A = this.rooms[a].r, B = this.rooms[b].r;
+    const w = width ?? (kind === 'double' ? 1.7 : kind === 'arch' ? 1.4 : 0.9);
+    let line: { fixed: number; axis: 'u' | 'v'; lo: number; hi: number } | null = null;
+    if (Math.abs(A[2] - B[0]) < EPS || Math.abs(B[2] - A[0]) < EPS) {
+      const x = Math.abs(A[2] - B[0]) < EPS ? A[2] : A[0];
+      line = { fixed: x, axis: 'u', lo: Math.max(A[1], B[1]), hi: Math.min(A[3], B[3]) };
+    } else if (Math.abs(A[3] - B[1]) < EPS || Math.abs(B[3] - A[1]) < EPS) {
+      const y = Math.abs(A[3] - B[1]) < EPS ? A[3] : A[1];
+      line = { fixed: y, axis: 'v', lo: Math.max(A[0], B[0]), hi: Math.min(A[2], B[2]) };
+    }
+    if (!line) return false;
+    const room = Math.min(w, line.hi - line.lo - 0.3);
+    if (room < 0.75) return false;
+    const margin = 0.15 + room / 2;
+    const c = Math.min(line.hi - margin, Math.max(line.lo + margin, line.lo + (line.hi - line.lo) * at));
+    const a0: Vec = line.axis === 'u' ? [line.fixed, c - room / 2] : [c - room / 2, line.fixed];
+    const b0: Vec = line.axis === 'u' ? [line.fixed, c + room / 2] : [c + room / 2, line.fixed];
+    this.addDoor(a0, b0, kind, false, [a, b], locked);
+    return true;
+  }
+  addDoor(a: Vec, b: Vec, kind: DoorKind, exterior: boolean, rooms: [number, number], locked = false): Door {
+    const d: Door = { id: `${this.b.id}:${this.level}:${this.doors.length}`, a, b, kind, exterior, locked, rooms };
+    this.doors.push(d);
+    // keep the swing area clear (both sides)
+    const t = norm(sub(b, a));
+    const n: Vec = [-t[1], t[0]];
+    const ext = kind === 'garage' ? 2.5 : 1.05;
+    const pts = [add(a, mul(n, ext)), add(a, mul(n, -ext)), add(b, mul(n, ext)), add(b, mul(n, -ext))];
+    this.clear.push([Math.min(...pts.map((p) => p[0])) - 0.1, Math.min(...pts.map((p) => p[1])) - 0.1, Math.max(...pts.map((p) => p[0])) + 0.1, Math.max(...pts.map((p) => p[1])) + 0.1]);
+    return d;
+  }
+  /** Smallest room containing p (halls may contain carved-out offices). */
+  roomAt(p: Vec): number {
+    let best = -1, ba = Infinity;
+    for (const r of this.rooms) {
+      if (!(p[0] >= r.r[0] - EPS && p[0] <= r.r[2] + EPS && p[1] >= r.r[1] - EPS && p[1] <= r.r[3] + EPS)) continue;
+      const a = (r.r[2] - r.r[0]) * (r.r[3] - r.r[1]);
+      if (a < ba) (ba = a), (best = r.id);
+    }
+    return best;
+  }
+  addStairs(r: R, kind: 'stairs' | 'elevator', room: number): void {
+    this.stairs.push({ r, kind, room });
+  }
+}
+
+// --- entrances --------------------------------------------------------------------------------
+
+const DOOR_WIDTH: Record<Family, number> = { retail: 1.8, restaurant: 1.8, bar: 1.6, house: 1.0, corridor: 1.8, motel: 1.0, hall: 1.2 };
+
+function exteriorDoors(ctx: Ctx, fam: Family): void {
+  const { b, f } = ctx;
+  const n = b.poly.length;
+  for (const e of b.entrances) {
+    const pa = toLocal(f, b.poly[e.edge]), pb = toLocal(f, b.poly[(e.edge + 1) % n]);
+    const len = dist(pa, pb);
+    const dir = norm(sub(pb, pa));
+    const w = Math.min(len - 0.6, e.width ?? (e.kind === 'garage' ? 3.2 : e.kind === 'front' ? DOOR_WIDTH[fam] : 0.95));
+    if (w < 0.7) continue;
+    const t = Math.min(1 - (w / 2 + 0.3) / len, Math.max((w / 2 + 0.3) / len, e.t));
+    const c = add(pa, mul(dir, t * len));
+    const a = add(c, mul(dir, -w / 2)), bb = add(c, mul(dir, w / 2));
+    const inward = right(dir);
+    const room = ctx.roomAt(add(c, mul(inward, 0.5)));
+    if (room < 0) continue;
+    const kind: DoorKind = e.kind === 'garage' ? 'garage' : w >= 1.5 ? 'double' : 'hinged';
+    // Shops and public buildings are open at the front; back doors and about half the homes are
+    // locked (lockpickable). Seeded per building so it never changes.
+    const lockRoll = rng(hashStr(`${b.id}:lock`))();
+    const locked = kind !== 'garage' && (e.kind === 'back' || e.kind === 'service' || (fam === 'house' && lockRoll < 0.5));
+    ctx.addDoor(a, bb, kind, true, [room, -1], locked);
+  }
+}
+
+/** Main entrance position along the front wall (local u). */
+function entranceU(ctx: Ctx): number {
+  const e = ctx.b.entrances.find((x) => x.kind === 'front') ?? ctx.b.entrances[0];
+  return e ? e.t * ctx.W : ctx.W / 2;
+}
+
+// --- stair core (shared by every level of multi-storey non-house buildings) --------------------
+
+const CORE_LEN = 3.2;
+const CORR = 1.8;
+
+function corridorBand(D: number): [number, number] {
+  if (D < 9) return [0, WALL_EXT + CORR];
+  const c0 = Math.round((D / 2 - CORR / 2) * 10) / 10;
+  return [c0, c0 + CORR];
+}
+
+function coreRect(ctx: Ctx): R {
+  const [c0, c1] = corridorBand(ctx.D);
+  return [ctx.W - CORE_LEN, c0, ctx.W, c1];
+}
+
+function elevatorRect(ctx: Ctx): R | null {
+  if (ctx.levels < 4) return null;
+  const [c0, c1] = corridorBand(ctx.D);
+  return [0, c0, 2.2, c1];
+}
+
+// --- layouts ----------------------------------------------------------------------------------
+
+function layoutRetail(ctx: Ctx, kind: 'retail' | 'restaurant' | 'bar'): void {
+  const { W, D } = ctx;
+  const multi = ctx.levels > 1;
+  const backD = D >= 8 ? Math.min(5, Math.max(3, D * 0.3)) : 0;
+  const mainKind: RoomKind = kind === 'restaurant' ? 'dining' : kind === 'bar' ? 'bar' : 'sales';
+  const mainU1 = multi ? W - CORE_LEN : W;
+  const main = ctx.room(mainKind, [0, 0, mainU1, D - backD]);
+  if (multi) {
+    const core = coreRect(ctx);
+    const front = core[1] > 2 ? ctx.room('office', [mainU1, 0, W, core[1]]) : -1;
+    const st = ctx.room('stairs', core);
+    ctx.addStairs(core, 'stairs', st);
+    ctx.connect(main, st, 'arch', 0.5, 1.2);
+    if (front >= 0) ctx.connect(main, front, 'hinged', 0.3, 0.9, true);
+    if (core[3] < D - backD - 1.5) {
+      const rear = ctx.room('storage', [mainU1, core[3], W, D - backD]);
+      ctx.connect(main, rear, 'hinged', 0.7);
+    }
+  }
+  if (!backD) return;
+  const bv0 = D - backD;
+  const backKinds: RoomKind[] =
+    kind === 'restaurant' ? ['kitchen_pro', 'restroom', 'storage'] : kind === 'bar' ? ['storage', 'restroom', 'office'] : ['storage', 'office', 'restroom'];
+  const widths = kind === 'restaurant' ? [Math.max(4, W * 0.5), 2.2] : [Math.max(3, W * 0.45), W >= 10 ? 3 : 0];
+  const cells: [RoomKind, number][] = [];
+  let u = 0;
+  for (let i = 0; i < backKinds.length; i++) {
+    const last = i === backKinds.length - 1;
+    const w = last ? W - u : widths[i];
+    if (w < 1.8 && !last) continue;
+    if (W - u - w < 1.8 && !last) {
+      cells.push([backKinds[i], W - u]);
+      u = W;
+      break;
+    }
+    cells.push([backKinds[i], w]);
+    u += w;
+  }
+  u = 0;
+  const ids: number[] = [];
+  for (const [k, w] of cells) {
+    const id = ctx.room(k, [u, bv0, u + w, D]);
+    ids.push(id);
+    u += w;
+  }
+  // main -> first back room (storage / kitchen); others open from the main room or the storage
+  for (let i = 0; i < ids.length; i++) {
+    const k = ctx.rooms[ids[i]].kind;
+    const ok = ctx.connect(main, ids[i], k === 'kitchen_pro' ? 'double' : 'hinged', 0.5, undefined, k === 'office');
+    if (!ok && i > 0) ctx.connect(ids[i - 1], ids[i]);
+  }
+}
+
+function layoutHouse(ctx: Ctx): void {
+  const { W, D, level, levels } = ctx;
+  const multi = levels > 1;
+  const eu = entranceU(ctx);
+  if (D < 7.5 || W < 6) {
+    // tiny house: living/kitchen up front, bath + bedroom behind
+    const split = Math.max(3, D * 0.58);
+    const main = ctx.room(level === 0 ? 'living' : 'bedroom', [0, 0, W, split]);
+    const bw = Math.min(2.4, W * 0.4);
+    const bath = ctx.room('bathroom', [0, split, bw, D]);
+    const bed = ctx.room('bedroom', [bw, split, W, D]);
+    ctx.connect(main, bath);
+    ctx.connect(main, bed);
+    return;
+  }
+  const fD = Math.round(D * 0.52 * 10) / 10;
+  const hall: R = [0, fD, W, fD + 1.3];
+  const stairsW = multi ? 3.0 : 0;
+  const hallId = ctx.room('hall', [0, hall[1], W - stairsW, hall[3]]);
+  if (multi) {
+    const sr: R = [W - stairsW, hall[1], W, hall[3]];
+    const sid = ctx.room('stairs', sr, 'wood');
+    ctx.addStairs(sr, 'stairs', sid);
+    ctx.connect(hallId, sid, 'arch', 0.5, 1.1);
+  }
+  const front: number[] = [];
+  if (level === 0) {
+    const livingLeft = eu < W / 2;
+    const lw = Math.round(W * 0.6 * 10) / 10;
+    const liv = ctx.room('living', livingLeft ? [0, 0, lw, fD] : [W - lw, 0, W, fD]);
+    const kit = ctx.room('kitchen', livingLeft ? [lw, 0, W, fD] : [0, 0, W - lw, fD]);
+    front.push(liv, kit);
+    ctx.connect(liv, kit, 'arch', 0.6, 1.2);
+    ctx.connect(liv, hallId, 'hinged', 0.5);
+  } else {
+    const n = W >= 9 ? 2 : 1;
+    for (let i = 0; i < n; i++) front.push(ctx.room('bedroom', [(W / n) * i, 0, (W / n) * (i + 1), fD]));
+    for (const r of front) ctx.connect(r, hallId);
+  }
+  // back band: bathroom + bedroom(s)
+  const bv0 = hall[3];
+  const bw = Math.min(2.6, W * 0.3);
+  const bath = ctx.room('bathroom', [0, bv0, bw, D]);
+  ctx.connect(bath, hallId, 'hinged', 0.5);
+  const rest = W - bw;
+  const nb = rest >= 8 ? 2 : 1;
+  for (let i = 0; i < nb; i++) {
+    const r = ctx.room(level === 0 && i === nb - 1 && nb > 1 ? 'office' : 'bedroom', [bw + (rest / nb) * i, bv0, bw + (rest / nb) * (i + 1), D]);
+    ctx.connect(r, hallId, 'hinged', 0.5);
+  }
+}
+
+const UNIT_W: Partial<Record<BuildingType, number>> = { apartment: 6.5, hotel: 4.6, office: 6, clinic: 4, police: 4.5, motel: 4.2 };
+const UNIT_KIND: Partial<Record<BuildingType, RoomKind>> = { apartment: 'apt', hotel: 'hotel_room', office: 'open_office', clinic: 'exam', police: 'office', motel: 'motel_room' };
+
+function layoutCorridor(ctx: Ctx): void {
+  const { W, D, level, b } = ctx;
+  const [c0, c1] = corridorBand(D);
+  const core = ctx.levels > 1 ? coreRect(ctx) : null;
+  const elev = elevatorRect(ctx);
+  const cu0 = elev ? elev[2] : 0;
+  const cu1 = core ? core[0] : W;
+  const corr = ctx.room('corridor', [cu0, c0, cu1, c1]);
+  if (core) {
+    const s = ctx.room('stairs', core);
+    ctx.addStairs(core, 'stairs', s);
+    ctx.connect(corr, s, 'arch', 0.5, 1.4);
+  }
+  if (elev) {
+    const e = ctx.room('elevator', elev);
+    ctx.addStairs(elev, 'elevator', e);
+    ctx.connect(corr, e, 'arch', 0.5, 1.2);
+  }
+  const unitW = UNIT_W[b.type] ?? 5;
+  const unitKind = UNIT_KIND[b.type] ?? 'office';
+  // Ground floor: a lobby between the main entrance and the corridor.
+  const bands: [number, number][] = [];
+  if (c0 > 2.5) bands.push([0, c0]);
+  if (D - c1 > 2.5) bands.push([c1, D]);
+  for (const [v0, v1] of bands) {
+    const nearFront = v0 === 0;
+    let spans: [number, number][] = [[0, W]];
+    if (level === 0 && nearFront) {
+      const eu = entranceU(ctx);
+      const lw = Math.min(W, b.type === 'office' || b.type === 'hotel' ? 6 : 4.5);
+      const l0 = Math.max(0, Math.min(W - lw, eu - lw / 2));
+      const lobby = ctx.room(b.type === 'clinic' ? 'waiting' : 'lobby', [l0, v0, l0 + lw, v1]);
+      ctx.connect(lobby, corr, 'arch', 0.5, 2.2);
+      spans = [[0, l0], [l0 + lw, W]];
+    }
+    for (const [s0, s1] of spans) {
+      const len = s1 - s0;
+      if (len < 2.4) {
+        // sliver next to the lobby: a closet / utility room
+        if (len > 1.2) {
+          const r = ctx.room('storage', [s0, v0, s1, v1]);
+          ctx.connect(r, corr, 'hinged', 0.5, 0.8);
+        }
+        continue;
+      }
+      const n = Math.max(1, Math.round(len / unitW));
+      for (let i = 0; i < n; i++) {
+        const r: R = [s0 + (len / n) * i, v0, s0 + (len / n) * (i + 1), v1];
+        unit(ctx, r, unitKind, corr, nearFront ? 'bottom' : 'top');
+      }
+    }
+  }
+}
+
+/** One unit (apartment, hotel room, office…) off the corridor. `side` = which edge touches the corridor. */
+function unit(ctx: Ctx, r: R, kind: RoomKind, corr: number, side: 'top' | 'bottom'): void {
+  const w = r[2] - r[0], d = r[3] - r[1];
+  const locked = kind === 'apt' || kind === 'hotel_room' || kind === 'motel_room';
+  // Which end of the unit the bathroom goes: the entry side must face the corridor, which stops
+  // short of the stair core / elevator.
+  const cr = ctx.rooms[corr].r;
+  const overlapU = (u0: number, u1: number) => Math.min(u1, cr[2]) - Math.max(u0, cr[0]);
+  if (kind === 'apt' && w >= 5 && d >= 5) {
+    // kitchen + bath along the corridor, living + bedroom by the windows
+    const nd = Math.min(2.6, d * 0.42);
+    const nearR: R = side === 'bottom' ? [r[0], r[3] - nd, r[2], r[3]] : [r[0], r[1], r[2], r[1] + nd];
+    const farR: R = side === 'bottom' ? [r[0], r[1], r[2], r[3] - nd] : [r[0], r[1] + nd, r[2], r[3]];
+    const bw = 2.1;
+    const flip = overlapU(nearR[0] + bw, nearR[2]) < 1.2;
+    const kit = ctx.room('kitchen', flip ? [nearR[0], nearR[1], nearR[2] - bw, nearR[3]] : [nearR[0] + bw, nearR[1], nearR[2], nearR[3]]);
+    const bath = ctx.room('bathroom', flip ? [nearR[2] - bw, nearR[1], nearR[2], nearR[3]] : [nearR[0], nearR[1], nearR[0] + bw, nearR[3]]);
+    const lw = w * 0.58;
+    const liv = ctx.room('living', [farR[0], farR[1], farR[0] + lw, farR[3]]);
+    const bed = ctx.room('bedroom', [farR[0] + lw, farR[1], farR[2], farR[3]]);
+    ctx.connect(kit, corr, 'hinged', 0.5, 0.95, true);
+    ctx.connect(kit, bath);
+    ctx.connect(kit, liv, 'arch', 0.5, 1.3);
+    ctx.connect(liv, bed);
+    return;
+  }
+  if ((kind === 'hotel_room' || kind === 'motel_room' || kind === 'apt') && d >= 4.5 && w >= 3) {
+    const bd = 2.2;
+    const bw = Math.min(2.2, w * 0.5);
+    const flip = overlapU(r[0] + bw, r[2]) < 1.2;
+    const [b0, b1] = flip ? [r[2] - bw, r[2]] : [r[0], r[0] + bw];
+    const [e0, e1] = flip ? [r[0], r[2] - bw] : [r[0] + bw, r[2]];
+    const bathR: R = side === 'bottom' ? [b0, r[3] - bd, b1, r[3]] : [b0, r[1], b1, r[1] + bd];
+    const mainR: R = side === 'bottom' ? [r[0], r[1], r[2], r[3] - bd] : [r[0], r[1] + bd, r[2], r[3]];
+    const entR: R = side === 'bottom' ? [e0, r[3] - bd, e1, r[3]] : [e0, r[1], e1, r[1] + bd];
+    const main = ctx.room(kind, mainR);
+    const ent = ctx.room(kind, entR);
+    const bath = ctx.room('bathroom', bathR);
+    ctx.connect(ent, corr, 'hinged', 0.5, 0.95, locked);
+    ctx.connect(ent, main, 'arch', 0.5, 1.2);
+    ctx.connect(ent, bath, 'hinged', 0.5, 0.8);
+    return;
+  }
+  const id = ctx.room(kind === 'open_office' && w * d < 18 ? 'meeting' : kind, r);
+  ctx.connect(id, corr, 'hinged', 0.5, 0.95, locked);
+}
+
+function layoutMotel(ctx: Ctx): void {
+  if (ctx.level > 0) return layoutCorridor(ctx);
+  const { W, D } = ctx;
+  const eu = entranceU(ctx);
+  const multi = ctx.levels > 1;
+  const end = multi ? W - CORE_LEN : W;
+  const rw = 4.5;
+  const r0 = Math.max(0, Math.min(end - rw, eu - rw / 2));
+  ctx.room('lobby', [r0, 0, r0 + rw, D]);
+  if (multi) {
+    // open-air stair hall at the end of the block with its own door from the street
+    const hall = ctx.room('stairs', [end, 0, W, D], 'concrete');
+    ctx.addStairs(coreRect(ctx), 'stairs', hall);
+    ctx.addDoor([end + 0.6, 0], [W - 0.6, 0], 'hinged', true, [hall, -1], false);
+  }
+  for (const [s0, s1] of [[0, r0], [r0 + rw, end]] as [number, number][]) {
+    const len = s1 - s0;
+    if (len < 3) continue;
+    const n = Math.max(1, Math.round(len / 4.2));
+    for (let i = 0; i < n; i++) {
+      const u0 = s0 + (len / n) * i, u1 = s0 + (len / n) * (i + 1);
+      const bd = Math.min(2.4, D * 0.35);
+      const main = ctx.room('motel_room', [u0, 0, u1, D - bd]);
+      const bath = ctx.room('bathroom', [u0, D - bd, u1, D]);
+      ctx.connect(main, bath);
+      // each room has its own (locked) door to the street
+      const c = (u0 + u1) / 2;
+      ctx.addDoor([c - 0.48, 0], [c + 0.48, 0], 'hinged', true, [main, -1], true);
+    }
+  }
+}
+
+function layoutHall(ctx: Ctx): void {
+  const { W, D, b } = ctx;
+  const multi = ctx.levels > 1;
+  const hallKind: RoomKind = b.type === 'warehouse' ? 'warehouse' : b.type === 'garage' ? 'garage' : 'workshop';
+  const ow = Math.min(4, W * 0.3), od = Math.min(4, D * 0.4);
+  const eu = entranceU(ctx);
+  // office + restroom in the front corner away from the main door
+  const left = eu > W / 2;
+  const off: R = left ? [0, 0, ow, od] : [W - ow, 0, W, od];
+  const hallU0 = 0, hallU1 = multi ? W - CORE_LEN : W;
+  const main = ctx.room(hallKind, [hallU0, 0, hallU1, D]);
+  // carve the office out of the hall by shrinking: keep it simple by using rooms that overlap the
+  // hall's corner; walls are derived from edges so the office gets its own walls.
+  if (W >= 10 && D >= 8 && !(multi && !left)) {
+    const o = ctx.room('office', off);
+    const rr: R = left ? [0, od, ow * 0.6, od + 2.2] : [W - ow * 0.6, od, W, od + 2.2];
+    const wc = ctx.room('restroom', rr);
+    // carved rooms share no edge with the hall, so their doors go on their inner side walls
+    const ou = left ? ow : W - ow, wu = left ? ow * 0.6 : W - ow * 0.6;
+    ctx.addDoor([ou, od / 2 - 0.45], [ou, od / 2 + 0.45], 'hinged', false, [o, main], true);
+    ctx.addDoor([wu, od + 1.1 - 0.4], [wu, od + 1.1 + 0.4], 'hinged', false, [wc, main], false);
+  }
+  if (multi) {
+    const core = coreRect(ctx);
+    const st = ctx.room('stairs', core);
+    ctx.addStairs(core, 'stairs', st);
+    ctx.connect(main, st, 'arch', 0.5, 1.2);
+    if (core[1] > 2) ctx.room('storage', [core[0], 0, W, core[1]]);
+    if (core[3] < D - 2) ctx.room('storage', [core[0], core[3], W, D]);
+    for (const r of ctx.rooms) if (r.kind === 'storage' && r.r[0] === core[0]) ctx.connect(main, r.id);
+  }
+}
+
+/** Upper floors of shops / halls: offices or apartments around a corridor. */
+function layoutUpper(ctx: Ctx): void {
+  layoutCorridor(ctx);
+}
+
+function layoutRoof(ctx: Ctx): void {
+  const { W, D } = ctx;
+  const roof = ctx.room('roof', [0, 0, W, D]);
+  const fam = FAMILY[ctx.b.type];
+  let sr: R;
+  if (fam === 'house') sr = [W - 3, Math.round(D * 0.52 * 10) / 10, W, Math.round(D * 0.52 * 10) / 10 + 1.3];
+  else sr = coreRect(ctx);
+  ctx.addStairs(sr, 'stairs', roof);
+}
+
+// --- post-processing: walls, gaps, windows, furniture, lights ---------------------------------
+
+/** Merged wall centre-lines from room edges (interior) and the footprint (exterior). */
+function deriveWalls(ctx: Ctx): Seg[] {
+  const { f } = ctx;
+  const walls: Seg[] = [];
+  const n = f.outline.length;
+  for (let i = 0; i < n; i++) walls.push({ a: f.outline[i], b: f.outline[(i + 1) % n], exterior: true });
+  // interior: group axis-aligned edges by line, union intervals
+  const lines = new Map<string, { axis: 'u' | 'v'; at: number; iv: [number, number][] }>();
+  const onBoundary = (axis: 'u' | 'v', at: number) => (axis === 'u' ? at < EPS || Math.abs(at - f.W) < EPS : at < EPS || Math.abs(at - f.D) < EPS);
+  for (const r of ctx.rooms) {
+    if (r.kind === 'roof') continue;
+    const edges: ['u' | 'v', number, number, number][] = [
+      ['v', r.r[1], r.r[0], r.r[2]],
+      ['v', r.r[3], r.r[0], r.r[2]],
+      ['u', r.r[0], r.r[1], r.r[3]],
+      ['u', r.r[2], r.r[1], r.r[3]],
+    ];
+    for (const [axis, at, lo, hi] of edges) {
+      if (onBoundary(axis, at) || hi - lo < EPS) continue;
+      const k = `${axis}:${at.toFixed(2)}`;
+      let l = lines.get(k);
+      if (!l) lines.set(k, (l = { axis, at, iv: [] }));
+      l.iv.push([lo, hi]);
+    }
+  }
+  for (const l of lines.values()) {
+    l.iv.sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const iv of l.iv) {
+      const last = merged[merged.length - 1];
+      if (last && iv[0] <= last[1] + EPS) last[1] = Math.max(last[1], iv[1]);
+      else merged.push([...iv]);
+    }
+    for (const [lo, hi] of merged)
+      walls.push(l.axis === 'u' ? { a: [l.at, lo], b: [l.at, hi], exterior: false } : { a: [lo, l.at], b: [hi, l.at], exterior: false });
+  }
+  return walls;
+}
+
+/** Splits wall segments around door openings that lie on them. */
+function cutGaps(walls: Seg[], doors: Door[]): Seg[] {
+  let out = walls;
+  for (const d of doors) {
+    const next: Seg[] = [];
+    for (const s of out) {
+      const len = dist(s.a, s.b);
+      const dir = norm(sub(s.b, s.a));
+      const proj = (p: Vec) => dot(sub(p, s.a), dir);
+      const off = (p: Vec) => Math.abs(dir[0] * (p[1] - s.a[1]) - dir[1] * (p[0] - s.a[0]));
+      if (off(d.a) > 0.05 || off(d.b) > 0.05) {
+        next.push(s);
+        continue;
+      }
+      let t0 = proj(d.a), t1 = proj(d.b);
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      if (t1 <= 0 || t0 >= len) {
+        next.push(s);
+        continue;
+      }
+      if (t0 > 0.05) next.push({ a: s.a, b: add(s.a, mul(dir, t0)), exterior: s.exterior });
+      if (t1 < len - 0.05) next.push({ a: add(s.a, mul(dir, t1)), b: s.b, exterior: s.exterior });
+    }
+    out = next;
+  }
+  return out;
+}
+
+const WINDOWED = new Set<RoomKind>(['living', 'bedroom', 'kitchen', 'sales', 'dining', 'bar', 'office', 'apt', 'hotel_room', 'motel_room', 'open_office', 'meeting', 'lobby', 'waiting', 'exam', 'corridor', 'workshop']);
+
+function windows(ctx: Ctx, walls: Seg[]): Seg[] {
+  const out: Seg[] = [];
+  for (const s of walls) {
+    if (!s.exterior) continue;
+    const len = dist(s.a, s.b);
+    const dir = norm(sub(s.b, s.a));
+    const inward = right(dir);
+    const spacing = ctx.b.type === 'store' || ctx.b.type === 'minimarket' || ctx.b.type === 'restaurant' ? 2.2 : 3;
+    for (let t = 1.0; t + 1.0 < len; t += spacing) {
+      const c = add(s.a, mul(dir, t + 0.7));
+      const rid = ctx.roomAt(add(c, mul(inward, 0.6)));
+      if (rid < 0 || !WINDOWED.has(ctx.rooms[rid].kind)) continue;
+      const wl = ctx.rooms[rid].kind === 'sales' || ctx.rooms[rid].kind === 'dining' ? 1.8 : 1.3;
+      const a = add(s.a, mul(dir, t + 0.7 - wl / 2)), b = add(s.a, mul(dir, t + 0.7 + wl / 2));
+      if (dist(s.a, b) > len - 0.3 || dist(s.a, a) < 0.3) continue;
+      out.push({ a, b, exterior: true });
+    }
+  }
+  return out;
+}
+
+// furniture placement ---------------------------------------------------------------------------
+
+type Side = 'top' | 'bottom' | 'left' | 'right';
+const ROT: Record<Side, number> = { top: 0, bottom: 2, left: 3, right: 1 };
+
+function footprint(t: ItemType, rot: number): [number, number] {
+  const s = ITEMS[t];
+  return rot % 2 ? [s.d, s.w] : [s.w, s.d];
+}
+
+function overlaps(a: R, b: R): boolean {
+  return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+}
+
+class Placer {
+  placed: R[] = [];
+  constructor(private ctx: Ctx) {
+    for (const s of ctx.stairs) this.placed.push(s.r);
+  }
+  inner(room: Room): R {
+    const { f } = this.ctx;
+    const m = (ext: boolean) => (ext ? WALL_EXT + 0.02 : WALL_INT / 2 + 0.02);
+    const r = room.r;
+    return [r[0] + m(r[0] < EPS), r[1] + m(r[1] < EPS), r[2] - m(Math.abs(r[2] - f.W) < EPS), r[3] - m(Math.abs(r[3] - f.D) < EPS)];
+  }
+  free(r: R, room: Room, ignoreClear = false): boolean {
+    const ir = this.inner(room);
+    if (r[0] < ir[0] - EPS || r[1] < ir[1] - EPS || r[2] > ir[2] + EPS || r[3] > ir[3] + EPS) return false;
+    for (const p of this.placed) if (overlaps(p, r)) return false;
+    // rooms carved out of a bigger one (office inside a warehouse hall)
+    for (const o of this.ctx.rooms) {
+      if (o.id === room.id || o.kind === 'roof') continue;
+      const inside = o.r[0] >= room.r[0] - EPS && o.r[1] >= room.r[1] - EPS && o.r[2] <= room.r[2] + EPS && o.r[3] <= room.r[3] + EPS;
+      if (inside && overlaps(o.r, r)) return false;
+    }
+    if (!ignoreClear) for (const c of this.ctx.clear) if (overlaps(c, r)) return false;
+    return true;
+  }
+  put(type: ItemType, room: Room, c: Vec, rot: number, floor = false): R {
+    const [fw, fd] = footprint(type, rot);
+    const r: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+    this.ctx.items.push({ type, c, rot, room: room.id });
+    if (!floor) this.placed.push(r);
+    return r;
+  }
+  /** Against a wall, back to the wall; tries the preferred sides in order, centre-out along each. */
+  wall(type: ItemType, room: Room, sides: Side[] = ['top', 'right', 'bottom', 'left'], at = 0.5): boolean {
+    const ir = this.inner(room);
+    for (const side of sides) {
+      const rot = ROT[side];
+      const [fw, fd] = footprint(type, rot);
+      const along = side === 'top' || side === 'bottom';
+      const lo = along ? ir[0] + fw / 2 : ir[1] + fd / 2;
+      const hi = along ? ir[2] - fw / 2 : ir[3] - fd / 2;
+      if (hi < lo) continue;
+      const start = lo + (hi - lo) * at;
+      const cands: number[] = [start];
+      for (let k = 0.3; k < hi - lo + 0.3; k += 0.3) cands.push(start + k, start - k);
+      for (const x of cands) {
+        if (x < lo - EPS || x > hi + EPS) continue;
+        const c: Vec =
+          side === 'top' ? [x, ir[1] + fd / 2] : side === 'bottom' ? [x, ir[3] - fd / 2] : side === 'left' ? [ir[0] + fw / 2, x] : [ir[2] - fw / 2, x];
+        const r: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+        if (this.free(r, room)) {
+          this.put(type, room, c, rot);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  center(type: ItemType, room: Room, rot = 0, floor = false, offset: Vec = [0, 0]): boolean {
+    const r = room.r;
+    const c: Vec = [(r[0] + r[2]) / 2 + offset[0], (r[1] + r[3]) / 2 + offset[1]];
+    const [fw, fd] = footprint(type, rot);
+    const rr: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+    if (!floor && !this.free(rr, room)) return false;
+    if (floor) {
+      const ir = this.inner(room);
+      if (rr[0] < ir[0] || rr[2] > ir[2] || rr[1] < ir[1] || rr[3] > ir[3]) return false;
+    }
+    this.put(type, room, c, rot, floor);
+    return true;
+  }
+  /** Rows of items with aisles. */
+  grid(type: ItemType, room: Room, rot: number, gapU: number, gapV: number, margin = 1.0, max = 99): number {
+    const ir = this.inner(room);
+    const [fw, fd] = footprint(type, rot);
+    const nu = Math.floor((ir[2] - ir[0] - 2 * margin + gapU) / (fw + gapU));
+    const nv = Math.floor((ir[3] - ir[1] - 2 * margin + gapV) / (fd + gapV));
+    if (nu < 1 || nv < 1) return 0;
+    const u0 = (ir[0] + ir[2]) / 2 - (nu * fw + (nu - 1) * gapU) / 2 + fw / 2;
+    const v0 = (ir[1] + ir[3]) / 2 - (nv * fd + (nv - 1) * gapV) / 2 + fd / 2;
+    let n = 0;
+    for (let i = 0; i < nu; i++)
+      for (let j = 0; j < nv; j++) {
+        if (n >= max) return n;
+        const c: Vec = [u0 + i * (fw + gapU), v0 + j * (fd + gapV)];
+        const r: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+        if (this.free(r, room)) {
+          this.put(type, room, c, rot);
+          n++;
+        }
+      }
+    return n;
+  }
+}
+
+function furnish(ctx: Ctx): void {
+  const P = new Placer(ctx);
+  const rnd = ctx.rand;
+  const area = (r: Room) => (r.r[2] - r.r[0]) * (r.r[3] - r.r[1]);
+  const isLong = (r: Room) => r.r[2] - r.r[0] >= r.r[3] - r.r[1];
+  for (const room of ctx.rooms) {
+    const k = room.kind;
+    switch (k) {
+      case 'living':
+        P.wall('sofa', room, ['bottom', 'top', 'left', 'right']);
+        P.center('rug', room, 0, true);
+        P.center('coffee_table', room);
+        P.wall('tv_stand', room, ['top', 'bottom', 'right', 'left']);
+        P.wall('armchair', room, ['left', 'right']);
+        P.wall('plant', room, ['left', 'right', 'top'], 0.05);
+        if (area(room) > 16) P.wall('bookshelf', room, ['right', 'left']);
+        break;
+      case 'kitchen':
+        P.wall('kitchen_counter', room, ['top', 'bottom', 'left', 'right'], 0.3);
+        P.wall('stove', room, ['top', 'bottom', 'left', 'right'], 0.6);
+        P.wall('fridge', room, ['right', 'left', 'top', 'bottom'], 0.1);
+        if (area(room) > 9) P.center('dining_set', room);
+        break;
+      case 'bedroom':
+        P.wall(area(room) > 9 ? 'bed_double' : 'bed_single', room, ['top', 'bottom', 'left', 'right']);
+        P.wall('nightstand', room, ['top', 'bottom'], 0.15);
+        P.wall('wardrobe', room, ['right', 'left', 'bottom']);
+        if (area(room) > 11) P.wall('dresser', room, ['left', 'right', 'bottom']);
+        P.wall('plant', room, ['bottom', 'right'], 0.95);
+        break;
+      case 'bathroom':
+        P.wall('toilet', room, ['top', 'bottom', 'left', 'right'], 0.15);
+        P.wall('bath_sink', room, ['top', 'bottom', 'left', 'right'], 0.5);
+        if (!P.wall('bathtub', room, ['bottom', 'top', 'left', 'right'], 0.5)) P.wall('shower', room, ['bottom', 'right', 'left', 'top'], 0.9);
+        if (area(room) > 6) P.wall('washer', room, ['right', 'left']);
+        break;
+      case 'restroom':
+        P.wall('toilet', room, ['top', 'bottom', 'left', 'right'], 0.2);
+        P.wall('bath_sink', room, ['top', 'bottom', 'left', 'right'], 0.7);
+        break;
+      case 'office':
+        P.wall('desk_set', room, ['top', 'bottom', 'left', 'right']);
+        P.wall('filing_cabinet', room, ['right', 'left', 'top'], 0.1);
+        if (ctx.b.type !== 'house' && rnd() < 0.4) P.wall('safe', room, ['left', 'right', 'bottom'], 0.9);
+        P.wall('plant', room, ['left', 'bottom'], 0.9);
+        break;
+      case 'storage':
+        P.wall('wall_shelf', room, ['top', 'bottom', 'left', 'right'], 0.2);
+        P.wall('wall_shelf', room, ['bottom', 'top', 'right', 'left'], 0.8);
+        if (area(room) > 10) P.center('boxes', room, rnd() < 0.5 ? 0 : 1);
+        break;
+      case 'sales': {
+        const shop = ctx.b.type;
+        P.wall('store_counter', room, ['top', 'left', 'right'], entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15);
+        if (shop === 'gunshop') {
+          P.grid('gun_case', room, 0, 1.6, 1.6, 1.6, 4);
+          P.wall('gun_rack', room, ['bottom', 'left', 'right']);
+          P.wall('gun_rack', room, ['left', 'right', 'bottom']);
+        } else {
+          P.wall('drinks_cooler', room, ['bottom', 'left', 'right'], 0.5);
+          P.wall('drinks_cooler', room, ['bottom', 'left', 'right'], 0.5);
+          P.grid('shelf_gondola', room, isLong(room) ? 1 : 0, 1.5, 1.5, 1.5);
+          P.wall('wall_shelf', room, ['left', 'right'], 0.6);
+          P.wall('wall_shelf', room, ['right', 'left'], 0.6);
+        }
+        break;
+      }
+      case 'dining':
+        P.wall('reception_desk', room, ['top'], entranceU(ctx) > ctx.W / 2 ? 0.25 : 0.75);
+        P.grid('table_4', room, 0, 1.2, 1.2, 1.2);
+        P.wall('plant', room, ['left', 'right'], 0.1);
+        break;
+      case 'bar':
+        P.wall('bar_counter', room, ['bottom', 'left', 'right'], 0.5);
+        P.wall('bar_counter', room, ['bottom', 'left', 'right'], 0.5);
+        for (let i = 0; i < 5; i++) P.wall('bar_stool', room, ['bottom'], 0.15 + i * 0.17);
+        if (area(room) > 50) P.center('pool_table', room, 1);
+        P.grid('table_4', room, 0, 1.6, 1.6, 1.4, 4);
+        break;
+      case 'kitchen_pro':
+        P.wall('pro_stove', room, ['bottom', 'top', 'left', 'right'], 0.4);
+        P.wall('prep_table', room, ['top', 'bottom', 'right', 'left'], 0.5);
+        P.wall('fridge', room, ['left', 'right', 'bottom'], 0.2);
+        P.wall('fridge', room, ['left', 'right', 'bottom'], 0.5);
+        P.wall('kitchen_counter', room, ['bottom', 'top', 'right'], 0.8);
+        break;
+      case 'apt':
+      case 'hotel_room':
+      case 'motel_room': {
+        if (area(room) < 4) break; // entry nook
+        P.wall('bed_double', room, ['top', 'bottom', 'left', 'right']);
+        P.wall('nightstand', room, ['top', 'bottom'], 0.1);
+        P.wall('tv_stand', room, ['bottom', 'top', 'right', 'left']);
+        P.wall('armchair', room, ['left', 'right']);
+        if (k === 'apt') P.wall('kitchen_counter', room, ['right', 'left']);
+        else P.wall('desk_set', room, ['right', 'left']);
+        break;
+      }
+      case 'open_office':
+        P.grid('desk_set', room, 0, 0.9, 1.0, 0.9);
+        P.wall('water_cooler', room, ['left', 'right'], 0.1);
+        P.wall('plant', room, ['right', 'left'], 0.9);
+        break;
+      case 'meeting':
+        P.center('meeting_table', room, isLong(room) ? 0 : 1);
+        P.wall('plant', room, ['left', 'right'], 0.1);
+        break;
+      case 'lobby':
+        P.wall('reception_desk', room, ['bottom', 'left', 'right'], 0.5);
+        P.wall('sofa', room, ['left', 'right'], 0.3);
+        P.wall('plant', room, ['left', 'right', 'top'], 0.05);
+        P.wall('plant', room, ['right', 'left', 'top'], 0.05);
+        break;
+      case 'waiting':
+        P.wall('reception_desk', room, ['bottom', 'left', 'right'], 0.5);
+        P.wall('waiting_chairs', room, ['left', 'right'], 0.5);
+        P.wall('waiting_chairs', room, ['right', 'left'], 0.5);
+        P.wall('water_cooler', room, ['top', 'left'], 0.05);
+        break;
+      case 'exam':
+        P.wall('exam_bed', room, ['left', 'right', 'top', 'bottom'], 0.5);
+        P.wall('desk_set', room, ['right', 'left', 'bottom', 'top'], 0.5);
+        P.wall('filing_cabinet', room, ['top', 'bottom'], 0.9);
+        break;
+      case 'warehouse':
+        P.grid('pallet_rack', room, isLong(room) ? 0 : 1, 1.0, 3.0, 1.6);
+        P.wall('pallets', room, ['left', 'right'], 0.3);
+        break;
+      case 'workshop':
+      case 'garage':
+        P.center('car_lift', room, isLong(room) ? 1 : 0, true);
+        P.wall('workbench', room, ['bottom', 'left', 'right'], 0.3);
+        P.wall('workbench', room, ['bottom', 'left', 'right'], 0.7);
+        P.wall('tool_cabinet', room, ['left', 'right', 'bottom'], 0.5);
+        P.wall('tool_cabinet', room, ['right', 'left', 'bottom'], 0.5);
+        if (area(room) > 120) P.grid('pallets', room, 0, 3, 3, 2.5, 3);
+        break;
+      case 'corridor':
+      case 'hall':
+        if (area(room) > 12 && rnd() < 0.6) P.wall('plant', room, ['top', 'bottom'], 0.05);
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+function lights(ctx: Ctx): Vec[] {
+  const out: Vec[] = [];
+  for (const r of ctx.rooms) {
+    if (r.kind === 'roof') continue;
+    const w = r.r[2] - r.r[0], d = r.r[3] - r.r[1];
+    const nu = Math.max(1, Math.round(w / 5)), nv = Math.max(1, Math.round(d / 5));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) out.push([r.r[0] + (w / nu) * (i + 0.5), r.r[1] + (d / nv) * (j + 0.5)]);
+  }
+  return out;
+}
+
+// --- entry point -----------------------------------------------------------------------------
+
+/** Floor plan of a building at a level (0 = ground, `levels` = roof). */
+export function planInterior(b: Building, level: number): FloorPlan {
+  const f = frameOf(b);
+  const levels = levelsOf(b);
+  const ctx = new Ctx(b, f, level, levels);
+  const fam = FAMILY[b.type] ?? 'retail';
+  const handmade = level < levels ? handmadePlan(ctx) : null;
+  if (level >= levels) layoutRoof(ctx);
+  else if (!handmade) {
+    if (level > 0 && fam !== 'house' && fam !== 'corridor') layoutUpper(ctx);
+    else if (fam === 'retail' || fam === 'restaurant' || fam === 'bar') layoutRetail(ctx, fam);
+    else if (fam === 'house') layoutHouse(ctx);
+    else if (fam === 'corridor') layoutCorridor(ctx);
+    else if (fam === 'motel') layoutMotel(ctx);
+    else layoutHall(ctx);
+  }
+  if (level === 0) exteriorDoors(ctx, fam);
+  if (level < levels) linkUnreachable(ctx);
+  let walls = level >= levels ? parapet(ctx) : deriveWalls(ctx);
+  walls = cutGaps(walls, ctx.doors);
+  // furnished last, so door swings (including the street doors) are kept clear
+  if (handmade) handmade();
+  else if (level < levels) furnish(ctx);
+  return {
+    building: b.id,
+    level,
+    levels,
+    frame: f,
+    rooms: ctx.rooms,
+    walls,
+    doors: ctx.doors,
+    windows: level < levels ? windows(ctx, walls) : [],
+    items: ctx.items,
+    stairs: ctx.stairs,
+    lights: level < levels ? lights(ctx) : [],
+  };
+}
+
+const HUB: RoomKind[] = ['corridor', 'hall', 'lobby', 'waiting', 'stairs', 'elevator', 'living', 'sales', 'dining', 'bar', 'kitchen', 'apt', 'hotel_room', 'motel_room'];
+
+/**
+ * Safety net: any room the layout left without a way in gets a door to a reachable neighbour
+ * (preferring corridors and halls). Starts from the street doors on the ground floor, the stairs above.
+ */
+function linkUnreachable(ctx: Ctx): void {
+  const seen = new Set<number>();
+  const start = ctx.level === 0 ? ctx.doors.filter((d) => d.exterior).map((d) => d.rooms[0]) : ctx.stairs.map((s) => s.room);
+  const grow = () => {
+    const q = start.filter((r) => r >= 0 && !seen.has(r));
+    for (const r of q) seen.add(r);
+    while (q.length) {
+      const r = q.pop()!;
+      for (const d of ctx.doors) {
+        const o = d.rooms[0] === r ? d.rooms[1] : d.rooms[1] === r ? d.rooms[0] : -1;
+        if (o >= 0 && !seen.has(o)) seen.add(o), q.push(o);
+      }
+    }
+  };
+  const rank = (k: RoomKind) => {
+    const i = HUB.indexOf(k);
+    return i < 0 ? HUB.length + (k === 'bathroom' || k === 'restroom' ? 5 : 0) : i;
+  };
+  for (;;) {
+    grow();
+    const lost = ctx.rooms.filter((r) => !seen.has(r.id));
+    if (!lost.length) return;
+    const cands = [...seen].map((id) => ctx.rooms[id]).sort((a, b) => rank(a.kind) - rank(b.kind));
+    const fixed = lost.find((r) => cands.some((c) => ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9)));
+    if (!fixed) return;
+    start.push(fixed.id);
+  }
+}
+
+function parapet(ctx: Ctx): Seg[] {
+  const o = ctx.f.outline;
+  return o.map((a, i) => ({ a, b: o[(i + 1) % o.length], exterior: true }));
+}
+
+export { FAMILY, Placer };

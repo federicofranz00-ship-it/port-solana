@@ -1,0 +1,80 @@
+/**
+ * Interior item catalogue. Sizes in meters: `w` across the item's front, `d` front-to-back.
+ * Sprites (`int_<type>`, 64 px/m) are drawn with the item's back at the top of the image and its
+ * front facing down, i.e. rot 0 = front toward local +v. `floor` items are drawn under everything
+ * and never collide.
+ */
+export interface ItemSpec {
+  w: number;
+  d: number;
+  collide: boolean;
+  color: number;
+  floor?: boolean;
+  /** Draw order inside the room (higher on top). */
+  z?: number;
+}
+
+export const ITEMS = {
+  // living
+  sofa: { w: 2.1, d: 0.9, collide: true, color: 0x5b6b8a },
+  armchair: { w: 0.9, d: 0.9, collide: true, color: 0x6b5b8a },
+  coffee_table: { w: 1.1, d: 0.6, collide: true, color: 0x7a5a3a },
+  tv_stand: { w: 1.6, d: 0.45, collide: true, color: 0x2a2a2e },
+  rug: { w: 2.2, d: 1.5, collide: false, color: 0x9a5a4a, floor: true },
+  plant: { w: 0.55, d: 0.55, collide: true, color: 0x3f7a3a, z: 2 },
+  bookshelf: { w: 1.2, d: 0.4, collide: true, color: 0x6a4a2a },
+  // bedroom
+  bed_double: { w: 1.6, d: 2.1, collide: true, color: 0xd8d2c4 },
+  bed_single: { w: 1.0, d: 2.0, collide: true, color: 0xc8d2d8 },
+  nightstand: { w: 0.5, d: 0.45, collide: true, color: 0x7a5a3a },
+  wardrobe: { w: 1.2, d: 0.6, collide: true, color: 0x6a4a2a },
+  dresser: { w: 1.2, d: 0.5, collide: true, color: 0x7a5a3a },
+  // kitchen / dining
+  kitchen_counter: { w: 1.8, d: 0.62, collide: true, color: 0xb8b2a6 },
+  stove: { w: 0.75, d: 0.65, collide: true, color: 0x3a3a3e },
+  fridge: { w: 0.8, d: 0.75, collide: true, color: 0xe6e6e6 },
+  dining_set: { w: 1.8, d: 1.6, collide: true, color: 0x8a6a4a },
+  // bathroom
+  toilet: { w: 0.45, d: 0.7, collide: true, color: 0xf2f2f2 },
+  bath_sink: { w: 0.6, d: 0.45, collide: true, color: 0xf2f2f2 },
+  bathtub: { w: 1.7, d: 0.8, collide: true, color: 0xf0f4f6 },
+  shower: { w: 0.9, d: 0.9, collide: true, color: 0xcfe0ea },
+  washer: { w: 0.65, d: 0.65, collide: true, color: 0xe8e8e8 },
+  // office
+  desk_set: { w: 1.4, d: 1.25, collide: true, color: 0x8a7a64 },
+  filing_cabinet: { w: 0.5, d: 0.6, collide: true, color: 0x8a8f96 },
+  water_cooler: { w: 0.4, d: 0.4, collide: true, color: 0x9fc8e6 },
+  meeting_table: { w: 2.4, d: 1.8, collide: true, color: 0x6a5a4a },
+  reception_desk: { w: 2.4, d: 0.9, collide: true, color: 0x9a8a74 },
+  waiting_chairs: { w: 2.0, d: 0.6, collide: true, color: 0x4a6a8a },
+  safe: { w: 0.8, d: 0.7, collide: true, color: 0x55595f },
+  // retail
+  store_counter: { w: 2.4, d: 0.8, collide: true, color: 0xb88a5a },
+  shelf_gondola: { w: 2.6, d: 0.9, collide: true, color: 0xd0c8b8 },
+  wall_shelf: { w: 2.0, d: 0.5, collide: true, color: 0xc8b89a },
+  drinks_cooler: { w: 2.0, d: 0.8, collide: true, color: 0xb8d8e8 },
+  gun_case: { w: 2.0, d: 0.7, collide: true, color: 0x6a7a84 },
+  gun_rack: { w: 2.4, d: 0.4, collide: true, color: 0x4a3a2a },
+  // food & drink
+  table_4: { w: 1.5, d: 1.5, collide: true, color: 0x8a6a4a },
+  bar_counter: { w: 3.0, d: 0.8, collide: true, color: 0x6a3a2a },
+  bar_stool: { w: 0.45, d: 0.45, collide: true, color: 0x2a2a2a, z: 1 },
+  pool_table: { w: 1.4, d: 2.5, collide: true, color: 0x2f6a3a },
+  pro_stove: { w: 1.4, d: 0.9, collide: true, color: 0x8a9096 },
+  prep_table: { w: 1.6, d: 0.7, collide: true, color: 0xc0c6cc },
+  // industrial
+  pallet_rack: { w: 3.6, d: 1.1, collide: true, color: 0x3a5a8a },
+  pallets: { w: 1.2, d: 1.2, collide: true, color: 0x9a7a4a },
+  boxes: { w: 1.0, d: 0.8, collide: true, color: 0xa88a5a },
+  workbench: { w: 2.0, d: 0.8, collide: true, color: 0x7a6a54 },
+  tool_cabinet: { w: 1.2, d: 0.5, collide: true, color: 0xb83a2a },
+  car_lift: { w: 3.0, d: 5.0, collide: false, color: 0x5a5f66, floor: true },
+  // medical
+  exam_bed: { w: 0.8, d: 1.9, collide: true, color: 0xdde8ee },
+} satisfies Record<string, ItemSpec>;
+
+export type ItemType = keyof typeof ITEMS;
+
+export function spec(t: ItemType): ItemSpec {
+  return ITEMS[t];
+}

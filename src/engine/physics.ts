@@ -9,6 +9,8 @@ export const CAT = {
   PROP: 0x0004,
   VEHICLE: 0x0008,
   SENSOR: 0x0010,
+  /** Door leaves: hit everything except the static walls they hang in. */
+  DOOR: 0x0020,
 } as const;
 
 export interface BodyOpts {

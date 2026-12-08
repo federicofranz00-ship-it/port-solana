@@ -14,16 +14,28 @@ export interface Stats {
   map: string;
 }
 
+/** A context action shown at the bottom of the screen ("E  Pick lock"). */
+export interface Prompt {
+  key: string;
+  text: string;
+  hold: boolean;
+  /** 0..1 while a hold action is in progress. */
+  progress: number;
+}
+
 export interface UIState {
   debug: boolean;
   paused: boolean;
   stats: Stats | null;
+  prompts: Prompt[];
+  /** Where the player is, e.g. "Mini-market · ground floor" (empty outdoors). */
+  location: string;
 }
 
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '' };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

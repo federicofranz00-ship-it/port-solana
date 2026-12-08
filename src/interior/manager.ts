@@ -1,0 +1,249 @@
+import { Graphics, type Container } from 'pixi.js';
+import type { Game } from '../game/Game';
+import type { Building, Vec } from '../map/types';
+import { bbox, dist, pointInPoly } from '../map/geom';
+import { InteriorInstance, type InteriorState } from './instance';
+import { Z_CHARACTER } from '../game/player';
+import { uiStore } from '../ui/store';
+
+/**
+ * Walk-in interiors for every building, in place: buildings near the player get an
+ * InteriorInstance (walls, doors, furniture with physics; their solid footprint is switched off),
+ * far ones are torn down again. Stepping inside fades the roof, dims the street and lights the
+ * interior. Stairs and elevators move between floors (only the current floor is built).
+ */
+
+const BUILD_R = 26;
+const DROP_R = 40;
+const CELL = 32;
+
+const Z_INTERIOR_PLAYER = 37;
+const Z_DOOR_INSIDE = 36;
+const Z_DOOR_OUTSIDE = 12;
+
+const TYPE_LABEL: Record<Building['type'], string> = {
+  store: 'Store', minimarket: 'Mini-market', gunshop: 'Gun shop', gas_store: 'Gas station store', restaurant: 'Restaurant', bar: 'Bar',
+  house: 'House', apartment: 'Apartments', hotel: 'Hotel', office: 'Offices', clinic: 'Clinic', police: 'Police station', motel: 'Motel',
+  warehouse: 'Warehouse', garage: 'Garage', workshop: 'Workshop',
+};
+
+export class InteriorManager {
+  private grid = new Map<string, Building[]>();
+  private boxes = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
+  private live = new Map<string, InteriorInstance>();
+  private states = new Map<string, InteriorState>();
+  /** Building the player is in (any floor), or null outdoors. */
+  current: InteriorInstance | null = null;
+  /** The instance still drawn while fading out after leaving. */
+  private shown: InteriorInstance | null = null;
+  private k = 0;
+  private dim = new Graphics();
+  private faded: string | null = null;
+  private flash = 0;
+  private flashG = new Graphics();
+  private lastLocation = '';
+
+  constructor(private game: Game) {
+    const data = game.map!.geo.data;
+    for (const b of data.buildings) {
+      const bb = bbox(b.poly);
+      this.boxes.set(b.id, bb);
+      for (let cx = Math.floor(bb.x0 / CELL); cx <= Math.floor(bb.x1 / CELL); cx++)
+        for (let cy = Math.floor(bb.y0 / CELL); cy <= Math.floor(bb.y1 / CELL); cy++) {
+          const k = `${cx},${cy}`;
+          let l = this.grid.get(k);
+          if (!l) this.grid.set(k, (l = []));
+          l.push(b);
+        }
+    }
+    const { x0, y0, x1, y1 } = data.bounds;
+    this.dim.rect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400).fill(0x05070c);
+    this.dim.zIndex = 34;
+    this.dim.alpha = 0;
+    this.dim.visible = false;
+    game.objectLayer.addChild(this.dim);
+    this.flashG.rect(x0 - 200, y0 - 200, x1 - x0 + 400, y1 - y0 + 400).fill(0x000000);
+    this.flashG.zIndex = 60;
+    this.flashG.visible = false;
+    game.objectLayer.addChild(this.flashG);
+  }
+
+  get liveCount(): number {
+    return this.live.size;
+  }
+
+  private state(id: string): InteriorState {
+    let s = this.states.get(id);
+    if (!s) this.states.set(id, (s = { unlocked: new Set(), garageOpen: new Set() }));
+    return s;
+  }
+
+  private boxDist(id: string, x: number, y: number): number {
+    const b = this.boxes.get(id)!;
+    const dx = Math.max(b.x0 - x, 0, x - b.x1), dy = Math.max(b.y0 - y, 0, y - b.y1);
+    return Math.hypot(dx, dy);
+  }
+
+  /** Door springs, before each physics step. */
+  fixed(): void {
+    for (const inst of this.live.values()) inst.fixed();
+  }
+
+  update(dt: number): void {
+    const game = this.game;
+    const player = game.ecs.query('player', 'transform', 'character')[0];
+    if (player === undefined) return;
+    const t = game.ecs.req(player, 'transform');
+    const ch = game.ecs.req(player, 'character');
+    const view = game.ecs.get(player, 'view');
+    const { x, y } = t;
+
+    // --- stream instances around the player -------------------------------------------------
+    let built = 0;
+    for (let cx = Math.floor((x - BUILD_R) / CELL); cx <= Math.floor((x + BUILD_R) / CELL); cx++)
+      for (let cy = Math.floor((y - BUILD_R) / CELL); cy <= Math.floor((y + BUILD_R) / CELL); cy++)
+        for (const b of this.grid.get(`${cx},${cy}`) ?? []) {
+          if (this.live.has(b.id) || built >= 2 || this.boxDist(b.id, x, y) > BUILD_R) continue;
+          this.spawn(b);
+          built++;
+        }
+    for (const [id, inst] of this.live) {
+      if (inst === this.current || this.boxDist(id, x, y) < DROP_R) continue;
+      this.despawn(id, inst);
+    }
+
+    // --- which building is the player in ---------------------------------------------------
+    if (this.current && this.current.level === 0 && !pointInPoly([x, y], this.current.b.poly)) this.leave();
+    if (!this.current) {
+      for (const inst of this.live.values())
+        if (pointInPoly([x, y], inst.b.poly)) {
+          this.enter(inst);
+          break;
+        }
+    }
+    const cur = this.current;
+    ch.level = cur ? cur.level : 0;
+
+    // --- fades ----------------------------------------------------------------------------------
+    const goal = cur && !cur.onRoof ? 1 : 0;
+    this.k += (goal - this.k) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(goal - this.k) < 0.003) this.k = goal;
+    if (cur) this.shown = cur;
+    const shown = this.shown;
+    for (const inst of this.live.values()) {
+      inst.show(inst === shown ? (inst.onRoof ? 1 : this.k) : 0);
+      inst.sync(inst === cur && !cur.onRoof ? Z_DOOR_INSIDE : Z_DOOR_OUTSIDE);
+    }
+    if (shown && !cur && this.k === 0) this.shown = null;
+    // roof of the building we're in fades out
+    const fadeId = shown && !shown.onRoof ? shown.b.id : null;
+    if (this.faded && this.faded !== fadeId) {
+      const v = game.map!.renderer.buildingView(this.faded);
+      if (v) fadeRoof(v, 1);
+    }
+    this.faded = fadeId;
+    if (fadeId) {
+      const v = game.map!.renderer.buildingView(fadeId);
+      if (v) fadeRoof(v, 1 - this.k);
+    }
+    this.dim.visible = this.k > 0.005;
+    this.dim.alpha = 0.62 * this.k;
+    if (view) view.zIndex = cur ? Z_INTERIOR_PLAYER : Z_CHARACTER;
+    // level-change blink
+    this.flash = Math.max(0, this.flash - dt * 4);
+    this.flashG.visible = this.flash > 0;
+    this.flashG.alpha = Math.min(1, this.flash);
+
+    // --- interactions -----------------------------------------------------------------------------
+    for (const inst of this.live.values()) this.offerActions(inst, x, y);
+
+    const loc = cur ? `${cur.b.name ?? TYPE_LABEL[cur.b.type]} · ${floorName(cur.level, cur.levels)}` : '';
+    if (loc !== this.lastLocation) {
+      this.lastLocation = loc;
+      uiStore.set({ location: loc });
+    }
+  }
+
+  private spawn(b: Building): void {
+    const game = this.game;
+    const inst = new InteriorInstance(b, game.physics, game.map!.art, this.state(b.id), game.objectLayer, 0, false);
+    game.objectLayer.addChild(inst.view);
+    game.map!.footprints.get(b.id)?.setActive(false);
+    this.live.set(b.id, inst);
+  }
+
+  private despawn(id: string, inst: InteriorInstance): void {
+    if (this.shown === inst) this.shown = null;
+    inst.destroy();
+    this.game.map!.footprints.get(id)?.setActive(true);
+    this.live.delete(id);
+  }
+
+  private enter(inst: InteriorInstance): void {
+    this.current = inst;
+    inst.setInteriorDoors(true);
+  }
+
+  private leave(): void {
+    const inst = this.current!;
+    this.current = null;
+    if (inst.level !== 0) inst.build(0, false);
+    else inst.setInteriorDoors(false);
+  }
+
+  private setLevel(inst: InteriorInstance, level: number): void {
+    inst.build(level, true);
+    this.flash = 1;
+    this.k = inst.onRoof ? 0 : this.k;
+  }
+
+  private offerActions(inst: InteriorInstance, x: number, y: number): void {
+    const I = this.game.interactions;
+    const inside = inst === this.current;
+    // lockpicking: any locked leaf within reach (street doors from outside too)
+    for (const leaf of inst.leaves) {
+      if (!leaf.locked) continue;
+      const p = leaf.body.getPosition();
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d > 1.25) continue;
+      I.offer({ id: leaf.door.id, label: 'Pick the lock', button: 'interact', dist: d, hold: 2.5, run: () => inst.unlock(leaf) });
+    }
+    for (const g of inst.garages) {
+      const d = dist(g.c, [x, y]);
+      if (d > 2.6) continue;
+      const open = !g.body.isActive();
+      I.offer({ id: g.door.id, label: open ? 'Close the garage door' : 'Open the garage door', button: 'interact', dist: d, run: () => inst.setGarage(g, !open) });
+    }
+    if (!inside) return;
+    // stairs / elevator under the player
+    const [u, v] = inst.local(x, y);
+    for (const s of inst.plan.stairs) {
+      const r = s.r;
+      if (u < r[0] - 0.1 || u > r[2] + 0.1 || v < r[1] - 0.1 || v > r[3] + 0.1) continue;
+      const top = s.kind === 'elevator' ? inst.levels - 1 : inst.levels;
+      const c: Vec = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+      const d = Math.hypot(u - c[0], v - c[1]);
+      if (inst.level < top) {
+        const to = inst.level + 1;
+        I.offer({ id: `${s.kind}-up`, label: `${s.kind === 'elevator' ? 'Elevator' : 'Stairs'} up to ${floorName(to, inst.levels).toLowerCase()}`, button: 'interact', dist: d, run: () => this.setLevel(inst, to) });
+      }
+      if (inst.level > 0) {
+        const to = inst.level - 1;
+        I.offer({ id: `${s.kind}-down`, label: `${s.kind === 'elevator' ? 'Elevator' : 'Stairs'} down to ${floorName(to, inst.levels).toLowerCase()}`, button: 'interact2', dist: d, run: () => this.setLevel(inst, to) });
+      }
+    }
+  }
+}
+
+/** Fades a building view's roof, keeping its awnings. */
+function fadeRoof(v: Container, alpha: number): void {
+  for (const c of v.children) c.alpha = c.label === 'awning' ? 1 : alpha;
+}
+
+function floorName(level: number, levels: number): string {
+  if (level >= levels) return 'Roof';
+  if (level === 0) return 'Ground floor';
+  const n = level;
+  const suf = n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th';
+  return `${n}${suf} floor`;
+}

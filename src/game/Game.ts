@@ -7,7 +7,9 @@ import { Physics, PhysicsDebugDraw } from '../engine/physics';
 import type { Components } from './components';
 import {
   cameraSystem,
+  impactSystem,
   physicsSystem,
+  playerActionSystem,
   playerControlSystem,
   renderSyncSystem,
 } from './systems';
@@ -15,6 +17,8 @@ import { MapWorld } from './mapWorld';
 import { addPlayer } from './player';
 import { Minimap } from './minimap';
 import { uiStore } from '../ui/store';
+import { Interactions } from './interact';
+import { InteriorManager } from '../interior/manager';
 
 /** Owns every engine service and runs the systems in order. */
 export class Game {
@@ -35,6 +39,8 @@ export class Game {
 
   map?: MapWorld;
   minimap?: Minimap;
+  interiors?: InteriorManager;
+  readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
   paused = false;
@@ -73,6 +79,7 @@ export class Game {
     this.map = await MapWorld.load(this);
     const { spawn } = this.map.geo.data;
     addPlayer(this, spawn.x, spawn.y);
+    this.interiors = new InteriorManager(this);
     this.minimap = new Minimap(mount, this.map.geo);
 
     this.loop = new GameLoop({
@@ -85,7 +92,9 @@ export class Game {
   private fixedUpdate(dt: number): void {
     if (this.paused) return;
     playerControlSystem(this, dt);
+    this.interiors?.fixed();
     physicsSystem(this, dt);
+    impactSystem(this);
     this.ecs.flush();
   }
 
@@ -103,6 +112,11 @@ export class Game {
       uiStore.set({ paused: this.paused });
     }
 
+    if (!this.paused) {
+      playerActionSystem(this, dt);
+      this.interiors?.update(dt);
+    }
+    this.interactions.update(this.input, dt, !this.paused);
     renderSyncSystem(this, this.paused ? 1 : alpha);
     cameraSystem(this, dt, this.paused ? 1 : alpha);
     this.map?.update(this);
@@ -136,7 +150,7 @@ export class Game {
         zoom: this.camera.zoom,
         device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
         renderer: this.app.renderer.name,
-        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects` : '-',
+        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors` : '-',
       },
     });
   }

@@ -1,0 +1,492 @@
+{
+  "pack": "interiors",
+  "notes": "Step 4: interior floors and furniture. Furniture sprites are drawn with the back at the top of the image and the front facing down (rot 0 = front toward the room); scaled to 64 px/m by post.widthMeters. Floor textures repeat every post.tileMeters (the game reads the same numbers).",
+  "assets": [
+    {
+      "id": "tex_floor_wood",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Warm oak hardwood floor planks seen from directly above: long narrow boards running horizontally with natural grain, subtle color variation between boards and fine seams, satin finish, painterly-realistic.",
+      "post": {
+        "tileMeters": 2.5
+      }
+    },
+    {
+      "id": "tex_floor_tile",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Light beige ceramic floor tiles seen from directly above: large square tiles in a straight grid with thin light grey grout lines and faint marble veining, painterly-realistic.",
+      "post": {
+        "tileMeters": 2.4
+      }
+    },
+    {
+      "id": "tex_floor_carpet",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Low-pile office carpet seen from directly above: muted blue-grey commercial carpet with a fine woven texture and subtle speckle, painterly-realistic, even coverage.",
+      "post": {
+        "tileMeters": 2
+      }
+    },
+    {
+      "id": "tex_floor_linoleum",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Commercial vinyl sheet flooring seen from directly above: pale warm grey with fine light speckles and a faint sheen, very even, painterly-realistic.",
+      "post": {
+        "tileMeters": 3
+      }
+    },
+    {
+      "id": "tex_floor_concrete",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Polished concrete warehouse floor seen from directly above: smooth medium grey with soft cloudy variation, a few faint tire marks and hairline cracks, painterly-realistic.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "tex_floor_bath",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Small white square bathroom wall-and-floor tiles seen from directly above: glossy pale blue-white tiles in a straight grid with crisp light grey grout, painterly-realistic.",
+      "post": {
+        "tileMeters": 2
+      }
+    },
+    {
+      "id": "tex_floor_checker",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Retro diner checkerboard floor seen from directly above: alternating cream white and charcoal black square vinyl tiles in a straight grid, lightly scuffed, painterly-realistic.",
+      "post": {
+        "tileMeters": 3
+      }
+    },
+    {
+      "id": "int_sofa",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A three-seat fabric sofa in muted slate blue: backrest along the top edge, two armrests, three seat cushions. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.1
+      }
+    },
+    {
+      "id": "int_armchair",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A single upholstered armchair in dusty violet fabric: thick backrest along the top, two rounded armrests, one seat cushion. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.9
+      }
+    },
+    {
+      "id": "int_coffee_table",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A low rectangular wooden coffee table in warm walnut with a magazine and a small coffee mug on top. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.1
+      }
+    },
+    {
+      "id": "int_tv_stand",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A long low black media console with a flat-screen TV standing on it, the thin TV seen edge-on along the back. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "int_rug",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A rectangular woven area rug in terracotta red with a cream geometric border pattern, lying flat. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.2
+      }
+    },
+    {
+      "id": "int_plant",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A potted indoor plant: a round terracotta pot with a lush monstera plant whose broad leaves spread outward. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.55
+      }
+    },
+    {
+      "id": "int_bookshelf",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A wooden bookshelf seen from above: the top board with rows of colorful book spines visible along the front. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "int_bed_double",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A double bed with a dark wooden frame, headboard along the top edge, two white pillows, and a navy blue duvet folded back slightly. The bed is upright in the image, longer than it is wide. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "int_bed_single",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "Interior furniture seen exactly from directly above: A single bed with a light wooden frame, headboard along the top edge, one white pillow, and a sage green blanket. Upright, longer than wide. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1
+      }
+    },
+    {
+      "id": "int_nightstand",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A small wooden nightstand with a round bedside lamp and a phone on top. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.5
+      }
+    },
+    {
+      "id": "int_wardrobe",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A tall two-door wooden wardrobe seen from above: the flat top surface of warm oak with a slight bevelled edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "int_dresser",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A low wooden chest of drawers with a small mirror tray, a jewelry box and a perfume bottle on top. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "int_kitchen_counter",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A kitchen counter with a light grey stone worktop, a stainless steel sink with a tap, a cutting board and a fruit bowl. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.8
+      }
+    },
+    {
+      "id": "int_stove",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A freestanding kitchen stove: black glass cooktop with four round burners, control knobs along the front edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.75
+      }
+    },
+    {
+      "id": "int_fridge",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A white refrigerator seen from directly above: plain white top with a slight rim, the door handle side edge visible at the front. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.8
+      }
+    },
+    {
+      "id": "int_dining_set",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A wooden dining table with six chairs around it, a vase of flowers and place mats on the table. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.8
+      }
+    },
+    {
+      "id": "int_toilet",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A white porcelain toilet: cistern along the top edge, oval bowl with the seat down toward the bottom. Upright in the image. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.45
+      }
+    },
+    {
+      "id": "int_bath_sink",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A white bathroom washbasin on a small vanity with a chrome tap and a soap dispenser. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.6
+      }
+    },
+    {
+      "id": "int_bathtub",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A white rectangular bathtub with rounded inside corners, chrome tap at one end, partly filled with clear blue water. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.7
+      }
+    },
+    {
+      "id": "int_shower",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A square walk-in shower tray with glass screen edges, a round chrome drain in the center and light grey tiles. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.9
+      }
+    },
+    {
+      "id": "int_washer",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A white front-loading washing machine seen from directly above: flat white top with a detergent drawer at the front edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.65
+      }
+    },
+    {
+      "id": "int_desk_set",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: An office desk with a computer monitor, keyboard, mouse and paperwork on it, and a black swivel office chair pushed in front of it toward the bottom. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.4
+      }
+    },
+    {
+      "id": "int_filing_cabinet",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A grey metal filing cabinet seen from above: flat top with a few folders and a stapler. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.5
+      }
+    },
+    {
+      "id": "int_water_cooler",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: An office water cooler seen from directly above: a large round blue water bottle on a white dispenser. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.4
+      }
+    },
+    {
+      "id": "int_meeting_table",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A long conference table with eight black office chairs around it, notepads and a speakerphone in the center. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.4
+      }
+    },
+    {
+      "id": "int_reception_desk",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A modern reception desk with a light wood top and white front, a computer monitor and a small bell on it. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.4
+      }
+    },
+    {
+      "id": "int_waiting_chairs",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A row of four connected blue plastic waiting-room chairs on a metal beam, backrests along the top. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "int_safe",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A heavy dark grey steel safe seen from above: thick flat top with rounded edges, the combination dial and handle visible at the front edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.8
+      }
+    },
+    {
+      "id": "int_store_counter",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A shop checkout counter with a cash register, a card reader, a small rack of candy bars and chewing gum along the front. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.4
+      }
+    },
+    {
+      "id": "int_shelf_gondola",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A double-sided supermarket shelf seen from above: rows of colorful packaged snacks, cans and bottles on both long sides with a center divider. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.6
+      }
+    },
+    {
+      "id": "int_wall_shelf",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A wall-mounted metal store shelf seen from above: rows of colorful boxes and packaged goods. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "int_drinks_cooler",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A glass-door drinks refrigerator seen from above: cool lit interior with rows of colorful soda cans and water bottles visible through the glass top, white frame. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "int_gun_case",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A glass display counter in a gun shop seen from above: dark wood frame with a glass top showing several black handguns on a red felt lining. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "int_gun_rack",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A wall rack of rifles and shotguns standing upright side by side in a dark wood rack, seen from above. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2.4
+      }
+    },
+    {
+      "id": "int_table_4",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A square restaurant table for four with four wooden chairs, a white tablecloth, plates, glasses and a small candle. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.5
+      }
+    },
+    {
+      "id": "int_bar_counter",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A long bar counter with a polished dark mahogany top, beer taps, glasses and a few bottles. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 3
+      }
+    },
+    {
+      "id": "int_bar_stool",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A round bar stool with a red leather cushion and chrome ring, seen from directly above. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.45
+      }
+    },
+    {
+      "id": "int_pool_table",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "Interior furniture seen exactly from directly above: A billiards pool table with green felt, dark wood rails, six pockets and colorful balls racked in a triangle. Upright, longer than wide. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.4
+      }
+    },
+    {
+      "id": "int_pro_stove",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A commercial restaurant range in stainless steel with six gas burners, a flat griddle and a couple of pans. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.4
+      }
+    },
+    {
+      "id": "int_prep_table",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A stainless steel kitchen prep table with a cutting board, chopped vegetables and a chef knife. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "int_pallet_rack",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: An industrial warehouse pallet rack seen from above: blue steel beams holding wrapped pallets of cardboard boxes. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 3.6
+      }
+    },
+    {
+      "id": "int_pallets",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A wooden shipping pallet stacked with cardboard boxes wrapped in clear plastic film. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "int_boxes",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "Interior furniture seen exactly from directly above: A small pile of three brown cardboard boxes with packing tape, one slightly open. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1
+      }
+    },
+    {
+      "id": "int_workbench",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A sturdy garage workbench with a wooden top, a vise, scattered hand tools, a toolbox and an oily rag. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "int_tool_cabinet",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Interior furniture seen exactly from directly above: A red metal rolling tool chest seen from above, with a few wrenches and a socket set on top. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "int_car_lift",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "Interior furniture seen exactly from directly above: A two-post car lift area on a garage floor: two long yellow-and-black striped steel runway ramps side by side with a hydraulic post. Upright, longer than wide. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 3
+      }
+    },
+    {
+      "id": "int_exam_bed",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "prompt": "Interior furniture seen exactly from directly above: A medical examination couch with a light blue vinyl pad, a strip of white paper down its length and a small pillow at the top. Upright, longer than wide. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+      "post": {
+        "widthMeters": 0.8
+      }
+    }
+  ]
+}

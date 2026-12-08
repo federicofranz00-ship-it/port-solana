@@ -1,5 +1,9 @@
 import type { Game } from './Game';
 import { lerp, lerpAngle } from '../engine/units';
+import type { Body } from 'planck';
+
+/** Velocity each player had before the last physics step (fall-on-impact detection). */
+const preStep = new Map<number, { x: number; y: number }>();
 
 /** Copies physics state into transforms (keeping the previous pose for interpolation). */
 export function physicsSystem(game: Game, dt: number): void {
@@ -29,13 +33,18 @@ export function playerControlSystem(game: Game, dt: number): void {
     const b = ecs.req(e, 'body');
     const t = ecs.req(e, 'transform');
 
-    const move = input.moveAxis();
+    const rig = ecs.get(e, 'rig');
+    const fallen = rig?.fallen ?? false;
+    const move = fallen ? { x: 0, y: 0 } : input.moveAxis();
     const mag = Math.hypot(move.x, move.y);
     let speed = c.runSpeed;
     if (input.held('walk')) speed = c.walkSpeed;
-    else if (input.held('sprint')) speed = c.sprintSpeed;
+    else if (input.held('sprint') && !c.crouch) speed = c.sprintSpeed;
     const aiming = input.held('aim');
     if (aiming) speed = Math.min(speed, c.walkSpeed * 1.3);
+    if (c.crouch) speed = Math.min(speed, c.walkSpeed * 1.15);
+    if (c.handsUp) speed = Math.min(speed, c.walkSpeed);
+    if (rig?.punching) speed *= 0.5;
 
     const v = b.getLinearVelocity();
     const goalX = move.x * speed;
@@ -49,6 +58,7 @@ export function playerControlSystem(game: Game, dt: number): void {
       dvy = (dvy / dl) * maxDv;
     }
     b.setLinearVelocity({ x: v.x + dvx, y: v.y + dvy });
+    preStep.set(e, { x: v.x + dvx, y: v.y + dvy });
 
     // Facing: toward the aim point while aiming, otherwise toward movement.
     let goalFacing = c.facing;
@@ -58,7 +68,7 @@ export function playerControlSystem(game: Game, dt: number): void {
     } else if (aiming && input.lastDevice === 'kbm') {
       const m = camera.screenToWorld(input.mouseX, input.mouseY);
       goalFacing = Math.atan2(m.y - t.y, m.x - t.x);
-    } else if (mag > 0.1) {
+    } else if (mag > 0.1 && !fallen) {
       goalFacing = Math.atan2(move.y, move.x);
     }
     c.facing = lerpAngle(c.facing, goalFacing, 1 - Math.exp(-c.turnRate * dt));
@@ -104,4 +114,73 @@ export function cameraSystem(game: Game, dt: number, alpha: number): void {
     camera.follow(dt, x, y, v.x, v.y, ax, ay);
   }
   camera.apply(game.worldLayer);
+}
+
+/**
+ * After the physics step: a character that hits something solid at sprint speed is knocked
+ * down (ragdoll-lite).
+ */
+export function impactSystem(game: Game): void {
+  const { ecs } = game;
+  for (const [e, pre] of preStep) {
+    const b = ecs.get(e, 'body');
+    const rig = ecs.get(e, 'rig');
+    if (!b || !rig) continue;
+    const before = Math.hypot(pre.x, pre.y);
+    const v = b.getLinearVelocity();
+    if (before > 5.2 && Math.hypot(v.x, v.y) < before * 0.35 && !rig.fallen) {
+      rig.fall(1.5);
+      game.camera.shake(0.12);
+    }
+  }
+}
+
+/** Per-frame player actions (edge-triggered input) and rig animation. */
+export function playerActionSystem(game: Game, dt: number): void {
+  const { ecs, input, physics } = game;
+  for (const e of ecs.query('character', 'rig', 'transform')) {
+    const c = ecs.req(e, 'character');
+    const rig = ecs.req(e, 'rig');
+    const t = ecs.req(e, 'transform');
+    const b = ecs.get(e, 'body');
+    const isPlayer = ecs.has(e, 'player');
+    if (isPlayer && !rig.fallen && !game.paused) {
+      c.crouch = input.held('crouch');
+      if (input.pressed('handsUp')) c.handsUp = !c.handsUp;
+      if (input.pressed('attack') && !input.held('aim') && !c.handsUp) rig.punch();
+    }
+    // Punch contact ~80 ms in: shove whatever dynamic body is in front (doors, props, people).
+    const pt = rig.punchTime;
+    if (b && pt >= 0.08 && pt - dt < 0.08) {
+      const fx = Math.cos(c.facing), fy = Math.sin(c.facing);
+      const hx = t.x + fx * 0.6, hy = t.y + fy * 0.6;
+      physics.world.queryAABB({ lowerBound: { x: hx - 0.3, y: hy - 0.3 }, upperBound: { x: hx + 0.3, y: hy + 0.3 } }, (fix) => {
+        const other = fix.getBody();
+        if (other === b || !other.isDynamic()) return true;
+        other.applyLinearImpulse({ x: fx * 55, y: fy * 55 }, { x: hx, y: hy }, true);
+        return true;
+      });
+    }
+    const v = b?.getLinearVelocity() ?? { x: 0, y: 0 };
+    let turn = (c.facing - c.prevFacing) / Math.max(dt, 1e-4);
+    if (Math.abs(turn) > 60) turn = 0;
+    c.prevFacing = c.facing;
+    rig.update(dt, {
+      speed: Math.hypot(v.x, v.y),
+      gait: c.moveState,
+      crouch: c.crouch,
+      handsUp: c.handsUp,
+      turnRate: turn,
+      pushing: b ? touchingDoor(b) : false,
+    });
+  }
+}
+
+function touchingDoor(b: Body): boolean {
+  for (let ce = b.getContactList(); ce; ce = ce.next ?? null) {
+    if (!ce.contact.isTouching()) continue;
+    const ud = ce.other?.getUserData() as { kind?: string } | undefined;
+    if (ud?.kind === 'door') return true;
+  }
+  return false;
 }

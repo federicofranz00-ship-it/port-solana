@@ -1082,6 +1082,1748 @@
       "published": {
         "main": "sprites/bld_gas_canopy.png"
       }
+    },
+    "tex_floor_tile": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_00.png",
+          "files": {
+            "main": "variants/tex_floor_tile/v1.png",
+            "tiled": "variants/tex_floor_tile/v1_tiled.png"
+          },
+          "size": [
+            154,
+            154
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_12.png",
+          "files": {
+            "main": "variants/tex_floor_tile/v2.png",
+            "tiled": "variants/tex_floor_tile/v2_tiled.png"
+          },
+          "size": [
+            154,
+            154
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_tile.png"
+      }
+    },
+    "tex_floor_wood": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_01.png",
+          "files": {
+            "main": "variants/tex_floor_wood/v1.png",
+            "tiled": "variants/tex_floor_wood/v1_tiled.png"
+          },
+          "size": [
+            160,
+            160
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_02.png",
+          "files": {
+            "main": "variants/tex_floor_wood/v2.png",
+            "tiled": "variants/tex_floor_wood/v2_tiled.png"
+          },
+          "size": [
+            160,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_wood.png"
+      }
+    },
+    "tex_floor_checker": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_03.png",
+          "files": {
+            "main": "variants/tex_floor_checker/v1.png",
+            "tiled": "variants/tex_floor_checker/v1_tiled.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_13.png",
+          "files": {
+            "main": "variants/tex_floor_checker/v2.png",
+            "tiled": "variants/tex_floor_checker/v2_tiled.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_checker.png"
+      }
+    },
+    "tex_floor_bath": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_04.png",
+          "files": {
+            "main": "variants/tex_floor_bath/v1.png",
+            "tiled": "variants/tex_floor_bath/v1_tiled.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_05.png",
+          "files": {
+            "main": "variants/tex_floor_bath/v2.png",
+            "tiled": "variants/tex_floor_bath/v2_tiled.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_bath.png"
+      }
+    },
+    "tex_floor_concrete": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_06.png",
+          "files": {
+            "main": "variants/tex_floor_concrete/v1.png",
+            "tiled": "variants/tex_floor_concrete/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_07.png",
+          "files": {
+            "main": "variants/tex_floor_concrete/v2.png",
+            "tiled": "variants/tex_floor_concrete/v2_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_concrete.png"
+      }
+    },
+    "tex_floor_linoleum": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_08.png",
+          "files": {
+            "main": "variants/tex_floor_linoleum/v1.png",
+            "tiled": "variants/tex_floor_linoleum/v1_tiled.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_09.png",
+          "files": {
+            "main": "variants/tex_floor_linoleum/v2.png",
+            "tiled": "variants/tex_floor_linoleum/v2_tiled.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_linoleum.png"
+      }
+    },
+    "tex_floor_carpet": {
+      "pack": "interiors",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__texraw_10.png",
+          "files": {
+            "main": "variants/tex_floor_carpet/v1.png",
+            "tiled": "variants/tex_floor_carpet/v1_tiled.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__texraw_11.png",
+          "files": {
+            "main": "variants/tex_floor_carpet/v2.png",
+            "tiled": "variants/tex_floor_carpet/v2_tiled.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_floor_carpet.png"
+      }
+    },
+    "int_bed_double": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_00.png",
+          "files": {
+            "main": "variants/int_bed_double/v1.png"
+          },
+          "size": [
+            102,
+            132
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_23.png",
+          "files": {
+            "main": "variants/int_bed_double/v2.png"
+          },
+          "size": [
+            102,
+            123
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bed_double.png"
+      }
+    },
+    "int_bookshelf": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_01.png",
+          "files": {
+            "main": "variants/int_bookshelf/v1.png"
+          },
+          "size": [
+            77,
+            35
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_02.png",
+          "files": {
+            "main": "variants/int_bookshelf/v2.png"
+          },
+          "size": [
+            77,
+            23
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bookshelf.png"
+      }
+    },
+    "int_plant": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_03.png",
+          "files": {
+            "main": "variants/int_plant/v1.png"
+          },
+          "size": [
+            35,
+            34
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_07.png",
+          "files": {
+            "main": "variants/int_plant/v2.png"
+          },
+          "size": [
+            35,
+            35
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_plant.png"
+      }
+    },
+    "int_armchair": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_04.png",
+          "files": {
+            "main": "variants/int_armchair/v1.png"
+          },
+          "size": [
+            58,
+            51
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_21.png",
+          "files": {
+            "main": "variants/int_armchair/v2.png"
+          },
+          "size": [
+            58,
+            51
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_armchair.png"
+      }
+    },
+    "int_sofa": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_05.png",
+          "files": {
+            "main": "variants/int_sofa/v1.png"
+          },
+          "size": [
+            134,
+            59
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_06.png",
+          "files": {
+            "main": "variants/int_sofa/v2.png"
+          },
+          "size": [
+            134,
+            56
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_sofa.png"
+      }
+    },
+    "int_rug": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_08.png",
+          "files": {
+            "main": "variants/int_rug/v1.png"
+          },
+          "size": [
+            141,
+            95
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_09.png",
+          "files": {
+            "main": "variants/int_rug/v2.png"
+          },
+          "size": [
+            141,
+            89
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_rug.png"
+      }
+    },
+    "int_tv_stand": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_10.png",
+          "files": {
+            "main": "variants/int_tv_stand/v1.png"
+          },
+          "size": [
+            102,
+            35
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_12.png",
+          "files": {
+            "main": "variants/int_tv_stand/v2.png"
+          },
+          "size": [
+            102,
+            30
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_tv_stand.png"
+      }
+    },
+    "int_dresser": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_11.png",
+          "files": {
+            "main": "variants/int_dresser/v1.png"
+          },
+          "size": [
+            77,
+            40
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_18.png",
+          "files": {
+            "main": "variants/int_dresser/v2.png"
+          },
+          "size": [
+            77,
+            34
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_dresser.png"
+      }
+    },
+    "int_wardrobe": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_13.png",
+          "files": {
+            "main": "variants/int_wardrobe/v1.png"
+          },
+          "size": [
+            77,
+            38
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_14.png",
+          "files": {
+            "main": "variants/int_wardrobe/v2.png"
+          },
+          "size": [
+            77,
+            35
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_wardrobe.png"
+      }
+    },
+    "int_nightstand": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_15.png",
+          "files": {
+            "main": "variants/int_nightstand/v1.png"
+          },
+          "size": [
+            32,
+            26
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_17.png",
+          "files": {
+            "main": "variants/int_nightstand/v2.png"
+          },
+          "size": [
+            32,
+            29
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_nightstand.png"
+      }
+    },
+    "int_coffee_table": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_16.png",
+          "files": {
+            "main": "variants/int_coffee_table/v1.png"
+          },
+          "size": [
+            70,
+            36
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_19.png",
+          "files": {
+            "main": "variants/int_coffee_table/v2.png"
+          },
+          "size": [
+            70,
+            35
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_coffee_table.png"
+      }
+    },
+    "int_bed_single": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s0raw_20.png",
+          "files": {
+            "main": "variants/int_bed_single/v1.png"
+          },
+          "size": [
+            64,
+            124
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s0raw_22.png",
+          "files": {
+            "main": "variants/int_bed_single/v2.png"
+          },
+          "size": [
+            64,
+            123
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bed_single.png"
+      }
+    },
+    "int_washer": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_00.png",
+          "files": {
+            "main": "variants/int_washer/v1.png"
+          },
+          "size": [
+            42,
+            46
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_01.png",
+          "files": {
+            "main": "variants/int_washer/v2.png"
+          },
+          "size": [
+            42,
+            44
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_washer.png"
+      }
+    },
+    "int_shower": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_02.png",
+          "files": {
+            "main": "variants/int_shower/v1.png"
+          },
+          "size": [
+            58,
+            58
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_03.png",
+          "files": {
+            "main": "variants/int_shower/v2.png"
+          },
+          "size": [
+            58,
+            58
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_shower.png"
+      }
+    },
+    "int_bathtub": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_04.png",
+          "files": {
+            "main": "variants/int_bathtub/v1.png"
+          },
+          "size": [
+            109,
+            58
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_05.png",
+          "files": {
+            "main": "variants/int_bathtub/v2.png"
+          },
+          "size": [
+            109,
+            54
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bathtub.png"
+      }
+    },
+    "int_bath_sink": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_06.png",
+          "files": {
+            "main": "variants/int_bath_sink/v1.png"
+          },
+          "size": [
+            38,
+            33
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_07.png",
+          "files": {
+            "main": "variants/int_bath_sink/v2.png"
+          },
+          "size": [
+            38,
+            29
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bath_sink.png"
+      }
+    },
+    "int_toilet": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_08.png",
+          "files": {
+            "main": "variants/int_toilet/v1.png"
+          },
+          "size": [
+            29,
+            44
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_09.png",
+          "files": {
+            "main": "variants/int_toilet/v2.png"
+          },
+          "size": [
+            29,
+            47
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_toilet.png"
+      }
+    },
+    "int_dining_set": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_10.png",
+          "files": {
+            "main": "variants/int_dining_set/v1.png"
+          },
+          "size": [
+            115,
+            88
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_12.png",
+          "files": {
+            "main": "variants/int_dining_set/v2.png"
+          },
+          "size": [
+            115,
+            106
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_dining_set.png"
+      }
+    },
+    "int_water_cooler": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_11.png",
+          "files": {
+            "main": "variants/int_water_cooler/v1.png"
+          },
+          "size": [
+            26,
+            30
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_22.png",
+          "files": {
+            "main": "variants/int_water_cooler/v2.png"
+          },
+          "size": [
+            26,
+            30
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_water_cooler.png"
+      }
+    },
+    "int_fridge": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_13.png",
+          "files": {
+            "main": "variants/int_fridge/v1.png"
+          },
+          "size": [
+            51,
+            48
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_15.png",
+          "files": {
+            "main": "variants/int_fridge/v2.png"
+          },
+          "size": [
+            51,
+            55
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_fridge.png"
+      }
+    },
+    "int_stove": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_14.png",
+          "files": {
+            "main": "variants/int_stove/v1.png"
+          },
+          "size": [
+            48,
+            43
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_16.png",
+          "files": {
+            "main": "variants/int_stove/v2.png"
+          },
+          "size": [
+            48,
+            48
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_stove.png"
+      }
+    },
+    "int_kitchen_counter": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_17.png",
+          "files": {
+            "main": "variants/int_kitchen_counter/v1.png"
+          },
+          "size": [
+            115,
+            33
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_18.png",
+          "files": {
+            "main": "variants/int_kitchen_counter/v2.png"
+          },
+          "size": [
+            115,
+            40
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_kitchen_counter.png"
+      }
+    },
+    "int_filing_cabinet": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_19.png",
+          "files": {
+            "main": "variants/int_filing_cabinet/v1.png"
+          },
+          "size": [
+            32,
+            44
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_20.png",
+          "files": {
+            "main": "variants/int_filing_cabinet/v2.png"
+          },
+          "size": [
+            32,
+            22
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_filing_cabinet.png"
+      }
+    },
+    "int_desk_set": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s1raw_21.png",
+          "files": {
+            "main": "variants/int_desk_set/v1.png"
+          },
+          "size": [
+            90,
+            75
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s1raw_23.png",
+          "files": {
+            "main": "variants/int_desk_set/v2.png"
+          },
+          "size": [
+            90,
+            75
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_desk_set.png"
+      }
+    },
+    "int_meeting_table": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_00.png",
+          "files": {
+            "main": "variants/int_meeting_table/v1.png"
+          },
+          "size": [
+            154,
+            122
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_21.png",
+          "files": {
+            "main": "variants/int_meeting_table/v2.png"
+          },
+          "size": [
+            154,
+            126
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_meeting_table.png"
+      }
+    },
+    "int_table_4": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_01.png",
+          "files": {
+            "main": "variants/int_table_4/v1.png"
+          },
+          "size": [
+            96,
+            94
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_02.png",
+          "files": {
+            "main": "variants/int_table_4/v2.png"
+          },
+          "size": [
+            96,
+            95
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_table_4.png"
+      }
+    },
+    "int_gun_rack": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_03.png",
+          "files": {
+            "main": "variants/int_gun_rack/v1.png"
+          },
+          "size": [
+            154,
+            85
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_04.png",
+          "files": {
+            "main": "variants/int_gun_rack/v2.png"
+          },
+          "size": [
+            154,
+            84
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_gun_rack.png"
+      }
+    },
+    "int_gun_case": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_05.png",
+          "files": {
+            "main": "variants/int_gun_case/v1.png"
+          },
+          "size": [
+            128,
+            60
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_06.png",
+          "files": {
+            "main": "variants/int_gun_case/v2.png"
+          },
+          "size": [
+            128,
+            48
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_gun_case.png"
+      }
+    },
+    "int_drinks_cooler": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_07.png",
+          "files": {
+            "main": "variants/int_drinks_cooler/v1.png"
+          },
+          "size": [
+            128,
+            72
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_08.png",
+          "files": {
+            "main": "variants/int_drinks_cooler/v2.png"
+          },
+          "size": [
+            128,
+            75
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_drinks_cooler.png"
+      }
+    },
+    "int_shelf_gondola": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_09.png",
+          "files": {
+            "main": "variants/int_shelf_gondola/v1.png"
+          },
+          "size": [
+            166,
+            92
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_10.png",
+          "files": {
+            "main": "variants/int_shelf_gondola/v2.png"
+          },
+          "size": [
+            166,
+            76
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_shelf_gondola.png"
+      }
+    },
+    "int_wall_shelf": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_11.png",
+          "files": {
+            "main": "variants/int_wall_shelf/v1.png"
+          },
+          "size": [
+            128,
+            41
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_12.png",
+          "files": {
+            "main": "variants/int_wall_shelf/v2.png"
+          },
+          "size": [
+            128,
+            39
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_wall_shelf.png"
+      }
+    },
+    "int_store_counter": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_13.png",
+          "files": {
+            "main": "variants/int_store_counter/v1.png"
+          },
+          "size": [
+            154,
+            74
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_14.png",
+          "files": {
+            "main": "variants/int_store_counter/v2.png"
+          },
+          "size": [
+            154,
+            65
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_store_counter.png"
+      }
+    },
+    "int_safe": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_15.png",
+          "files": {
+            "main": "variants/int_safe/v1.png"
+          },
+          "size": [
+            51,
+            60
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_17.png",
+          "files": {
+            "main": "variants/int_safe/v2.png"
+          },
+          "size": [
+            51,
+            53
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_safe.png"
+      }
+    },
+    "int_bar_counter": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_16.png",
+          "files": {
+            "main": "variants/int_bar_counter/v1.png"
+          },
+          "size": [
+            192,
+            53
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_22.png",
+          "files": {
+            "main": "variants/int_bar_counter/v2.png"
+          },
+          "size": [
+            192,
+            50
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bar_counter.png"
+      }
+    },
+    "int_waiting_chairs": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_18.png",
+          "files": {
+            "main": "variants/int_waiting_chairs/v1.png"
+          },
+          "size": [
+            128,
+            42
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_19.png",
+          "files": {
+            "main": "variants/int_waiting_chairs/v2.png"
+          },
+          "size": [
+            128,
+            36
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_waiting_chairs.png"
+      }
+    },
+    "int_reception_desk": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s2raw_20.png",
+          "files": {
+            "main": "variants/int_reception_desk/v1.png"
+          },
+          "size": [
+            154,
+            57
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s2raw_23.png",
+          "files": {
+            "main": "variants/int_reception_desk/v2.png"
+          },
+          "size": [
+            154,
+            38
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_reception_desk.png"
+      }
+    },
+    "int_car_lift": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_00.png",
+          "files": {
+            "main": "variants/int_car_lift/v1.png"
+          },
+          "size": [
+            192,
+            330
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_01.png",
+          "files": {
+            "main": "variants/int_car_lift/v2.png"
+          },
+          "size": [
+            192,
+            335
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_car_lift.png"
+      }
+    },
+    "int_tool_cabinet": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_02.png",
+          "files": {
+            "main": "variants/int_tool_cabinet/v1.png"
+          },
+          "size": [
+            77,
+            44
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_03.png",
+          "files": {
+            "main": "variants/int_tool_cabinet/v2.png"
+          },
+          "size": [
+            77,
+            45
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_tool_cabinet.png"
+      }
+    },
+    "int_workbench": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_04.png",
+          "files": {
+            "main": "variants/int_workbench/v1.png"
+          },
+          "size": [
+            128,
+            83
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_05.png",
+          "files": {
+            "main": "variants/int_workbench/v2.png"
+          },
+          "size": [
+            128,
+            69
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_workbench.png"
+      }
+    },
+    "int_boxes": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_06.png",
+          "files": {
+            "main": "variants/int_boxes/v1.png"
+          },
+          "size": [
+            64,
+            65
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_07.png",
+          "files": {
+            "main": "variants/int_boxes/v2.png"
+          },
+          "size": [
+            64,
+            65
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_boxes.png"
+      }
+    },
+    "int_pallets": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_08.png",
+          "files": {
+            "main": "variants/int_pallets/v1.png"
+          },
+          "size": [
+            77,
+            72
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_09.png",
+          "files": {
+            "main": "variants/int_pallets/v2.png"
+          },
+          "size": [
+            77,
+            76
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_pallets.png"
+      }
+    },
+    "int_pool_table": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_10.png",
+          "files": {
+            "main": "variants/int_pool_table/v1.png"
+          },
+          "size": [
+            90,
+            164
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_14.png",
+          "files": {
+            "main": "variants/int_pool_table/v2.png"
+          },
+          "size": [
+            90,
+            165
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_pool_table.png"
+      }
+    },
+    "int_pro_stove": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_11.png",
+          "files": {
+            "main": "variants/int_pro_stove/v1.png"
+          },
+          "size": [
+            90,
+            85
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_18.png",
+          "files": {
+            "main": "variants/int_pro_stove/v2.png"
+          },
+          "size": [
+            90,
+            74
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_pro_stove.png"
+      }
+    },
+    "int_pallet_rack": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_12.png",
+          "files": {
+            "main": "variants/int_pallet_rack/v1.png"
+          },
+          "size": [
+            230,
+            101
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_16.png",
+          "files": {
+            "main": "variants/int_pallet_rack/v2.png"
+          },
+          "size": [
+            230,
+            117
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_pallet_rack.png"
+      }
+    },
+    "int_prep_table": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_13.png",
+          "files": {
+            "main": "variants/int_prep_table/v1.png"
+          },
+          "size": [
+            102,
+            52
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_17.png",
+          "files": {
+            "main": "variants/int_prep_table/v2.png"
+          },
+          "size": [
+            102,
+            51
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_prep_table.png"
+      }
+    },
+    "int_bar_stool": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_19.png",
+          "files": {
+            "main": "variants/int_bar_stool/v1.png"
+          },
+          "size": [
+            29,
+            36
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_20.png",
+          "files": {
+            "main": "variants/int_bar_stool/v2.png"
+          },
+          "size": [
+            29,
+            33
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_bar_stool.png"
+      }
+    },
+    "int_exam_bed": {
+      "pack": "interiors",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__interiors__s3raw_15.png",
+          "files": {
+            "main": "variants/int_exam_bed/v1.png"
+          },
+          "size": [
+            51,
+            127
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__interiors__s3raw_21.png",
+          "files": {
+            "main": "variants/int_exam_bed/v2.png"
+          },
+          "size": [
+            51,
+            150
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_exam_bed.png"
+      }
     }
   }
 }
