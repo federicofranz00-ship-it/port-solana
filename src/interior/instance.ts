@@ -162,7 +162,9 @@ export class InteriorInstance {
     for (const it of p.items) {
       const s = spec(it.type);
       if (!s.collide || s.floor) continue;
-      const [fw, fd] = it.rot % 2 ? [s.d, s.w] : [s.w, s.d];
+      // collide with what is drawn: sprites are fitted inside the footprint keeping their shape
+      const [w, d] = this.drawnSize(it.type);
+      const [fw, fd] = it.rot % 2 ? [d, w] : [w, d];
       box(it.c, fw / 2 - 0.04, fd / 2 - 0.04, 0);
     }
     for (const d of p.doors) if (d.exterior) this.addDoor(d);
@@ -337,7 +339,7 @@ export class InteriorInstance {
         floor.poly([...q0, ...q1, ...add(q1, mul(n, t)), ...add(q0, mul(n, t))]).fill(0x6b6156);
       }
       const order = [...p.items].sort((a, b) => (spec(a.type).floor ? -1 : 0) - (spec(b.type).floor ? -1 : 0) || (spec(a.type).z ?? 0) - (spec(b.type).z ?? 0));
-      for (const it of order) items.addChild(this.itemView(it.type, it.c, it.rot));
+      for (const it of order) if (!spec(it.type).hidden) items.addChild(this.itemView(it.type, it.c, it.rot));
     }
     for (const s of p.stairs) this.drawStairs(deco, s.r, s.kind, roof);
     // walls
@@ -437,6 +439,15 @@ export class InteriorInstance {
     if (along) g.moveTo(x0, y0 + h / 2).lineTo(x1, y0 + h / 2);
     else g.moveTo(x0 + w / 2, y0).lineTo(x0 + w / 2, y1);
     g.stroke({ width: 0.05, color: 0x4a4038 });
+  }
+
+  /** Size an item is drawn at (meters, across x front-to-back). */
+  private drawnSize(type: ItemType): [number, number] {
+    const s = spec(type);
+    const tex = s.hidden ? undefined : this.art?.sprite(`int_${type}`);
+    if (!tex) return [s.w, s.d];
+    const k = Math.min(s.w / tex.width, s.d / tex.height);
+    return [tex.width * k, tex.height * k];
   }
 
   private itemView(type: ItemType, c: Vec, rot: number): Container {

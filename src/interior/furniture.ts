@@ -10,6 +10,8 @@ export interface ItemSpec {
   collide: boolean;
   color: number;
   floor?: boolean;
+  /** Drawn by something else (roof units are part of the building's roof view). */
+  hidden?: boolean;
   /** Draw order inside the room (higher on top). */
   z?: number;
 }
@@ -50,6 +52,8 @@ export const ITEMS = {
   safe: { w: 0.8, d: 0.7, collide: true, color: 0x55595f },
   // retail
   store_counter: { w: 2.4, d: 0.8, collide: true, color: 0xb88a5a },
+  // roof
+  ac_unit: { w: 1.6, d: 1.6, collide: true, color: 0xc9ced4, hidden: true },
   shelf_gondola: { w: 2.6, d: 0.9, collide: true, color: 0xd0c8b8 },
   wall_shelf: { w: 2.0, d: 0.5, collide: true, color: 0xc8b89a },
   drinks_cooler: { w: 2.0, d: 0.8, collide: true, color: 0xb8d8e8 },

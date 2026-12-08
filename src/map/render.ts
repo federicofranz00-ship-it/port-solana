@@ -3,7 +3,7 @@ import type { MapGeometry, Shape } from './build';
 import { shapeBox } from './build';
 import { clipRect, centroid } from './geom';
 import type { MapArt } from './art';
-import { buildingView, propView } from './views';
+import { awningView, buildingView, propView } from './views';
 import type { Building, Prop } from './types';
 
 /** Ground materials: a flat colour, optionally a tiling texture (tile size in meters). */
@@ -234,6 +234,8 @@ class ObjectStreamer {
           const v = buildingView(b, this.art);
           this.buildingViews.set(b.id, v);
           views.push(v);
+          const aw = awningView(b);
+          if (aw) views.push(aw);
         }
         for (const p of c.props) views.push(propView(p, this.art));
         for (const v of views) this.layer.addChild(v);

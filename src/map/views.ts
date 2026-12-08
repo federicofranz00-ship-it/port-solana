@@ -1,6 +1,8 @@
 import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
 import type { MapArt } from './art';
 import type { Building, BuildingType, Prop, RoofMaterial, Vec } from './types';
+import { defaultRoof } from './roof';
+import { roofUnits } from '../interior/plan';
 import { add, centroid, dist, hashStr, mul, norm, pointInPoly, rng, sub } from './geom';
 
 /** Draw order inside the object layer (characters are 20). */
@@ -14,24 +16,7 @@ const ROOF_COLOR: Record<RoofMaterial, number> = {
   gravel: 0x8f8b83,
 };
 
-export function defaultRoof(t: BuildingType): RoofMaterial {
-  switch (t) {
-    case 'house':
-    case 'motel':
-      return 'terracotta';
-    case 'warehouse':
-    case 'workshop':
-    case 'garage':
-      return 'metal';
-    case 'office':
-    case 'hotel':
-      return 'gravel';
-    case 'apartment':
-      return 'tar';
-    default:
-      return 'membrane';
-  }
-}
+export { defaultRoof };
 
 const AWNING: Partial<Record<BuildingType, number>> = {
   minimarket: 0xd8363a,
@@ -107,10 +92,16 @@ export function buildingView(b: Building, art: MapArt): Container {
     roofDetails(g, view, b, mat, rand, art);
   }
 
-  // entrances: an awning or canopy outside each door, so you can read the front from above.
-  // Separate from the roof so it stays when the roof fades out (player inside).
+  view.addChildAt(g, 0);
+  return view;
+}
+
+/** Awnings and canopies outside a building's doors. Drawn above characters: you walk under them. */
+export function awningView(b: Building): Container | null {
+  if (!b.entrances.length) return null;
   const aw = new Graphics();
-  aw.label = 'awning';
+  aw.label = `awning:${b.id}`;
+  aw.zIndex = Z.CANOPY;
   for (const e of b.entrances) {
     const a = b.poly[e.edge], c = b.poly[(e.edge + 1) % b.poly.length];
     if (!a || !c) continue;
@@ -134,9 +125,7 @@ export function buildingView(b: Building, art: MapArt): Container {
     }
     aw.poly([...q0, ...q1, ...add(q1, mul(out, d)), ...add(q0, mul(out, d))]).stroke({ width: 0.06, color: 0x000000, alpha: 0.35 });
   }
-  view.addChildAt(g, 0);
-  view.addChild(aw);
-  return view;
+  return aw;
 }
 
 function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMaterial, rand: () => number, art: MapArt): void {
@@ -155,34 +144,29 @@ function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMateria
     }
     g.stroke({ width: 0.05, color: 0x000000, alpha: 0.18 });
   }
-  const units = Math.min(6, Math.max(1, Math.floor((f.w * f.h) / 120)));
+  // AC units come from the roof floor plan, which also gives them collision up there
   const acTex = art.sprite('prop_ac_unit');
-  for (let i = 0; i < units; i++) {
-    const p = at(rand() * 0.6 - 0.3, rand() * 0.6 - 0.3);
-    if (!pointInPoly(p, b.poly)) continue;
-    const ang = Math.atan2(f.ax[1], f.ax[0]) + (rand() < 0.5 ? 0 : Math.PI / 2);
+  const units = roofUnits(b);
+  for (const { p, angle } of units) {
     if (acTex) {
       const s = new Sprite(acTex);
       s.anchor.set(0.5);
       s.position.set(p[0], p[1]);
-      s.rotation = ang;
-      s.scale.set(1 / 64);
+      s.rotation = angle;
+      s.scale.set(1.5 / Math.max(acTex.width, acTex.height));
       view.addChild(s);
     } else {
-      const w = 1.3, h = 1.0;
-      const cs = Math.cos(ang), sn = Math.sin(ang);
+      const w = 1.4, h = 1.1;
+      const cs = Math.cos(angle), sn = Math.sin(angle);
       const corner = (x: number, y: number) => [p[0] + x * cs - y * sn, p[1] + x * sn + y * cs];
-      g.poly([...corner(-w / 2 + 0.15, -h / 2 + 0.15), ...corner(w / 2 + 0.15, -h / 2 + 0.15), ...corner(w / 2 + 0.15, h / 2 + 0.15), ...corner(-w / 2 + 0.15, h / 2 + 0.15)]).fill({ color: 0, alpha: 0.25 });
       g.poly([...corner(-w / 2, -h / 2), ...corner(w / 2, -h / 2), ...corner(w / 2, h / 2), ...corner(-w / 2, h / 2)]).fill(0xc9ced4);
       g.circle(p[0], p[1], 0.32).fill(0x5d636b);
     }
   }
-  // roof hatch and vents
-  const h = at(rand() * 0.5 - 0.25, rand() * 0.5 - 0.25);
-  if (pointInPoly(h, b.poly)) g.rect(h[0] - 0.45, h[1] - 0.45, 0.9, 0.9).fill(tint(ROOF_COLOR[mat], 0.75));
+  // small vents, kept off the units
   for (let i = 0; i < 3; i++) {
-    const v = at(rand() * 0.8 - 0.4, rand() * 0.8 - 0.4);
-    if (pointInPoly(v, b.poly)) g.circle(v[0], v[1], 0.18).fill(0x6f747b);
+    const q = at(rand() * 0.8 - 0.4, rand() * 0.8 - 0.4);
+    if (pointInPoly(q, b.poly) && units.every((u) => dist(u.p, q) > 1.3)) g.circle(q[0], q[1], 0.18).fill(0x6f747b);
   }
 }
 

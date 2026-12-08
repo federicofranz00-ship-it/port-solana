@@ -235,9 +235,9 @@ export class InteriorManager {
   }
 }
 
-/** Fades a building view's roof, keeping its awnings. */
+/** Fades a building view's roof. */
 function fadeRoof(v: Container, alpha: number): void {
-  for (const c of v.children) c.alpha = c.label === 'awning' ? 1 : alpha;
+  v.alpha = alpha;
 }
 
 function floorName(level: number, levels: number): string {

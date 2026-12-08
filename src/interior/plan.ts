@@ -1,7 +1,8 @@
 import type { Building, BuildingType, Vec } from '../map/types';
-import { add, dist, dot, hashStr, mul, norm, right, rng, sub } from '../map/geom';
+import { add, dist, dot, hashStr, mul, norm, pointInPoly, right, rng, sub } from '../map/geom';
 import { ITEMS, type ItemType } from './furniture';
 import { handmadePlan } from './handmade';
+import { defaultRoof } from '../map/roof';
 
 /**
  * Procedural floor plans. Everything is generated in the building's local frame: u runs along the
@@ -970,6 +971,7 @@ export function planInterior(b: Building, level: number): FloorPlan {
   // furnished last, so door swings (including the street doors) are kept clear
   if (handmade) handmade();
   else if (level < levels) furnish(ctx);
+  else roofEquipment(ctx);
   return {
     building: b.id,
     level,
@@ -983,6 +985,39 @@ export function planInterior(b: Building, level: number): FloorPlan {
     stairs: ctx.stairs,
     lights: level < levels ? lights(ctx) : [],
   };
+}
+
+/** Air-conditioning units on flat roofs: spaced apart, clear of the roof hatch, walkable around. */
+function roofEquipment(ctx: Ctx): void {
+  const b = ctx.b;
+  if ((b.roof ?? defaultRoof(b.type)) === 'terracotta') return;
+  const roof = ctx.rooms.find((r) => r.kind === 'roof');
+  if (!roof) return;
+  const rnd = rng(hashStr(`${b.id}:roof`));
+  const P = new Placer(ctx);
+  const ir = P.inner(roof);
+  const want = Math.min(6, Math.max(1, Math.floor((ctx.W * ctx.D) / 120)));
+  const GAP = 0.7; // room to walk between units
+  let n = 0;
+  for (let tries = 0; tries < want * 12 && n < want; tries++) {
+    const rot = rnd() < 0.5 ? 0 : 1;
+    const [fw, fd] = footprint('ac_unit', rot);
+    const u = ir[0] + fw / 2 + GAP + rnd() * Math.max(0, ir[2] - ir[0] - fw - 2 * GAP);
+    const v = ir[1] + fd / 2 + GAP + rnd() * Math.max(0, ir[3] - ir[1] - fd - 2 * GAP);
+    const grown: R = [u - fw / 2 - GAP, v - fd / 2 - GAP, u + fw / 2 + GAP, v + fd / 2 + GAP];
+    if (!P.free(grown, roof)) continue;
+    const inside = [[grown[0], grown[1]], [grown[2], grown[1]], [grown[2], grown[3]], [grown[0], grown[3]]].every((q) => pointInPoly(q as Vec, ctx.f.outline));
+    if (!inside) continue;
+    P.put('ac_unit', roof, [u, v], rot);
+    n++;
+  }
+}
+
+/** World positions and angles of a building's roof units (drawn by its roof view). */
+export function roofUnits(b: Building): { p: Vec; angle: number }[] {
+  const plan = planInterior(b, levelsOf(b));
+  const f = plan.frame;
+  return plan.items.filter((i) => i.type === 'ac_unit').map((i) => ({ p: toWorld(f, i.c), angle: f.angle + (i.rot * Math.PI) / 2 }));
 }
 
 const HUB: RoomKind[] = ['corridor', 'hall', 'lobby', 'waiting', 'stairs', 'elevator', 'living', 'sales', 'dining', 'bar', 'kitchen', 'apt', 'hotel_room', 'motel_room'];
