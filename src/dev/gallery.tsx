@@ -23,6 +23,8 @@ interface Manifest {
 // This works in dev, on Vercel and inside a Claude artifact (served from a sub-path).
 const BASE = new URL('../../assets/', location.href).href;
 const IS_DEV = import.meta.env.DEV;
+/** Art scale: characters are stored at 128 px/m, everything else at 64 px/m. */
+const ppm = (id: string) => (id.startsWith('chr_') ? 128 : 64);
 const PAINTS = ['#f3f3f0', '#c8102e', '#1f4fa3', '#2de2d2', '#ff8a7a', '#ffd166', '#1c1c1f', '#4c8c3a'];
 
 function App() {
@@ -98,7 +100,7 @@ function Card({ id, e, all, onChange }: { id: string; e: Entry; all: Manifest; o
         {chosen ? <span class="ok">✓ v{chosen.n}</span> : <span class="todo">not chosen</span>}
         {chosen?.size && (
           <span class="dim">
-            {chosen.size[0]}×{chosen.size[1]} px · {(chosen.size[0] / 64).toFixed(1)}×{(chosen.size[1] / 64).toFixed(1)} m
+            {chosen.size[0]}×{chosen.size[1]} px · {(chosen.size[0] / ppm(id)).toFixed(2)}×{(chosen.size[1] / ppm(id)).toFixed(2)} m
           </span>
         )}
       </div>
@@ -201,25 +203,54 @@ function VehiclePreview({ id, v, all }: { id: string; v: Variant; all: Manifest 
   );
 }
 
-/** Rough assembly of the layered character parts (facing right), to judge proportions. */
+/**
+ * Assembles the layered character parts (facing right, the engine's 0°) from their sizes, so the
+ * proportions can be judged: feet under the body, arms reaching forward from the shoulders,
+ * head over the neck. The character's left is up (-y).
+ */
 function CharacterPreview({ files }: { files: Record<string, string> }) {
-  const S = 2; // display scale
-  const at = (k: string, x: number, y: number, z: number) =>
-    files[k] && (
+  const S = 3; // display scale
+  const [size, setSize] = useState<Record<string, [number, number]>>({});
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    Promise.all(Object.entries(files).map(([k, f]) => loadImg(BASE + f).then((i): [string, [number, number]] => [k, [i.naturalWidth, i.naturalHeight]]))).then(
+      (l) => setSize(Object.fromEntries(l)),
+    );
+  }, [files]);
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => s + 1), 1000 / 12);
+    return () => clearInterval(t);
+  }, []);
+  const t = size.torso;
+  const swing = Math.sin(step / 2.2); // walk cycle: feet and arms swing in opposite phase
+  const at = (k: string, x: number, y: number, z: number, sx = 1) =>
+    files[k] &&
+    size[k] && (
       <img
         src={BASE + files[k]}
-        style={{ left: `calc(50% + ${x * S}px)`, top: `calc(50% + ${y * S}px)`, zIndex: z, transform: `translate(-50%,-50%) scale(${S})` }}
+        style={{ left: `calc(50% + ${x * S}px)`, top: `calc(50% + ${y * S}px)`, zIndex: z, transform: `translate(-50%,-50%) scale(${S * sx},${S})` }}
       />
     );
+  // A resting arm hangs down, so from straight above it is foreshortened: squash it along its
+  // length (the engine does the same with scale.x). The walk swings it a little forward and back.
+  const arm = (k: string, side: number, phase: number) => {
+    if (!size[k]) return null;
+    const sx = 0.55 + phase * 0.12;
+    return at(k, -t[0] * 0.1 + (size[k][0] * sx) / 2, side * (t[1] / 2 - size[k][1] * 0.55), 2, sx);
+  };
   return (
     <div class="stage">
       <div class="rig">
-        {at('leg_l', 8, -12, 1)}
-        {at('leg_r', 8, 12, 1)}
-        {at('arm_l', 6, -30, 2)}
-        {at('arm_r', 6, 30, 2)}
-        {at('torso', 0, 0, 3)}
-        {at('head', 2, 0, 4)}
+        {t && (
+          <>
+            {at('foot_l', t[0] * 0.3 + swing * 6, -t[1] * 0.16, 1)}
+            {at('foot_r', t[0] * 0.3 - swing * 6, t[1] * 0.16, 1)}
+            {arm('arm_l', -1, -swing)}
+            {arm('arm_r', 1, swing)}
+            {at('torso', 0, 0, 3)}
+            {at('head', t[0] * 0.04, 0, 4)}
+          </>
+        )}
       </div>
       <div class="parts">
         {Object.entries(files).map(([k, f]) => (

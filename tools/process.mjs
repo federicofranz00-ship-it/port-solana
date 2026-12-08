@@ -251,6 +251,11 @@ async function processSprite(asset, raw) {
   if (post.lengthMeters) targetW = Math.round(post.lengthMeters * PX_PER_M);
   else if (post.widthMeters) targetW = Math.round(post.widthMeters * PX_PER_M);
   if (targetW) buf = await sharp(buf).resize({ width: targetW, kernel: 'lanczos3' }).png().toBuffer();
+  else if (post.heightMeters)
+    buf = await sharp(buf)
+      .resize({ height: Math.round(post.heightMeters * (post.pxPerMeter ?? PX_PER_M)), kernel: 'lanczos3' })
+      .png()
+      .toBuffer();
   const files = { main: buf };
   if (post.paintMask) files.paint = await paintMask(buf);
   return { files, size: await sizeOf(buf), sourceSize: [meta.width, meta.height] };
@@ -260,29 +265,53 @@ async function processSliced(asset, raw) {
   const post = asset.post;
   const img = chromaKey(await loadRGBA(raw));
   let comps = components(img, Math.round(img.w * img.h * 0.002));
-  // Keep the N largest, then order them in reading order (rows, then columns).
   comps = comps.sort((a, b) => b.area - a.area).slice(0, post.slice.length);
-  const rowH = Math.max(...comps.map((c) => c.h)) * 0.5;
-  comps.sort((a, b) => (Math.abs(a.y - b.y) < rowH ? a.x - b.x : a.y - b.y));
+  const named = post.rig ? assignRigParts(comps) : readingOrder(comps, post.slice);
+  const torso = named.torso ?? comps[0];
+  // Scale so the torso (shoulder to shoulder) is torsoMeters wide at CHAR_PX_PER_M.
+  const scale = ((post.torsoMeters ?? 0.48) * CHAR_PX_PER_M) / torso.w;
   const parts = {};
-  const torsoIdx = post.slice.indexOf('torso');
-  // Scale so the torso (shoulders) is 0.48 m wide at CHAR_PX_PER_M.
-  const torso = comps[torsoIdx] ?? comps[0];
-  const scale = (0.48 * CHAR_PX_PER_M) / torso.w;
-  for (let i = 0; i < comps.length; i++) {
-    let buf = await toSharp(crop(img, comps[i])).png().toBuffer();
-    const rot = post.partRotate?.[post.slice[i]] ?? post.rotate;
+  for (const [name, comp] of Object.entries(named)) {
+    let buf = await toSharp(crop(img, comp)).png().toBuffer();
+    const rot = post.partRotate?.[name] ?? post.rotate;
     if (rot) buf = await sharp(buf).rotate(rot).png().toBuffer();
     const m = await sharp(buf).metadata();
     buf = await sharp(buf)
-      .resize({ width: Math.max(4, Math.round(m.width * scale)), kernel: 'lanczos3' })
+      .resize({ width: Math.max(4, Math.round(m.width * scale * (post.partScale?.[name] ?? 1))), kernel: 'lanczos3' })
       .png()
       .toBuffer();
-    parts[post.slice[i]] = buf;
+    parts[name] = buf;
   }
-  if (comps.length < post.slice.length)
-    console.warn(`  ! found ${comps.length} parts, expected ${post.slice.length}`);
+  const missing = post.slice.filter((n) => !parts[n]);
+  if (missing.length) console.warn(`  ! missing parts: ${missing.join(', ')}`);
   return { files: parts, size: null };
+}
+
+/** Names the pieces in reading order (rows, then columns). */
+function readingOrder(comps, names) {
+  const rowH = Math.max(...comps.map((c) => c.h)) * 0.5;
+  const sorted = [...comps].sort((a, b) => (Math.abs(a.y - b.y) < rowH ? a.x - b.x : a.y - b.y));
+  return Object.fromEntries(sorted.map((c, i) => [names[i], c]));
+}
+
+/**
+ * Names the pieces of a character rig sheet by where they sit around the torso (the largest
+ * piece, facing the top of the image): the head above it, the arms to its left and right, the
+ * feet below it. The character's left is image-left.
+ */
+function assignRigParts(comps) {
+  const cx = (c) => c.x + c.w / 2, cy = (c) => c.y + c.h / 2;
+  const torso = comps[0];
+  const out = { torso };
+  const rest = comps.slice(1);
+  const below = rest.filter((c) => cy(c) > torso.y + torso.h).sort((a, b) => cx(a) - cx(b));
+  const sides = rest.filter((c) => !below.includes(c) && Math.abs(cx(c) - cx(torso)) > torso.w * 0.4);
+  const head = rest.filter((c) => !below.includes(c) && !sides.includes(c)).sort((a, b) => cy(a) - cy(b))[0];
+  if (head) out.head = head;
+  for (const c of sides) out[cx(c) < cx(torso) ? 'arm_l' : 'arm_r'] = c;
+  if (below[0]) out.foot_l = below[0];
+  if (below[1]) out.foot_r = below[1];
+  return out;
 }
 
 async function processTexture(asset, raw) {

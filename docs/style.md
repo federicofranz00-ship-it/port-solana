@@ -72,9 +72,15 @@ stays sharp when zoomed in and on high-DPI screens).
 ## 8. Characters
 
 - Original characters only, never modelled on a character from another game. The protagonist (working design): a man in his mid-thirties with warm brown skin, close-cropped black hair with a skin fade, a thin mustache, athletic build, sky-blue short-sleeve camp-collar shirt with a coral chest stripe, charcoal chinos, white sneakers.
-- Bodies are **layered parts** generated separately on magenta (top-down): head + hair, torso
-  with shoulders, left/right arm (upper arm + forearm + hand), left/right foot (shoe seen from
-  above; legs are hidden under the torso in a top-down view). The engine animates them.
+- First a **whole-body overhead sprite** (`chr_<name>_topdown`): seen from the ceiling, facing up,
+  only the top of the head, the shoulders, the forearms at the sides and the sneaker toes visible.
+  This is the look target and a fallback body.
+- Then the **rig parts** are an edit of that sprite, "exploded" with magenta gaps: torso in the
+  centre (chest stripe at the front edge), head above, arms far left and right reaching forward,
+  sneakers below. The pipeline names the pieces by position around the torso, so the layout
+  matters more than the order. Legs are hidden under the torso in a top-down view.
+- Resting arms are drawn full length and **foreshortened by the engine** (scale along the arm
+  ~0.55), so one arm sprite covers resting, swinging, reaching and aiming.
 
 ## 9. Prompt template
 

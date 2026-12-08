@@ -59,13 +59,28 @@
       }
     },
     {
-      "id": "chr_hero_parts",
+      "id": "chr_hero_topdown",
       "kind": "sprite",
       "aspect": "1:1",
       "refs": [
         "chr_hero_concept"
       ],
-      "prompt": "Character sprite parts for a top-down 2D game of the same man as the reference image (a man in his mid-thirties with warm brown skin, close-cropped black hair with a sharp skin fade, a thin mustache, an athletic build, wearing a sky-blue short-sleeve camp-collar shirt with a single coral stripe across the chest, charcoal chino pants and white sneakers). Every part is seen exactly from directly above, as a camera on the ceiling would see it, laid out separately with generous empty space between them, all pointing up. Six parts in two rows of three, same scale: top row: 1) the head seen from directly above: mostly the top of the close-cropped black hair, with only the tip of the nose and the ears visible, 2) the shoulders and upper torso seen from directly above: the sky-blue shirt over broad shoulders with the collar, as a rounded oval, no head and no arms, 3) the left arm seen from above lying straight: short blue sleeve, brown forearm and hand. Bottom row: 4) the matching right arm, 5) the left white sneaker seen from directly above with a little charcoal trouser hem, 6) the matching right sneaker.",
+      "prompt": "Top-down 2D game character sprite seen from a camera hovering exactly straight above him (90 degrees, bird's-eye, orthographic), like the player sprite of an overhead shooter game. A man with warm brown skin and close-cropped black hair with a skin fade, wearing a sky-blue short-sleeve camp-collar shirt with a coral stripe across the chest, charcoal chino pants and white sneakers, standing still and facing the top of the image. From this angle we see ONLY: the round top of his head (black hair, the face is NOT visible, only a hint of the nose tip and ears), the wide oval of his broad shoulders and upper back in the blue shirt, his short sleeves and brown forearms hanging close beside the body with the hands slightly forward, and the toes of his white sneakers peeking out just in front of the shoulders. The body is a compact rounded shape about twice as wide (shoulder to shoulder) as it is deep. Centered, filling about 60 percent of the image.",
+      "post": {
+        "rotate": 90,
+        "heightMeters": 0.62,
+        "pxPerMeter": 128,
+        "notes": "whole-body overhead sprite; the look target for the rig and a fallback body"
+      }
+    },
+    {
+      "id": "chr_hero_parts",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "refs": [
+        "chr_hero_topdown"
+      ],
+      "prompt": "Turn this exact character into separate sprite parts for a top-down game rig. Keep the exact same straight overhead camera (looking straight down from the ceiling), the same scale, art style and colours. Everything faces the TOP of the image (the front of the man is the top). Lay out six separate whole pieces with wide magenta gaps, nothing touching: CENTRE: the torso and shoulders only, exactly as in this image but without the head and without the arms: a wide blue rounded oval, the coral stripe across the chest along the TOP edge (front), the shirt collar around a small round neck hole in the middle, the shoulder blades and back of the shirt toward the BOTTOM edge. ABOVE the torso: the head only, seen from straight above: round top of the black close-cropped hair, both ears at the sides, the tip of the nose just showing at the TOP edge. FAR LEFT and FAR RIGHT: the left and right arm, each lying straight and reaching forward: shoulder end at the BOTTOM, blue short sleeve, brown forearm, the open hand at the TOP. BELOW the torso: the two white sneakers seen from straight above, side by side, toes at the TOP.",
       "post": {
         "slice": [
           "head",
@@ -75,13 +90,21 @@
           "foot_l",
           "foot_r"
         ],
+        "rig": true,
         "rotate": 90,
-        "pxPerMeter": 64,
+        "torsoMeters": 0.5,
         "partRotate": {
-          "head": 270
+          "foot_l": 270,
+          "foot_r": 270
         },
-        "notes": "v1 sheet drew the face toward the bottom, so the head turns the other way"
-      }
+        "notes": "the model drew the sneakers heel-first and small and the head small, so the feet turn the other way and feet and head are scaled up",
+        "partScale": {
+          "head": 1.3,
+          "foot_l": 1.5,
+          "foot_r": 1.5
+        }
+      },
+      "editOf": "chr_hero_topdown"
     },
     {
       "id": "tex_asphalt",

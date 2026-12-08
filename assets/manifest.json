@@ -321,33 +321,6 @@
         "main": "sprites/chr_hero_concept.png"
       }
     },
-    "chr_hero_parts": {
-      "pack": "style-test",
-      "kind": "sprite",
-      "variants": [
-        {
-          "n": 1,
-          "raw": "v1.png",
-          "files": {
-            "head": "variants/chr_hero_parts/v1_head.png",
-            "torso": "variants/chr_hero_parts/v1_torso.png",
-            "arm_l": "variants/chr_hero_parts/v1_arm_l.png",
-            "arm_r": "variants/chr_hero_parts/v1_arm_r.png",
-            "foot_l": "variants/chr_hero_parts/v1_foot_l.png",
-            "foot_r": "variants/chr_hero_parts/v1_foot_r.png"
-          }
-        }
-      ],
-      "chosen": 1,
-      "published": {
-        "head": "sprites/chr_hero_parts__head.png",
-        "torso": "sprites/chr_hero_parts__torso.png",
-        "arm_l": "sprites/chr_hero_parts__arm_l.png",
-        "arm_r": "sprites/chr_hero_parts__arm_r.png",
-        "foot_l": "sprites/chr_hero_parts__foot_l.png",
-        "foot_r": "sprites/chr_hero_parts__foot_r.png"
-      }
-    },
     "veh_sedan_interior": {
       "pack": "style-test",
       "kind": "sprite",
@@ -409,6 +382,87 @@
       "chosen": 1,
       "published": {
         "main": "sprites/veh_sedan_trunk.png"
+      }
+    },
+    "chr_hero_topdown": {
+      "pack": "style-test",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "main": "variants/chr_hero_topdown/v1.png"
+          },
+          "size": [
+            54,
+            79
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "v2.png",
+          "files": {
+            "main": "variants/chr_hero_topdown/v2.png"
+          },
+          "size": [
+            57,
+            79
+          ]
+        },
+        {
+          "n": 3,
+          "raw": "v3.png",
+          "files": {
+            "main": "variants/chr_hero_topdown/v3.png"
+          },
+          "size": [
+            58,
+            79
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "v4.png",
+          "files": {
+            "main": "variants/chr_hero_topdown/v4.png"
+          },
+          "size": [
+            58,
+            79
+          ]
+        }
+      ],
+      "chosen": 3,
+      "published": {
+        "main": "sprites/chr_hero_topdown.png"
+      }
+    },
+    "chr_hero_parts": {
+      "pack": "style-test",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "v1.png",
+          "files": {
+            "torso": "variants/chr_hero_parts/v1_torso.png",
+            "head": "variants/chr_hero_parts/v1_head.png",
+            "arm_l": "variants/chr_hero_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_hero_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_hero_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_hero_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_hero_parts__torso.png",
+        "head": "sprites/chr_hero_parts__head.png",
+        "arm_l": "sprites/chr_hero_parts__arm_l.png",
+        "arm_r": "sprites/chr_hero_parts__arm_r.png",
+        "foot_l": "sprites/chr_hero_parts__foot_l.png",
+        "foot_r": "sprites/chr_hero_parts__foot_r.png"
       }
     }
   }
