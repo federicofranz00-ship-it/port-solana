@@ -40,6 +40,21 @@ No names, characters, logos, map layout or art from any existing game.
   procedurally (walk, run, sprint, crouch, aim, punch, push door, open car door, sit in car,
   hands up, fall, die). This gives smooth animation without hundreds of hand-drawn frames,
   and lets clothing swaps reuse the same rig.
+- **Every building has an interior (hard requirement).** No building is a solid box: every one
+  has at least one working door and a full interior you can walk into.
+  - Interiors sit in place, under the building's footprint. When you step inside, the roof fades out,
+    the street dims, and the interior lights up. There's no loading screen and no teleport.
+  - A **procedural floor-plan generator** builds interiors per building type (house, apartment,
+    store, restaurant, bar, office, warehouse, garage, motel, workshop…). It splits the footprint
+    into rooms and corridors, puts doors between rooms, windows on the outside walls, stairs, and
+    furniture following each room type's rules. Each building has a fixed seed, so its interior is
+    always the same. Interiors are created only when you're nearby.
+  - **Key buildings are made by hand** in the editor: robbable stores, gun shops, the safehouse,
+    the police station, the hospital, mod shops and pawn shops.
+  - **Taller buildings have several floors.** Stairs and elevators switch floors, only the current
+    floor is drawn, and the roof can be reached too.
+  - Locked buildings can be lockpicked or broken into (house break-ins), and NPCs live and work inside.
+  - A dev check (`npm run check:interiors`) fails the build if any building has no interior or no door.
 
 ## 3. Art pipeline (Nano Banana via Google Flow, driven in the browser)
 
@@ -62,8 +77,9 @@ No names, characters, logos, map layout or art from any existing game.
 6. A **review gallery page** (`/dev/gallery`) shows every asset with its alternatives so you can
    swap choices too.
 
-Volume guide: about 400 final sprites × ~5 variations ≈ 2,000 generations, spread across all
-steps. Flow's daily limits and credits apply. Generating in the browser is slower than an API,
+Volume guide: about 600 final sprites × ~5 variations ≈ 3,000 generations, spread across all
+steps. This includes a library of ~200 interior pieces (floors, walls, furniture, appliances,
+shelves, beds, desks, plants) that the floor-plan generator reuses across every building. Flow's daily limits and credits apply. Generating in the browser is slower than an API,
 so art-heavy steps (2, 5, 6, 8, 13) take longer.
 
 ## 4. Feature checklist (must-haves are in bold)
@@ -85,6 +101,9 @@ so art-heavy steps (2, 5, 6, 8, 13) take longer.
   spike strips, helicopter (4★+), SWAT vans (5★), busted/wasted, losing heat (hide, change car, repaint).
 - **Map**: **irregular roads**, **lanes**, **traffic lights**, stop signs, one-ways, roundabouts, highway with
   ramps, bridges, alleys, parking lots, gas stations, beach, port/industrial area, suburbs, downtown, swamp/countryside.
+- **Interiors**: **every building has a walk-in interior** (procedural floor plans plus hand-made key
+  buildings), working doors, multiple floors with stairs/elevators, roof fade, lights inside, furniture
+  and props, lockable doors, NPCs living and working inside.
 - **Traffic**: lane following, lights, yielding, lane changes, honking, crash reactions, parked cars, buses.
 - Extras: day/night, weather (rain lowers grip), headlight lighting, minimap + GPS route, phone, safehouse
   and garage, saving, side jobs (taxi, delivery, tow, street races, cars stolen to order), weapon wheel,
@@ -125,7 +144,8 @@ Read PLAN.md. Do Step 3: the map system. Data format for spline roads (lane coun
 widths, speed limit, one-way, markings), auto-generated intersections (with traffic-light or
 stop-sign control), sidewalks, crosswalks, curbs and the lane graph. Chunked baking to textures
 with streaming. A dev map editor (/dev/editor) to draw/move/curve roads and place lots, buildings
-and props. Build the first district (~1.5 x 1.5 km: downtown blocks with irregular streets, one
+and props. Every building has a footprint, a type, a floor count and entrances facing the
+sidewalk or alley (each building will get an interior in Step 4). Build the first district (~1.5 x 1.5 km: downtown blocks with irregular streets, one
 avenue with a median, one roundabout, a gas station, a mini-market and a gun shop lot). Add a
 minimap. Generate the road, sidewalk, building and prop art the district needs.
 ```
@@ -135,8 +155,13 @@ minimap. Generate the road, sidewalk, building and prop art the district needs.
 Read PLAN.md. Do Step 4: the protagonist's layered rig with procedural animation (idle, walk,
 run, sprint, crouch, turn, punch, hands up, fall), collision with the world, an interaction
 system (context prompts on E), physics-hinged doors that the player pushes open (and that swing
-back), enterable buildings with roof cut-away and interior lighting, and the first interiors:
-mini-market, gun shop, gas-station store. Generate the art needed.
+back), and the interior system: EVERY building must have a walk-in interior (see PLAN.md
+section 2). Build the in-place interior renderer (roof fade, dimmed exterior, interior lights),
+the procedural floor-plan generator by building type (rooms, corridors, inner doors, windows,
+stairs, furniture rules, fixed seed per building, created only when nearby), floors with
+stairs/elevators, locked doors, and the `check:interiors` script. Hand-make the mini-market,
+gun shop and gas-station store interiors. Generate the interior art library (floors, walls,
+furniture, appliances, shelves) and confirm every building in the first district can be entered.
 ```
 
 ### Step 5 — Vehicles: physics, handling and rigs
@@ -177,7 +202,9 @@ waiting at crosswalk signals, daily schedules (home → work → errands) and vi
 clerks, delivery drivers unloading vans, taxi drivers picking up fares, gardeners, construction
 workers, joggers, people at bus stops. Reactions: flee, fight back, film, call police
 (witness system with a call timer), crowd panic. Mugging: aim or threaten → hands up → hand over
-wallet; stealing NPC cars; NPCs entering/exiting their own cars with the same animations. Generate
+wallet; stealing NPC cars; NPCs entering/exiting their own cars with the same animations; NPCs
+going in and out of buildings and living/working inside interiors (cooking, sleeping, serving at
+counters, office work). Generate
 varied NPC parts (bodies, outfits, heads) for the layered rig.
 ```
 
@@ -226,8 +253,12 @@ Read PLAN.md. Do Step 13: expand the map with the editor into the full city: dow
 strip with a boardwalk, wealthy island/hills, suburbs with houses, industrial port with
 container yards, airport edge, swamp/countryside roads, a highway loop with ramps and bridges,
 alleys and parking garages. Place shops, robbable stores, gun shops, mod shops, pawn shops,
-gas stations, hospital, police stations. Generate the district art sets (buildings, roofs,
-vegetation, props, water/shoreline) and keep it performant (chunk streaming, culling).
+gas stations, hospital, police stations. Every building in the city must have a walk-in
+interior: add the floor-plan rules and furniture sets each new building type needs (villas,
+hotels, offices, warehouses, bars, restaurants, hangars), hand-make the hospital and police
+station, and make `check:interiors` pass for the whole map. Generate the district art sets
+(buildings, roofs, vegetation, props, water/shoreline, interior furniture) and keep it
+performant (chunk streaming, culling, interiors built only near the player).
 ```
 
 ### Step 14 — Side jobs and activities
