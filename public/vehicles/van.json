@@ -207,7 +207,7 @@
   "rearGrip": 1,
   "cornering": 8.5,
   "steerLock": 0.65,
-  "steerSpeed": 2,
+  "steerSpeed": 1.8,
   "cgHeight": 0.95,
   "drag": 0.8,
   "fragility": 0.75

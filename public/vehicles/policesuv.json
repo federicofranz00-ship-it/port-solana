@@ -281,6 +281,6 @@
   "steerSpeed": 2.6,
   "cgHeight": 0.75,
   "drag": 0.58,
-  "fragility": 0.6
+  "fragility": 0.6, "yawInertia": 1.2, "relax": 0.8, "roll": 0.08
  }
 }

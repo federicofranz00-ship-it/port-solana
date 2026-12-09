@@ -27,6 +27,9 @@ export interface RigState {
   popped: boolean[];
   /** White flash on impact. */
   flash: number;
+  /** Body sway on the springs (m, car frame): + x toward the nose, + y toward the right. */
+  pitch?: number;
+  roll?: number;
 }
 
 export function emptyRig(m: VehicleModel): RigState {
@@ -57,6 +60,8 @@ export class VehicleView {
   readonly root = new Container();
   /** Ground-level light (beams) drawn under everything else. */
   readonly beams = new Container();
+  /** Everything carried by the springs: drawn over the shadow and tyres, swaying with the body. */
+  private sprung = new Container();
   private tires: Graphics[] = [];
   private paintSprites: Sprite[] = [];
   private bodySprites: Sprite[] = [];
@@ -98,6 +103,7 @@ export class VehicleView {
       this.tires.push(g);
       this.root.addChild(g);
     }
+    this.root.addChild(this.sprung);
 
     if (!tex) {
       // vector fallback: rounded body, glass, lids
@@ -106,9 +112,9 @@ export class VehicleView {
       g.roundRect(-hl * 25, -hw * 80, m.length * 45, m.width * 80, 22).fill(0x23272e);
       g.roundRect(-hl * 10, -hw * 70, m.length * 30, m.width * 70, 18).fill(color);
       g.scale.set(0.01);
-      this.root.addChild(g);
+      this.sprung.addChild(g);
     } else {
-      const sprite = (t: Texture, parent: Container = this.root) => {
+      const sprite = (t: Texture, parent: Container = this.sprung) => {
         const s = new Sprite(t);
         s.anchor.set(0.5);
         s.scale.set(S);
@@ -118,7 +124,7 @@ export class VehicleView {
       if (tex.interior) sprite(tex.interior);
       if (tex.engineBay) this.engineBay = sprite(tex.engineBay);
       if (tex.trunkBay) this.trunkBay = sprite(tex.trunkBay);
-      this.addPart(tex.base, this.root);
+      this.addPart(tex.base, this.sprung);
       // lids: a node whose x-scale squashes toward the hinge line
       const flap = (pt: PartTex | undefined, hingeX: number | undefined) => {
         if (!pt || hingeX === undefined) return undefined;
@@ -128,7 +134,7 @@ export class VehicleView {
         inner.position.set(-hingeX, 0);
         n.addChild(inner);
         this.addPart(pt, inner);
-        this.root.addChild(n);
+        this.sprung.addChild(n);
         return n;
       };
       this.hoodNode = flap(tex.hood, m.hood?.hingeX);
@@ -142,7 +148,7 @@ export class VehicleView {
         n.addChild(inner);
         this.addPart(pt, inner);
         this.doorNodes.push(n);
-        this.root.addChild(n);
+        this.sprung.addChild(n);
       });
       for (const t of tex.dents) {
         const s = sprite(t);
@@ -163,7 +169,7 @@ export class VehicleView {
       s.tint = tint;
       s.blendMode = 'add';
       s.visible = false;
-      this.root.addChild(s);
+      this.sprung.addChild(s);
       list.push(s);
       return s;
     };
@@ -214,6 +220,10 @@ export class VehicleView {
 
   update(s: RigState, dt: number): void {
     const m = this.model;
+    // body sway: the body slides over its tyres and shadow, and the side it leans toward grows a touch
+    const px = s.pitch ?? 0, py = s.roll ?? 0;
+    this.sprung.position.set(px, py);
+    this.sprung.scale.set(1 + Math.abs(px) * 0.12, 1 + Math.abs(py) * 0.15);
     // tyres: front ones steer; popped ones sit flat and dark
     this.tires.forEach((t, j) => {
       const i = m.bike ? j * 2 : j;

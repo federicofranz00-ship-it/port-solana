@@ -3,13 +3,14 @@ import type { Game } from './Game';
 import { makeTransform } from './components';
 import { CAT } from '../engine/physics';
 import { CharacterRig } from './rig';
+import { CHAR_RADIUS } from '../engine/units';
 
 /** Z order of characters outdoors; indoors they are lifted above the interior layer. */
 export const Z_CHARACTER = 20;
 
 /** The protagonist: a dynamic circle body with the layered, procedurally animated rig. */
 export function addPlayer(game: Game, x: number, y: number): number {
-  const body = game.physics.dynamicCircle(0.28, {
+  const body = game.physics.dynamicCircle(CHAR_RADIUS, {
     x,
     y,
     density: 300, // ~75 kg

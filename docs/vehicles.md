@@ -37,6 +37,10 @@ Edit rig geometry with **/dev/rig** (`dev/rig/index.html`):
 - **Traction control** (`tcs`, default on): drive force per tyre is held under what it can take alongside the cornering it is doing, so cars pull away without burnouts. Off on the Brawler, Stallion and Rustler, which spin their tyres for a second or two on launch.
 - **Stability control** (`esc`, 0..1, default 1): a yaw torque cancels rotation beyond what the steering asks for (capped at the grip limit). It is off while the handbrake is held and for 1.2 s after, so handbrake turns and drifts still work. 0.6 to 0.65 on the three cars above.
 - **Weight transfer** uses the body's real acceleration (world velocity change, in the car's frame) and keeps the total load equal to the car's weight.
+- **Suspension:** the body takes up that acceleration through a spring and damper (`springHz`, `damping`), so weight shifts over a few tenths of a second, with a little overshoot on soft cars. The same state is drawn: the body, doors, lids and lamps sway over the tyres and shadow (`roll`, metres per g), leaning out of turns, diving under braking and squatting under power.
+- **Tyre relaxation** (`relax`, m): a tyre rolls that far before its cornering force builds, so tall SUV tyres turn in later than low-profile ones.
+- **Yaw inertia** (`yawInertia`): multiplies the body's moment of inertia; big, heavy cars are slower to rotate.
+- Defaults for these four come from the class (`FEEL` in `src/vehicles/sim.ts`): super and sports cars are tight (2.1 to 2.4 Hz, 0.35 to 0.4 m), sedans in the middle, SUVs, pickups and vans soft and slow to turn in (about 1.15 Hz, 1 m, ×1.3), trucks and the bus softest. A model's JSON can override any of them (the police SUV does).
 - **Surfaces:** grip comes from a 1 m raster of the map (`surface.ts`): asphalt 1, grass 0.62, sand 0.5.
 
 To tune, run the headless test:
@@ -46,7 +50,9 @@ npx tsx tools/test-vehicles.ts          # table for every model
 npx tsx tools/test-vehicles.ts muscle   # one model with a 0-100 trace
 ```
 
-Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed) and `hold@<km/h>` (max sideslip with 2 s of full lock). A spin shows up as 90° or more.
+Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed) `hold@<km/h>` (max sideslip with 2 s of full lock) and `turn-in` (seconds to reach 63 % of the settled yaw rate after a half steering step at 70 km/h: about 0.12 s for sports cars, 0.18 s for sedans, 0.25 s for SUVs, 0.5 s for the truck and bus). A spin shows up as 90° or more.
+
+`npx tsx tools/trace-vehicle.ts <model> <km/h> <seconds>` prints a step-by-step trace of a steering press.
 
 Current roster (21 models; `public/vehicles/index.json`):
 
@@ -104,6 +110,12 @@ At runtime, `src/vehicles/art.ts` cuts the textures:
 - **Driving:** W/S, A/D, Space for the handbrake. H horn, L lights, Z/C indicators, X hazards, G siren (police).
 - **Getting out:** E. Above 7 m/s you bail out and the door is left open.
 - **Damage:** dents per zone, broken lamps, tyre pops, engine smoke. Fire is followed by an explosion 9 s later.
+
+## Sound
+
+Engines are recorded loops (CC0, credits in `public/audio/CREDITS.md`): 13 seamless loops whose firing frequency climbs in about semitone steps (33 to 131 Hz, listed in `public/audio/engine.json`). Each engine crossfades between the two loops either side of its firing frequency and pitches them to match. The firing frequency is `tone × (rpm / idle)^0.8`, with `tone` by class (a V8 or truck sits low, a scooter high). Throttle opens a low-pass filter and raises the level; lifting off muffles it. The player's car and the three nearest running cars within 55 m are heard. Start-up, gear shifts and the handbrake are recordings; horn, siren, screech, crashes and explosions are still synthesised. The synth engine stands in until the loops have loaded.
+
+Re-make the game files from the source recordings in `assets/raw/audio` with `node tools/convert-audio.mjs assets/raw/audio` (mono, 22.05 kHz, loudness-matched).
 
 ## Inventory and cargo
 

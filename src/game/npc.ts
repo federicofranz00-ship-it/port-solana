@@ -5,7 +5,7 @@ import { CAT } from '../engine/physics';
 import { makeTransform } from './components';
 import { CharacterRig } from './rig';
 import { Z_CHARACTER } from './player';
-import { lerpAngle } from '../engine/units';
+import { CHAR_RADIUS, lerpAngle } from '../engine/units';
 
 /**
  * Minimal non-player characters: enough for drivers who sit in cars, get dragged out and run off.
@@ -37,7 +37,7 @@ export const ALL_LOOKS = ['hoodie', 'tourist', 'elder', 'suit', 'jogger', 'clerk
 const PANTS = [0x3b4250, 0x2a2a2e, 0x5a4a3a, 0x6b7d8f, 0x26324a, 0x7a6a50];
 
 export function spawnNpc(game: Game, x: number, y: number, seed = Math.random(), look?: string): Entity {
-  const body = game.physics.dynamicCircle(0.28, {
+  const body = game.physics.dynamicCircle(CHAR_RADIUS, {
     x,
     y,
     density: 300,

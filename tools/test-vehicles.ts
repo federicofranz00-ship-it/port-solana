@@ -117,13 +117,27 @@ for (const id of index.models) {
   const vHigh = Math.min(top * 0.9, 230);
   const tap = hs(vHigh, 0.25);
   const hold = hs(Math.min(top * 0.8, 160), 2);
+  // turn-in: full steering step at 70 km/h, time to reach 63 % of the yaw rate it settles at
+  let turnIn = 0;
+  {
+    const c = make(m);
+    c.body.setLinearVelocity({ x: 70 / 3.6, y: 0 });
+    const wr: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      c.sim.step(c.body, { throttle: 0.35, brake: 0, steer: i >= 6 ? 0.5 : 0, handbrake: false }, DT);
+      c.world.step(DT, 8, 3);
+      wr.push(Math.abs(c.body.getAngularVelocity()));
+    }
+    const goal = wr[wr.length - 1] * 0.63;
+    turnIn = (wr.findIndex((x) => x >= goal) - 6) / 60;
+  }
   // launch: time the driven wheels spend spinning from a standstill
   let spinT = 0;
   run(m, 6, (_t, s) => {
     if (s.wheels.some((w) => w.driven && w.spin > 0.5)) spinT += DT;
     return full;
   });
-  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°`);
+  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°  turn-in ${turnIn.toFixed(2)}s`);
   if (only) console.log(trace.join('\n'));
 }
 console.log(rows.join('\n'));

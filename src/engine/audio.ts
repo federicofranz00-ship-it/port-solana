@@ -1,13 +1,112 @@
 /**
- * Synthesised sound (no audio files yet): engine note following the rpm, horn, siren, tyre
- * screech, crashes, glass and explosions. Positional sounds fall off with distance from the
+ * Game sound. Engines are recorded loops (CC0, see public/audio/CREDITS.md) crossfaded and
+ * pitched to follow the rpm; the player's car plus the three nearest running cars are heard.
+ * Start-up, gear shifts and the handbrake are recordings too. Horn, siren, tyre screech, crashes,
+ * glass and explosions are synthesised. Positional sounds fall off with distance from the
  * listener. The context starts on the first key or click (browser autoplay rules).
  */
+
+/** One engine's sound: the two loops either side of its firing frequency, crossfaded and pitched. */
+class EngineVoice {
+  readonly out: GainNode;
+  private filt: BiquadFilterNode;
+  private slots = new Map<number, { src: AudioBufferSourceNode; g: GainNode; idle: number }>();
+  /** Who this voice is following (traffic pool). */
+  owner: number | null = null;
+
+  constructor(
+    private c: AudioContext,
+    private bank: { buf: AudioBuffer; hz: number }[],
+    dest: AudioNode,
+  ) {
+    this.filt = c.createBiquadFilter();
+    this.filt.type = 'lowpass';
+    this.filt.Q.value = 0.8;
+    this.out = c.createGain();
+    this.out.gain.value = 0;
+    this.filt.connect(this.out);
+    this.out.connect(dest);
+  }
+
+  /** hz: firing frequency; load 0..1 (throttle); vol: output level. */
+  set(hz: number, load: number, vol: number, dt: number): void {
+    const c = this.c, t = c.currentTime, B = this.bank;
+    let i = 0;
+    while (i < B.length - 2 && hz >= B[i + 1].hz) i++;
+    const w = Math.max(0, Math.min(1, Math.log(hz / B[i].hz) / Math.log(B[i + 1].hz / B[i].hz)));
+    const want = new Map<number, number>([
+      [i, Math.cos((w * Math.PI) / 2)],
+      [i + 1, Math.sin((w * Math.PI) / 2)],
+    ]);
+    for (const [k, gk] of want) {
+      let sl = this.slots.get(k);
+      if (!sl && gk > 0.02) {
+        const src = c.createBufferSource();
+        src.buffer = B[k].buf;
+        src.loop = true;
+        const g = c.createGain();
+        g.gain.value = 0;
+        src.connect(g);
+        g.connect(this.filt);
+        // start each loop at a random point so the layers don't phase
+        src.start(t, Math.random() * B[k].buf.duration);
+        sl = { src, g, idle: 0 };
+        this.slots.set(k, sl);
+      }
+      if (!sl) continue;
+      sl.idle = 0;
+      sl.src.playbackRate.setTargetAtTime(Math.min(3.5, hz / B[k].hz), t, 0.03);
+      sl.g.gain.setTargetAtTime(gk, t, 0.04);
+    }
+    for (const [k, sl] of this.slots) {
+      if (want.has(k)) continue;
+      sl.g.gain.setTargetAtTime(0, t, 0.05);
+      sl.idle += dt;
+      if (sl.idle > 0.6) {
+        sl.src.stop();
+        sl.src.disconnect();
+        sl.g.disconnect();
+        this.slots.delete(k);
+      }
+    }
+    // on the throttle the note opens up; lifting off muffles it
+    this.filt.frequency.setTargetAtTime(600 + load * 2600 + hz * 6, t, 0.06);
+    this.out.gain.setTargetAtTime(vol, t, 0.06);
+  }
+
+  silence(dt: number): void {
+    this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.12);
+    for (const sl of this.slots.values()) sl.idle += dt;
+    if ([...this.slots.values()].every((sl) => sl.idle > 1.5)) {
+      for (const sl of this.slots.values()) sl.src.stop(), sl.src.disconnect(), sl.g.disconnect();
+      this.slots.clear();
+    }
+  }
+}
+
+export interface EngineSound {
+  rpm: number;
+  idleRpm: number;
+  /** Throttle 0..1. */
+  load: number;
+  /** Firing frequency at idle (Hz): low and slow for a V8 or a truck, higher for small engines. */
+  tone: number;
+}
+
+/** Firing frequency for an rpm: compressed so the whole rev range stays in a musical span. */
+const engineHz = (e: EngineSound) => e.tone * Math.pow(Math.max(0.6, e.rpm / e.idleRpm), 0.8);
+
 export class Audio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private noise!: AudioBuffer;
   private engine?: { o1: OscillatorNode; o2: OscillatorNode; f: BiquadFilterNode; g: GainNode };
+  private bank: { buf: AudioBuffer; hz: number }[] | null = null;
+  private clips = new Map<string, AudioBuffer>();
+  private playerVoice?: EngineVoice;
+  private trafficVoices: EngineVoice[] = [];
+  private playerOn = false;
+  private lastT = 0;
   private horn?: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode };
   private siren?: { o: OscillatorNode; g: GainNode };
   private screech?: { src: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode };
@@ -38,6 +137,88 @@ export class Audio {
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    void this.load(c);
+  }
+
+  private async load(c: AudioContext): Promise<void> {
+    const get = async (url: string) => c.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    try {
+      const idx = (await (await fetch('audio/engine.json')).json()) as { loops: { file: string; hz: number }[] };
+      const bank = await Promise.all(idx.loops.map(async (l) => ({ buf: await get(`audio/${l.file}`), hz: l.hz })));
+      this.bank = bank;
+      this.playerVoice = new EngineVoice(c, bank, this.master);
+      for (let i = 0; i < 3; i++) this.trafficVoices.push(new EngineVoice(c, bank, this.master));
+      // the synth stand-in hands over
+      if (this.engine) this.engine.g.gain.setTargetAtTime(0, c.currentTime, 0.1);
+    } catch (e) {
+      console.warn('[audio] engine loops unavailable, using the synth', e);
+    }
+    for (const name of ['start', 'shift', 'handbrake']) {
+      try {
+        this.clips.set(name, await get(`audio/${name}.wav`));
+      } catch {
+        /* optional */
+      }
+    }
+  }
+
+  /** A recorded one-shot (start, shift, handbrake), optionally at a world position. */
+  play(name: string, vol = 1, x = this.listener.x, y = this.listener.y, rate = 1): void {
+    const c = this.ctx, buf = this.clips.get(name);
+    if (!c || !buf) return;
+    const v = vol * this.gainAt(x, y, 70);
+    if (v < 0.01) return;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = c.createGain();
+    g.gain.value = v;
+    src.connect(g);
+    g.connect(this.master);
+    src.start();
+  }
+
+  private dt(): number {
+    const now = performance.now() / 1000;
+    const d = Math.min(0.1, now - this.lastT);
+    this.lastT = now;
+    return d;
+  }
+
+  /** The player's engine; null when not driving or the engine is off. */
+  setPlayerEngine(e: EngineSound | null): void {
+    const c = this.ctx;
+    if (!c) return;
+    const on = !!e && e.rpm > 0;
+    if (on && !this.playerOn) this.play('start', 0.9);
+    this.playerOn = on;
+    if (!this.bank || !this.playerVoice) {
+      this.setEngine(on ? e!.rpm : 0, e?.load ?? 0, 6);
+      return;
+    }
+    const dt = this.dt();
+    if (!on) return this.playerVoice.silence(dt);
+    const rf = Math.min(1, e!.rpm / (e!.idleRpm * 8));
+    this.playerVoice.set(engineHz(e!), e!.load, 0.22 + 0.3 * e!.load + 0.2 * rf, dt);
+  }
+
+  /** Running cars near the listener (nearest first); the three closest are heard. */
+  setTrafficEngines(cars: (EngineSound & { id: number; x: number; y: number })[]): void {
+    if (!this.ctx || !this.bank) return;
+    const dt = 1 / 60;
+    const near = cars.slice(0, this.trafficVoices.length);
+    const free = this.trafficVoices.filter((v) => !near.some((n) => n.id === v.owner));
+    for (const car of near) {
+      let v = this.trafficVoices.find((x) => x.owner === car.id);
+      if (!v) {
+        v = free.shift();
+        if (!v) continue;
+        v.owner = car.id;
+      }
+      const vol = this.gainAt(car.x, car.y, 55) * (0.07 + 0.16 * car.load);
+      v.set(engineHz(car), car.load, vol, dt);
+    }
+    for (const v of this.trafficVoices) if (!near.some((n) => n.id === v.owner)) (v.owner = null), v.silence(dt);
   }
 
   get ready(): boolean {
@@ -49,8 +230,8 @@ export class Audio {
     return Math.max(0, 1 - d / range) ** 2;
   }
 
-  /** Player car engine. rpm 0 stops it. */
-  setEngine(rpm: number, load: number, cylinders = 6): void {
+  /** Synth engine note (fallback while the loops load, or if they fail). rpm 0 stops it. */
+  private setEngine(rpm: number, load: number, cylinders = 6): void {
     const c = this.ctx;
     if (!c) return;
     if (rpm <= 0) {

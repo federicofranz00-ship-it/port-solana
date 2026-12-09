@@ -12,3 +12,10 @@ export function lerpAngle(a: number, b: number, t: number): number {
 }
 
 export const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+
+/**
+ * People are drawn larger than life (×1.3) so they read next to cars and buildings from the
+ * top-down camera, the usual cheat in top-down games. Their collision circle grows with them.
+ */
+export const HUMAN_SCALE = 1.3;
+export const CHAR_RADIUS = 0.32;

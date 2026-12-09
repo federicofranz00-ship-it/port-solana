@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import type { MapArt } from '../map/art';
+import { HUMAN_SCALE } from '../engine/units';
 
 /**
  * Layered character rig, animated procedurally. Parts are the `chr_<id>_parts__*` sprites
@@ -74,6 +75,7 @@ export class CharacterRig {
     this.shadow.ellipse(6, 6, 30, 34).fill({ color: 0x000000, alpha: 0.25 });
     this.shadow.scale.set(0.01);
     this.view.addChild(this.shadow, this.body);
+    this.view.scale.set(HUMAN_SCALE);
     this.body.addChild(this.legs);
     this.pants = pantsColor;
     for (const name of PARTS) {

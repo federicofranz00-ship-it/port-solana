@@ -5,7 +5,7 @@ import type { Contact } from 'planck';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
-import { Audio } from '../engine/audio';
+import { Audio, type EngineSound } from '../engine/audio';
 import { uiStore } from '../ui/store';
 import { VehicleArt } from './art';
 import { Effects } from './effects';
@@ -313,6 +313,8 @@ export class VehicleManager {
       r.hood = approach(r.hood, v.hoodGoal, dt * 1.8);
       r.trunk = approach(r.trunk, v.trunkGoal, dt * 1.8);
       r.steer = v.sim.steerAngle;
+      r.pitch = v.sim.pitch;
+      r.roll = v.sim.roll;
       r.brake = v.sim.braking && v.driver !== null;
       r.reverse = v.sim.reversing && v.driver !== null;
       r.headlights = v.headlights && v.sim.engineOn;
@@ -369,8 +371,11 @@ export class VehicleManager {
 
       // the player's car: sounds and HUD
       if (mine) {
-        const load = v.controls.throttle;
-        this.audio.setEngine(v.sim.engineOn ? v.sim.rpm : 0, load, v.model.class === 'muscle' ? 8 : v.model.class === 'compact' ? 4 : 6);
+        this.audio.setPlayerEngine(v.sim.engineOn ? this.engineSound(v) : null);
+        if (v.sim.gear > 1 && v.sim.gear !== this.lastGear && v.sim.engineOn) this.audio.play('shift', 0.5, t.x, t.y, 0.9 + Math.random() * 0.2);
+        this.lastGear = v.sim.gear;
+        if (v.controls.handbrake && !this.lastHandbrake) this.audio.play('handbrake', 0.7, t.x, t.y);
+        this.lastHandbrake = v.controls.handbrake;
         this.audio.setHorn(v.horn);
         if (v.siren) sirenOn = true;
         this.publishHud(v);
@@ -378,8 +383,22 @@ export class VehicleManager {
       if (v.siren) this.audio.setSiren(true, v.lightbarT, t.x, t.y);
     }
     if (!sirenOn) this.audio.setSiren(false, this.t);
+    // nearby running cars
+    if (listenAt) {
+      const near: { s: EngineSound & { id: number; x: number; y: number }; d: number }[] = [];
+      for (const e of ecs.query('vehicle', 'transform')) {
+        if (e === this.boarding.vehicle && this.boarding.driving) continue;
+        const v = ecs.req(e, 'vehicle');
+        if (!v.sim.engineOn || v.burnt) continue;
+        const t = ecs.req(e, 'transform');
+        const d = Math.hypot(t.x - listenAt.x, t.y - listenAt.y);
+        if (d < 55) near.push({ s: { ...this.engineSound(v), id: e, x: t.x, y: t.y }, d });
+      }
+      near.sort((a, b) => a.d - b.d);
+      this.audio.setTrafficEngines(near.map((n) => n.s));
+    }
     if (!this.boarding.driving) {
-      this.audio.setEngine(0, 0);
+      this.audio.setPlayerEngine(null);
       this.audio.setHorn(false);
       if (this.hudShown) {
         this.hudShown = false;
@@ -391,6 +410,14 @@ export class VehicleManager {
   }
 
   private hudShown = false;
+  private lastGear = 1;
+  private lastHandbrake = false;
+
+  /** Engine voice for a car: the idle firing note by class (big engines low, small ones high). */
+  private engineSound(v: Vehicle): EngineSound {
+    const TONE: Record<string, number> = { muscle: 30, truck: 27, bus: 26, suv: 33, pickup: 32, van: 34, sedan: 37, taxi: 37, police: 35, compact: 44, sports: 40, super: 46, moto: 50, scooter: 66 };
+    return { rpm: v.sim.rpm, idleRpm: v.sim.h.idleRpm, load: v.controls.throttle, tone: TONE[v.model.class] ?? 37 };
+  }
   private hudT = 0;
   private publishHud(v: Vehicle): void {
     this.hudT += 1;

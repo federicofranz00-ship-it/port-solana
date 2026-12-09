@@ -57,6 +57,16 @@ export interface Handling {
   rolling: number;
   /** Damage taken per unit impact (1 = normal). */
   fragility: number;
+  /** Body bounce frequency on the springs, Hz (soft SUV ~1.1, race car ~2.4). Defaults by class. */
+  springHz?: number;
+  /** Spring damping ratio (0.3 floaty .. 0.7 tight). Defaults by class. */
+  damping?: number;
+  /** Yaw inertia multiplier over a uniform slab of the car's shape: heavier = slower to turn in. */
+  yawInertia?: number;
+  /** Tyre relaxation length (m): distance a tyre rolls before its cornering force builds up. */
+  relax?: number;
+  /** Body sway drawn per g of acceleration (m). */
+  roll?: number;
 }
 
 /** A hinged door: its polygon swings about `hinge` up to `open` radians (signed). */

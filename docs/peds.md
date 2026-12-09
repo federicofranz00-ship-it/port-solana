@@ -28,6 +28,8 @@ prefer to stay on their side.
 
 ## Walking
 
+People (the player too) are drawn 1.3× life size (`HUMAN_SCALE` in `src/engine/units.ts`) so they read next to cars from the top-down camera; their collision circle is 0.32 m (`CHAR_RADIUS`), which still fits the narrowest 0.95 m doors.
+
 `goTo(ped, target, then)` routes over the graph with straight first and last legs. Each person
 keeps a lateral offset on the sidewalk, steps aside for anyone just ahead (people and the player),
 and side-steps when stuck. After 7 s stuck out of view they are put on their next node, and after

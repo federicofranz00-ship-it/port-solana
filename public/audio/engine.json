@@ -1,0 +1,56 @@
+{
+  "loops": [
+    {
+      "file": "engine/e01.wav",
+      "hz": 33
+    },
+    {
+      "file": "engine/e02.wav",
+      "hz": 37
+    },
+    {
+      "file": "engine/e03.wav",
+      "hz": 41
+    },
+    {
+      "file": "engine/e04.wav",
+      "hz": 46
+    },
+    {
+      "file": "engine/e05.wav",
+      "hz": 52
+    },
+    {
+      "file": "engine/e06.wav",
+      "hz": 59
+    },
+    {
+      "file": "engine/e07.wav",
+      "hz": 65
+    },
+    {
+      "file": "engine/e08.wav",
+      "hz": 73
+    },
+    {
+      "file": "engine/e09.wav",
+      "hz": 82
+    },
+    {
+      "file": "engine/e10.wav",
+      "hz": 92
+    },
+    {
+      "file": "engine/e11.wav",
+      "hz": 104
+    },
+    {
+      "file": "engine/e12.wav",
+      "hz": 116
+    },
+    {
+      "file": "engine/e13.wav",
+      "hz": 131
+    }
+  ]
+}

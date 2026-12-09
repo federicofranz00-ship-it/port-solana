@@ -36,6 +36,24 @@ export interface WheelState {
 
 const G = 9.81;
 
+/** Suspension and tyre feel by class: [springHz, damping, yawInertia, relax m, roll m/g]. */
+const FEEL: Record<string, [number, number, number, number, number]> = {
+  super: [2.4, 0.65, 1.0, 0.35, 0.03],
+  sports: [2.1, 0.6, 1.0, 0.4, 0.04],
+  muscle: [1.5, 0.45, 1.1, 0.6, 0.07],
+  sedan: [1.6, 0.5, 1.1, 0.6, 0.06],
+  taxi: [1.5, 0.45, 1.1, 0.65, 0.065],
+  police: [1.8, 0.55, 1.1, 0.55, 0.055],
+  compact: [1.7, 0.5, 1.05, 0.55, 0.06],
+  suv: [1.15, 0.42, 1.3, 1.0, 0.1],
+  pickup: [1.2, 0.4, 1.3, 1.0, 0.1],
+  van: [1.15, 0.4, 1.35, 1.1, 0.11],
+  truck: [1.0, 0.4, 1.5, 1.4, 0.12],
+  bus: [0.9, 0.4, 1.6, 1.5, 0.12],
+  moto: [2.0, 0.6, 1.0, 0.3, 0],
+  scooter: [2.0, 0.6, 1.0, 0.3, 0],
+};
+
 export class VehicleSim {
   readonly h: Handling;
   readonly wheels: WheelState[];
@@ -61,6 +79,22 @@ export class VehicleSim {
   reversing = false;
   /** Seconds since the handbrake was let go (stability control waits for drifts to finish). */
   private hbT = 99;
+  /** Sprung body: the acceleration the springs have taken up so far (m/s²) and its rate. */
+  private sx = 0;
+  private sy = 0;
+  private svx = 0;
+  private svy = 0;
+  /** Body sway for drawing (m, car frame): + x = toward the nose, + y = toward the right side. */
+  pitch = 0;
+  roll = 0;
+  /** Tyre slip angles as the tyres have built them up (relaxation). */
+  private slipLag = [0, 0, 0, 0];
+  private inertiaSet = -1;
+  readonly springHz: number;
+  readonly damping: number;
+  readonly yawInertia: number;
+  readonly relax: number;
+  readonly rollGain: number;
   /** Surface grip lookup (world point -> multiplier). */
   surfaceAt: (x: number, y: number) => number = () => 1;
 
@@ -82,6 +116,25 @@ export class VehicleSim {
     this.b = -model.axles.rear;
     this.L = this.a + this.b;
     this.rpm = this.h.idleRpm;
+    const f = FEEL[model.class] ?? FEEL.sedan;
+    this.springHz = this.h.springHz ?? f[0];
+    this.damping = this.h.damping ?? f[1];
+    this.yawInertia = this.h.yawInertia ?? f[2];
+    this.relax = this.h.relax ?? f[3];
+    this.rollGain = model.bike ? 0 : (this.h.roll ?? f[4]);
+  }
+
+  /** Scale the body's yaw inertia about its centre of mass (re-applied if the shape changes). */
+  private setInertia(body: Body): void {
+    const cur = body.getInertia();
+    if (Math.abs(cur - this.inertiaSet) < 1e-6 * cur || this.yawInertia === 1) return;
+    const md = { mass: 0, center: { x: 0, y: 0 }, I: 0 };
+    body.resetMassData();
+    body.getMassData(md);
+    const c2 = md.center.x * md.center.x + md.center.y * md.center.y;
+    md.I = (md.I - md.mass * c2) * this.yawInertia + md.mass * c2;
+    body.setMassData(md);
+    this.inertiaSet = body.getInertia();
   }
 
   /** Engine torque at an rpm (fraction of peak), a smooth hump with a redline cut. */
@@ -96,6 +149,7 @@ export class VehicleSim {
 
   step(body: Body, c: Controls, dt: number): void {
     const h = this.h;
+    this.setInertia(body);
     const m = body.getMass();
     const ang = body.getAngle();
     const fx: Vec = [Math.cos(ang), Math.sin(ang)];
@@ -115,6 +169,16 @@ export class VehicleSim {
     this.ax = this.ax * 0.8 + clampA(awx * fx[0] + awy * fx[1]) * 0.2;
     this.ay = this.ay * 0.8 + clampA(awx * fy[0] + awy * fy[1]) * 0.2;
     const speed = Math.hypot(v.x, v.y);
+    // springs and dampers: the body takes up the acceleration over a few tenths of a second
+    // (with a little overshoot on soft cars), and the weight transfer follows the body
+    const om = 2 * Math.PI * this.springHz, zeta = this.damping;
+    this.svx += (om * om * (this.ax - this.sx) - 2 * zeta * om * this.svx) * dt;
+    this.svy += (om * om * (this.ay - this.sy) - 2 * zeta * om * this.svy) * dt;
+    this.sx += this.svx * dt;
+    this.sy += this.svy * dt;
+    // squat under power, dive under braking, lean out of the turn
+    this.pitch = (-this.sx / G) * this.rollGain * 0.7;
+    this.roll = (-this.sy / G) * this.rollGain;
 
     // --- gear selection: brake at a standstill engages reverse ------------------------------
     let throttle = this.engineOn ? c.throttle : 0;
@@ -166,11 +230,11 @@ export class VehicleSim {
 
     // --- loads with weight transfer ----------------------------------------------------------
     const wTot = m * G;
-    const longT = (m * this.ax * h.cgHeight) / this.L;
+    const longT = (m * this.sx * h.cgHeight) / this.L;
     const front = Math.min(0.85 * wTot, Math.max(0.15 * wTot, (wTot * this.b) / this.L - longT));
     const rear = wTot - front;
     const track = this.model.axles.halfTrack * 2;
-    const latT = (m * this.ay * h.cgHeight) / track;
+    const latT = (m * this.sy * h.cgHeight) / track;
     // lateral transfer split by axle, never lifting a wheel past its share
     const lf = Math.max(-front * 0.45, Math.min(front * 0.45, latT * (front / wTot)));
     const lr = Math.max(-rear * 0.45, Math.min(rear * 0.45, latT * (rear / wTot)));
@@ -237,8 +301,11 @@ export class VehicleSim {
       // rolling resistance
       fLong -= Math.sign(vx) * Math.min(h.rolling * wh.load * (wh.popped ? 4 : 1), (Math.abs(vx) * m) / 4 / dt);
 
-      // lateral: slip angle -> force, saturating into a slide
-      const slip = Math.atan2(vy, Math.max(Math.abs(vx), 1.5));
+      // lateral: slip angle -> force, saturating into a slide. The tyre carcass has to wind up
+      // before the force builds (relaxation length): soft, tall tyres turn in later.
+      const slipNow = Math.atan2(vy, Math.max(Math.abs(vx), 1.5));
+      const kRel = Math.min(1, (Math.max(Math.abs(vx), 4) * dt) / this.relax);
+      const slip = (this.slipLag[i] += (slipNow - this.slipLag[i]) * kRel);
       let fLat = -stiff * wh.load * slip;
       let latMax = maxF;
       if (locked) latMax *= isRear && c.handbrake ? h.handbrakeGrip : 0.5;
