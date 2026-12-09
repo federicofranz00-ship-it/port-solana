@@ -248,7 +248,7 @@ async function processSprite(asset, raw) {
   let buf = await s.toBuffer();
   const meta = await sharp(buf).metadata();
   let targetW;
-  if (post.lengthMeters) targetW = Math.round(post.lengthMeters * PX_PER_M);
+  if (post.lengthMeters) targetW = Math.round(post.lengthMeters * (post.pxPerMeter ?? PX_PER_M));
   else if (post.widthMeters) targetW = Math.round(post.widthMeters * PX_PER_M);
   if (targetW) buf = await sharp(buf).resize({ width: targetW, kernel: 'lanczos3' }).png().toBuffer();
   else if (post.maxPx) buf = await sharp(buf).resize({ width: post.maxPx, height: post.maxPx, fit: 'inside', kernel: 'lanczos3' }).png().toBuffer();

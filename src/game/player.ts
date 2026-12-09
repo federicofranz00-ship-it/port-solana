@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import type { Game } from './Game';
-import { makeTransform } from './components';
+import { makeHealth, makeTransform } from './components';
 import { CAT } from '../engine/physics';
 import { CharacterRig } from './rig';
 import { CHAR_RADIUS } from '../engine/units';
@@ -44,6 +44,7 @@ export function addPlayer(game: Game, x: number, y: number): number {
     prevFacing: 0,
     level: 0,
   });
+  game.ecs.add(e, 'health', makeHealth());
   game.ecs.add(e, 'player', true);
   game.ecs.add(e, 'cameraTarget', true);
   game.ecs.add(e, 'faceView', true);

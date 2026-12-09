@@ -30,7 +30,10 @@ export type Action =
   | 'indLeft'
   | 'indRight'
   | 'hazard'
-  | 'siren';
+  | 'siren'
+  | 'reload'
+  | 'wheel'
+  | 'giveWeapons';
 
 interface Binding {
   keys?: string[];
@@ -68,12 +71,17 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   indRight: { keys: ['KeyC'] },
   hazard: { keys: ['KeyX'] },
   siren: { keys: ['KeyG'], pad: [4] },
+  // combat
+  reload: { keys: ['KeyR'], pad: [5] },
+  wheel: { keys: ['KeyF'], pad: [4] },
+  giveWeapons: { keys: ['F7'] },
 };
 
 const BLOCK_DEFAULT = new Set([
   'F3',
   'F4',
   'F6',
+  'F7',
   'Tab',
   'Space',
   'ArrowUp',
@@ -178,6 +186,16 @@ export class Input {
   }
 
   // ---- queries --------------------------------------------------------------
+  /** A raw key went down this frame (e.g. 'Digit1'). */
+  keyPressed(code: string): boolean {
+    return this.keysPressed.has(code);
+  }
+
+  /** Right-stick vector (unfiltered). */
+  stick(): { x: number; y: number } {
+    return { x: this.padAxes[2], y: this.padAxes[3] };
+  }
+
   held(a: Action): boolean {
     const b = this.bindings[a];
     return (

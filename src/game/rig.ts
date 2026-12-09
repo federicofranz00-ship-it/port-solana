@@ -37,7 +37,15 @@ export interface RigInput {
   /** Pushing something (door): arms forward. */
   pushing: boolean;
   pose?: Pose;
+  /** 0..1: weapon raised (aiming). */
+  aim?: number;
 }
+
+/** How a held weapon is carried: one-handed (pistol, knife), two-handed gun, or a bat. */
+export type HoldStyle = 'pistol' | 'long' | 'knife' | 'bat';
+
+/** Held-weapon length in rig meters (the rig is drawn at HUMAN_SCALE). */
+const WEAPON_LEN: Record<string, number> = { pistol: 0.2, smg: 0.4, shotgun: 0.74, rifle: 0.78, knife: 0.2, bat: 0.78 };
 
 interface Part {
   node: Container;
@@ -69,6 +77,16 @@ export class CharacterRig {
   private poseK = 0;
   private prop = new Graphics();
   private propKey = '';
+  private weaponNode: Container | null = null;
+  private weaponId = '';
+  private hold: HoldStyle | null = null;
+  private aimK = 0;
+  private swingT = -1;
+  private flinchT = 0;
+  private flinchX = 0;
+  private flinchY = 0;
+  private dead = false;
+  private art?: MapArt;
 
   constructor(art: MapArt | undefined, id = 'hero', pantsColor = 0x3b4250) {
     // Drawn at 100x and scaled down: Pixi picks the segment count from the local radius.
@@ -104,6 +122,81 @@ export class CharacterRig {
     }
     this.prop.scale.set(0.01);
     this.body.addChild(this.prop);
+    this.art = art;
+  }
+
+  /** The weapon in hand (null: empty-handed). */
+  setWeapon(id: string | null, hold: HoldStyle | null): void {
+    if (id === this.weaponId) return;
+    this.weaponNode?.destroy();
+    this.weaponNode = null;
+    this.weaponId = id ?? '';
+    this.hold = id ? hold : null;
+    if (!id) return;
+    const len = WEAPON_LEN[id] ?? 0.3;
+    const tex = this.art?.sprite(`wpn_${id}`);
+    let node: Container;
+    if (tex) {
+      const sp = new Sprite(tex);
+      sp.anchor.set(hold === 'bat' ? 0.12 : hold === 'knife' ? 0.25 : 0.3, 0.5);
+      sp.scale.set(len / tex.width);
+      node = sp;
+    } else {
+      // stand-in shapes until the sprite exists (drawn at 100x)
+      const g = new Graphics();
+      const L = len * 100;
+      if (hold === 'bat') g.roundRect(-L * 0.12, -2.2, L, 4.4, 2.2).fill(0xb8bcc4);
+      else if (hold === 'knife') g.rect(-2, -1.4, L * 0.35, 2.8).fill(0x2a2a2e).rect(L * 0.35 - 2, -1.1, L * 0.65, 2.2).fill(0xd0d4da);
+      else g.roundRect(-L * 0.3, -2, L, 4, 1).fill(0x1c1d21).rect(-L * 0.12, 0, 3.5, 5).fill(0x1c1d21);
+      g.scale.set(0.01);
+      node = g;
+    }
+    this.weaponNode = node;
+    this.body.addChild(node);
+  }
+
+  /** Melee weapon swing (bat: wide arc; knife: quick stab). */
+  swing(): boolean {
+    if (this.swingT >= 0 || this.fallGoal || this.punchT >= 0) return false;
+    this.swingT = 0;
+    return true;
+  }
+
+  get swinging(): boolean {
+    return this.swingT >= 0;
+  }
+
+  /** Seconds since the swing started, or -1. */
+  get swingTime(): number {
+    return this.swingT;
+  }
+
+  /** Hit: the body jolts away from (dx, dy) in rig-local axes. */
+  flinch(dx: number, dy: number): void {
+    const d = Math.hypot(dx, dy) || 1;
+    this.flinchT = 0.16;
+    this.flinchX = (dx / d) * 0.07;
+    this.flinchY = (dy / d) * 0.07;
+  }
+
+  /** Dead: down for good (until `revive`). */
+  die(): void {
+    this.dead = true;
+    this.fallGoal = 1;
+    this.fallTimer = 1e9;
+    this.swingT = -1;
+    this.punchT = -1;
+  }
+
+  get isDead(): boolean {
+    return this.dead;
+  }
+
+  revive(): void {
+    this.dead = false;
+    this.fallGoal = 0;
+    this.fallTimer = 0;
+    this.fallK = 0;
   }
   private pants: number;
 
@@ -159,6 +252,7 @@ export class CharacterRig {
     this.crouchK = smooth(this.crouchK, s.crouch || s.pose === 'sit' ? 1 : 0, 10, dt);
     this.handsK = smooth(this.handsK, s.handsUp ? 1 : 0, 9, dt);
     this.pushK = smooth(this.pushK, s.pushing ? 1 : 0, 8, dt);
+    this.aimK = smooth(this.aimK, (s.aim ?? 0) > 0.5 && this.hold && this.hold !== 'bat' ? 1 : 0, 14, dt);
 
     // Stride: one full cycle per ~1.3 m walking, 1.9 m running.
     const stride = s.gait === 'sprint' ? 2.3 : s.gait === 'run' ? 1.9 : 1.3;
@@ -211,6 +305,34 @@ export class CharacterRig {
         reach = reach + (1.15 - reach) * k;
         rot = rot * (1 - k) - side * 0.18 * k;
       }
+      // weapon raised: arms forward onto the grip (one-handed: right arm out, left supports)
+      if (this.aimK > 0.01 && this.hold) {
+        const two = this.hold === 'long';
+        const ar = side === 1 ? (two ? 0.92 : 1.02) : two ? 0.98 : 0.8;
+        const at = side === 1 ? (two ? -0.16 : -0.24) : two ? 0.5 : 0.42;
+        reach = reach + (ar - reach) * this.aimK;
+        rot = rot + (at - rot) * this.aimK;
+      } else if (this.hold === 'long' && side === 1) {
+        // carried at the low ready
+        reach = reach + (0.75 - reach) * 0.8;
+        rot = rot * 0.2 - 0.25;
+      } else if (this.hold === 'long' && side === -1) {
+        reach = reach + (0.7 - reach) * 0.8;
+        rot = rot * 0.2 + 0.45;
+      }
+      // melee swing: the right arm sweeps from out wide across the front
+      if (this.swingT >= 0 && side === 1) {
+        const k = Math.min(1, this.swingT / 0.32);
+        if (this.hold === 'knife') {
+          const st = k < 0.4 ? k / 0.4 : 1 - (k - 0.4) / 0.6;
+          reach = reach + (1.2 - reach) * st;
+          rot = rot * (1 - st) - 0.1 * st;
+        } else {
+          const a = 1.4 - k * 2.6;
+          reach = 0.95;
+          rot = a;
+        }
+      }
       // activity poses
       if (pose && pose !== 'sleep' && pose !== 'sit') {
         let pr = reach, pt = rot;
@@ -227,6 +349,14 @@ export class CharacterRig {
       n.rotation = rot;
       n.scale.set(reach / PPM, 1 / PPM);
     }
+    if (this.swingT >= 0) {
+      this.swingT += dt;
+      this.body.rotation = Math.sin(Math.min(1, this.swingT / 0.36) * Math.PI) * -0.22;
+      if (this.swingT > 0.4) {
+        this.swingT = -1;
+        this.body.rotation = 0;
+      }
+    }
     if (this.punchT >= 0) {
       this.punchT += dt;
       this.body.rotation = Math.sin(Math.min(1, this.punchT / 0.3) * Math.PI) * 0.18 * this.punchSide;
@@ -237,7 +367,12 @@ export class CharacterRig {
     }
 
     if (pose === 'dig') this.body.position.set((Math.random() - 0.5) * 0.012 * pk, (Math.random() - 0.5) * 0.012 * pk);
-    else if (this.body.position.x !== 0) this.body.position.set(0, 0);
+    else if (this.flinchT > 0) {
+      this.flinchT -= dt;
+      const k = Math.max(0, this.flinchT / 0.16);
+      this.body.position.set(this.flinchX * k, this.flinchY * k);
+    } else if (this.body.position.x !== 0 || this.body.position.y !== 0) this.body.position.set(0, 0);
+    this.placeWeapon(P.arm_r);
     this.drawProp(pose, pk, head.x);
 
     // --- lying pose (ragdoll-lite) --------------------------------------------------------
@@ -270,6 +405,36 @@ export class CharacterRig {
       this.shadow.scale.set(0.01);
       this.shadow.x = 0;
     }
+  }
+
+  /** The weapon sits in the right hand: raised it points straight ahead, lowered it hangs or is holstered. */
+  private placeWeapon(arm: Part): void {
+    const w = this.weaponNode;
+    if (!w) return;
+    const n = arm.node;
+    const reach = n.scale.x * PPM;
+    const hx = n.x + Math.cos(n.rotation) * arm.w * reach * 0.9;
+    const hy = n.y + Math.sin(n.rotation) * arm.w * reach * 0.9;
+    const lying = this.fallK > 0.3;
+    const a = this.aimK;
+    let vis = !lying;
+    if (this.hold === 'pistol' || this.hold === 'knife') vis = vis && (a > 0.25 || this.swingT >= 0);
+    w.visible = vis;
+    if (!vis) return;
+    if (this.swingT >= 0 && this.hold === 'bat') {
+      w.position.set(hx, hy);
+      w.rotation = n.rotation - 0.2;
+      return;
+    }
+    if (this.hold === 'bat') {
+      // resting on the shoulder, pointing back
+      w.position.set(hx, hy);
+      w.rotation = 2.5;
+      return;
+    }
+    const restRot = this.hold === 'long' ? -0.75 : n.rotation;
+    w.position.set(hx, hy * (1 - a * 0.75));
+    w.rotation = restRot * (1 - a);
   }
 
   /** Hand-held props for the poses (phone, box, jackhammer), drawn at 100x like the legs. */

@@ -347,6 +347,18 @@ export class Traffic {
   }
 
   /** Stops driving a car (carjacked, wrecked, driver gone): it becomes an ordinary car. */
+  /** The driver of a traffic car was killed: the car is nobody's now and rolls to a stop. */
+  driverLost(e: Entity): void {
+    const a = this.agents.get(e);
+    if (a) this.release(a);
+    const v = this.game.ecs.get(e, 'vehicle');
+    if (v) {
+      v.controls.throttle = 0;
+      v.controls.brake = 0;
+      v.ai = false;
+    }
+  }
+
   private release(a: Agent): void {
     this.agents.delete(a.e);
     this.dropPull(a);

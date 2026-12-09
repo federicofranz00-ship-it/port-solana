@@ -5,7 +5,7 @@ import { glowTexture } from './art';
  * Pooled particles (smoke, fire, sparks, glass, dust, speed streaks) and skid marks. Particles live in the object
  * layer above cars; skid marks are drawn on the ground into a few rolling Graphics chunks.
  */
-export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak';
+export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak' | 'blood' | 'muzzle' | 'puff';
 
 interface P {
   s: Sprite;
@@ -115,6 +115,32 @@ export class Effects {
           alpha = 0.22;
           jx = jy = 0;
           break;
+        case 'blood':
+          life = 0.3 + r() * 0.25;
+          size = 0.09 + r() * 0.07;
+          grow = 0.4;
+          tint = r() < 0.5 ? 0x7a0d0d : 0x9e1414;
+          alpha = 0.9;
+          jx *= 3;
+          jy *= 3;
+          break;
+        case 'muzzle':
+          life = 0.06;
+          size = 0.42 + r() * 0.18;
+          grow = 0.5;
+          tint = 0xffd890;
+          blend = 'add';
+          jx = jy = 0;
+          break;
+        case 'puff':
+          life = 0.35 + r() * 0.25;
+          size = 0.18;
+          grow = 2;
+          tint = 0xc8c2b4;
+          alpha = 0.5;
+          jx *= 1.5;
+          jy *= 1.5;
+          break;
         case 'flash':
           life = 0.35;
           size = 9;
@@ -155,7 +181,7 @@ export class Effects {
         continue;
       }
       const k = p.t / p.life;
-      const drag = p.kind === 'spark' || p.kind === 'glass' || p.kind === 'debris' ? 4 : 1.5;
+      const drag = p.kind === 'spark' || p.kind === 'glass' || p.kind === 'debris' || p.kind === 'blood' ? 4 : 1.5;
       p.vx *= Math.exp(-drag * dt);
       p.vy *= Math.exp(-drag * dt);
       p.s.x += p.vx * dt;
@@ -180,6 +206,33 @@ export class Effects {
       if (this.skids.length > 24) this.skids.shift()!.destroy();
     }
     this.skid.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: w, color: 0x111111, alpha, cap: 'round' });
+    this.skidCount++;
+  }
+
+  /** A blood stain on the ground (capped: the oldest batches are cleared). */
+  stain(x: number, y: number, r: number): void {
+    if (!this.stains || this.stainCount > 120) {
+      this.stains = new Graphics();
+      this.stainCount = 0;
+      this.ground.addChild(this.stains);
+      this.stainLayers.push(this.stains);
+      if (this.stainLayers.length > 6) this.stainLayers.shift()!.destroy();
+    }
+    const g = this.stains;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6;
+      g.circle(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.35 + Math.random() * 0.5)).fill({ color: 0x5a0808, alpha: 0.55 });
+    }
+    this.stainCount++;
+  }
+  private stains?: Graphics;
+  private stainCount = 0;
+  private stainLayers: Graphics[] = [];
+
+  /** A bullet hole / scuff where a round hit a wall or the ground. */
+  scuff(x: number, y: number): void {
+    if (!this.skid || this.skidCount > 400) this.skidMark(x, y, x, y, 0.01, 0);
+    this.skid!.circle(x, y, 0.05).fill({ color: 0x1a1a1a, alpha: 0.6 });
     this.skidCount++;
   }
 

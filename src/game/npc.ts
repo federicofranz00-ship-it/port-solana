@@ -2,7 +2,7 @@ import { Container } from 'pixi.js';
 import type { Game } from './Game';
 import type { Entity } from '../engine/ecs';
 import { CAT } from '../engine/physics';
-import { makeTransform } from './components';
+import { makeHealth, makeTransform } from './components';
 import { CharacterRig } from './rig';
 import { Z_CHARACTER } from './player';
 import { CHAR_RADIUS, lerpAngle } from '../engine/units';
@@ -72,6 +72,7 @@ export function spawnNpc(game: Game, x: number, y: number, seed = Math.random(),
     level: 0,
   });
   game.ecs.add(e, 'faceView', true);
+  game.ecs.add(e, 'health', makeHealth());
   game.ecs.add(e, 'npc', { mode: 'idle', t: 0, heading: seed * Math.PI * 2, speed: 0, look });
   return e;
 }

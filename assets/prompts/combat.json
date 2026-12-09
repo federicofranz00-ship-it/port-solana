@@ -1,0 +1,141 @@
+{
+  "pack": "combat",
+  "notes": "Step 9 held-weapon sprites (pointing +x, scaled by length in the rig), armour icon; Step 10 police and SWAT rig parts and the police helicopter.",
+  "assets": [
+    {
+      "id": "wpn_pistol",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: a compact black 9 mm semi-automatic pistol, the narrow top of the slide and the back of the grip visible, muzzle to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.2,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "wpn_smg",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: a compact black submachine gun with its stock folded, the long narrow top of the receiver visible, short barrel to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.4,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "wpn_shotgun",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: a pump-action shotgun with a dark wooden stock and pump grip and a long black steel barrel to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.74,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "wpn_rifle",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: a black assault rifle with a short optic sight on the top rail, adjustable stock on the left, barrel and flash hider to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.78,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "wpn_knife",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: an open folding knife: black handle on the left, a plain steel blade pointing to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.2,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "wpn_bat",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A held weapon sprite for a top-down game character: an aluminium baseball bat: black grip tape and knob on the left, the wide silver barrel to the right. Seen from DIRECTLY ABOVE, as the game camera looks down on it, lying flat and perfectly horizontal, pointing to the RIGHT. Only the object, no hands, centered, filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.78,
+        "pxPerMeter": 500
+      }
+    },
+    {
+      "id": "itm_armor_vest",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a dark navy soft body armour vest with black side straps and a few pouches, lying flat, seen from directly above, centered, filling about 80 percent of the frame.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "chr_cop_parts",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "refs": [
+        "chr_hero_topdown"
+      ],
+      "prompt": "Using the attached top-down character only as a reference for the camera angle, scale, proportions and painterly art style (not for his clothes or looks), create a sprite-parts sheet of a DIFFERENT person for a top-down game rig. Straight overhead camera looking down from the ceiling. Everything faces the TOP of the image. Flat pure magenta background. Six separate whole pieces with wide magenta gaps, nothing touching: CENTRE: the torso and shoulders only (no head, no arms): a wide rounded oval about twice as wide as it is deep, the chest along the TOP edge, a small round neck hole in the middle, the upper back toward the BOTTOM edge. ABOVE the torso: the head only, seen from straight above (top of the hair or hat, ears at the sides, nose tip just showing at the TOP edge). FAR LEFT and FAR RIGHT: the left and right arm, each lying straight: shoulder end at the BOTTOM, sleeve, forearm, open hand at the TOP. BELOW the torso: the two shoes seen from straight above, side by side, toes pointing to the TOP. The person: a police officer, a man with medium-brown skin, wearing a dark navy peaked police cap with a small plain silver badge (seen from above: the round cap top and the short peak at the TOP edge), a dark navy short-sleeved uniform shirt with black shoulder straps and a small silver chest badge, bare forearms, black leather duty boots. No text, no lettering, no logos.",
+      "pants": "#1d2433",
+      "post": {
+        "slice": [
+          "head",
+          "torso",
+          "arm_l",
+          "arm_r",
+          "foot_l",
+          "foot_r"
+        ],
+        "rig": true,
+        "rotate": 90,
+        "torsoMeters": 0.5,
+        "partScale": {
+          "head": 1.3,
+          "foot_l": 1.5,
+          "foot_r": 1.5
+        }
+      }
+    },
+    {
+      "id": "chr_swat_parts",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "refs": [
+        "chr_hero_topdown"
+      ],
+      "prompt": "Using the attached top-down character only as a reference for the camera angle, scale, proportions and painterly art style (not for his clothes or looks), create a sprite-parts sheet of a DIFFERENT person for a top-down game rig. Straight overhead camera looking down from the ceiling. Everything faces the TOP of the image. Flat pure magenta background. Six separate whole pieces with wide magenta gaps, nothing touching: CENTRE: the torso and shoulders only (no head, no arms): a wide rounded oval about twice as wide as it is deep, the chest along the TOP edge, a small round neck hole in the middle, the upper back toward the BOTTOM edge. ABOVE the torso: the head only, seen from straight above (top of the hair or hat, ears at the sides, nose tip just showing at the TOP edge). FAR LEFT and FAR RIGHT: the left and right arm, each lying straight: shoulder end at the BOTTOM, sleeve, forearm, open hand at the TOP. BELOW the torso: the two shoes seen from straight above, side by side, toes pointing to the TOP. The person: a tactical police officer: a matte black ballistic helmet seen from above, a black plate-carrier vest with pouches over a charcoal long-sleeved shirt, black gloves, black tactical boots. No text, no lettering, no logos.",
+      "pants": "#202226",
+      "post": {
+        "slice": [
+          "head",
+          "torso",
+          "arm_l",
+          "arm_r",
+          "foot_l",
+          "foot_r"
+        ],
+        "rig": true,
+        "rotate": 90,
+        "torsoMeters": 0.5,
+        "partScale": {
+          "head": 1.3,
+          "foot_l": 1.5,
+          "foot_r": 1.5
+        }
+      }
+    },
+    {
+      "id": "veh_heli_body",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A police helicopter seen from straight above for a top-down game: dark navy and white livery, a rounded tinted glass cockpit canopy at the FRONT on the RIGHT, the cabin in the middle, a slim tail boom running to the LEFT ending in a small vertical fin with a tail rotor, two landing skids along the sides. Only the hub of the main rotor on top, NO main rotor blades. No text, no lettering, no numbers.",
+      "post": {
+        "lengthMeters": 11.5,
+        "pxPerMeter": 64
+      }
+    }
+  ]
+}

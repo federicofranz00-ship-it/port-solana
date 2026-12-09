@@ -244,6 +244,12 @@ export class VehicleManager {
         if (rig && other?.kind === 'vehicle' && h.impulse > 260) {
           rig.fall(1.8);
           this.game.peds?.hitByCar(h.e, other.entity, h.impulse);
+          // getting run over hurts (a lot, at speed)
+          const ob = other.entity !== undefined ? ecs.get(other.entity, 'body') : undefined;
+          const ov = ob?.getLinearVelocity();
+          const pb = body.getPosition();
+          const dir: Vec = ov && Math.hypot(ov.x, ov.y) > 0.1 ? [ov.x / Math.hypot(ov.x, ov.y), ov.y / Math.hypot(ov.x, ov.y)] : [0, 0];
+          this.game.combat?.damage(h.e, Math.min(140, (h.impulse - 220) / 7), { dir, amount: 0, kind: 'car', point: [pb.x, pb.y] });
           this.audio.hit('thud', h.impulse / 800, h.point[0], h.point[1]);
           if (ecs.has(h.e, 'player')) this.game.camera.shake(0.25);
           const npc = ecs.get(h.e, 'npc');
@@ -487,6 +493,7 @@ export class VehicleManager {
         if (ov && !ov.burnt) ov.engine = Math.min(ov.engine, ov.engine - k * 1.2);
         const rig = ecs.get(ud.entity, 'rig');
         if (rig) rig.fall(2.5);
+        if (ecs.has(ud.entity, 'health')) this.game.combat?.damage(ud.entity, 130 * k, { dir: [dx / d, dy / d], amount: 130 * k, kind: 'blast', point: [p.x, p.y] });
       }
       return true;
     });

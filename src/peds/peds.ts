@@ -12,6 +12,9 @@ import { uiStore } from '../ui/store';
 import { PedGraph, type Crossing, type Door, type StopSpot } from './navgraph';
 import { Clock } from './clock';
 import { InteriorLife } from './interiorLife';
+import type { HitInfo } from '../combat/combat';
+import type { WeaponId } from '../combat/weapons';
+import { fightStep as gunStep, makeFighter, type Fighter } from '../combat/ai';
 
 /**
  * Pedestrians: people walking the sidewalks between buildings on a daily schedule, waiting at
@@ -23,7 +26,7 @@ import { InteriorLife } from './interiorLife';
 
 export type Act =
   | 'walk' | 'wait' | 'idle' | 'work' | 'hail' | 'board' | 'seated' | 'enter'
-  | 'hands' | 'fight' | 'flee' | 'film' | 'call' | 'cower' | 'down';
+  | 'hands' | 'fight' | 'flee' | 'film' | 'call' | 'cower' | 'down' | 'dead';
 
 type Job = 'walker' | 'jogger' | 'rider' | 'hailer' | 'owner' | 'delivery' | 'gardener' | 'worker' | 'passenger' | 'occupant';
 
@@ -99,6 +102,13 @@ export interface Ped {
   /** Carrying a box while walking (deliveries). */
   carry: boolean;
   icon?: Graphics;
+  /** Carries a handgun and will shoot back. */
+  gun?: WeaponId;
+  fighter?: Fighter;
+  /** What they saw (the crime their police call reports). */
+  saw?: string;
+  /** Their body has been searched. */
+  looted?: boolean;
 }
 
 interface Site {
@@ -161,6 +171,7 @@ export class Peds {
     game.objectLayer.addChild(this.icons);
     this.life = new InteriorLife(game, this);
     game.traffic!.onBusStop = (stop, bus) => this.busArrived(stop.id, bus);
+    game.combat?.hurt.push((v, info, died) => this.hurtBy(v, info, died));
   }
 
   get count(): number {
@@ -236,6 +247,8 @@ export class Peds {
       lastP: [x, y], progT: 0, stuck: 0, sideT: 0, sideDir: 1, fadeIn: 1, panic: false,
       fightT: 0, punchCool: 0, dur: 0, heading: 0, goal: '', carry: false,
     };
+    // a few tough people carry a handgun
+    if (pd.brave > 0.6 && Math.random() < 0.07) pd.gun = 'pistol';
     this.peds.set(e, pd);
     return pd;
   }
@@ -446,6 +459,16 @@ export class Peds {
     const rig = ecs.get(pd.e, 'rig');
     const view = ecs.get(pd.e, 'view');
     if (view && pd.fadeIn < 1) view.alpha = pd.fadeIn = Math.min(1, pd.fadeIn + dt * 2.5);
+    if (pd.act === 'dead') {
+      // lies where they fell; cleared after a while (sooner out of view)
+      this.setGoal(pd, 0, 0);
+      c.pose = undefined;
+      c.aim = false;
+      const b = ecs.req(pd.e, 'body');
+      if (b.isActive() && pd.t > 0.8) b.setActive(false);
+      if (pd.t > 150 || (pd.t > 30 && !this.seen(P, 4))) this.remove(pd);
+      return;
+    }
 
     if (rig?.fallen && pd.act !== 'down' && pd.act !== 'board') {
       this.endCall(pd);
@@ -552,7 +575,7 @@ export class Peds {
         pd.callT += dt;
         if (pd.callT >= pd.callTotal) {
           this.endCall(pd);
-          this.policeCalled(P, 'witness');
+          this.policeCalled(P, pd.saw ?? 'witness');
           this.calm(pd);
         }
         return;
@@ -748,9 +771,11 @@ export class Peds {
   }
 
   /** How one bystander reacts to a crime they saw. */
-  private witness(pd: Ped, p: Vec, sev: number, d: number): void {
+  private witness(pd: Ped, p: Vec, sev: number, d: number, kind = 'crime'): void {
     pd.reactAt = this.time;
+    pd.saw = kind;
     const armed = this.armed();
+    if (pd.gun && sev >= 1 && d < 30 && pd.brave > 0.7 && !pd.inside) return this.startFight(pd);
     if (pd.inside && pd.anchor) {
       // people at work or at home: duck and call
       pd.act = 'cower';
@@ -787,16 +812,58 @@ export class Peds {
       const P = this.pos(pd.e);
       const d = dist(P, p);
       if (d > R || !this.rayClear(P, p)) continue;
-      this.witness(pd, p, sev, d);
+      this.witness(pd, p, sev, d, kind);
     }
   }
 
+  /** The player has a weapon in hand. */
   private armed(): boolean {
-    return WEAPONS.some((id) => inventory.count(id) > 0);
+    return this.game.combat?.playerArmed() ?? WEAPONS.some((id) => inventory.count(id) > 0);
+  }
+
+  /** Shot, stabbed or clubbed (combat.ts): die, go down, run, or shoot back. */
+  private hurtBy(victim: Entity, info: HitInfo, died: boolean): void {
+    const pd = this.peds.get(victim);
+    const fromPlayer = info.from !== undefined && this.game.ecs.has(info.from, 'player');
+    const P = this.pos(victim);
+    if (pd && info.kind !== 'punch' && (info.kind !== 'car' || died)) {
+      this.endCall(pd);
+      pd.threat = info.from !== undefined ? this.pos(info.from) : P;
+      if (died) {
+        if (pd.site) this.sites.get(pd.site)?.peds.delete(pd.e);
+        pd.site = undefined;
+        pd.act = 'dead';
+        pd.t = 0;
+        pd.anchor = undefined;
+        pd.callAfter = false;
+        pd.carry = false;
+        pd.board = undefined;
+        pd.fighter = undefined;
+      } else if (pd.act === 'fight' && pd.gun) {
+        // already shooting back
+      } else if (pd.gun && fromPlayer && pd.brave > 0.5 && !pd.inside) this.startFight(pd);
+      else if (info.amount >= 25 && Math.random() < 0.5 && pd.act !== 'seated') {
+        this.game.ecs.get(victim, 'rig')?.fall(rnd(1.2, 2.4));
+        pd.act = 'down';
+        pd.t = 0;
+      } else if (pd.inside && pd.anchor) {
+        pd.act = 'cower';
+        pd.t = 0;
+        pd.dur = rnd(8, 14);
+        pd.callAfter = Math.random() < pd.dutiful;
+      } else if (pd.act !== 'seated') this.flee(pd, pd.threat, true, 0.3 + pd.dutiful * 0.5);
+    }
+    if (fromPlayer && info.kind !== 'punch') this.crime(died ? 'murder' : info.kind === 'bullet' ? 'shooting' : 'assault', P, info.kind === 'bullet' || died ? 3 : 1, victim);
   }
 
   private startFight(pd: Ped): void {
     this.endCall(pd);
+    if (pd.gun) {
+      const pl = this.player();
+      pd.fighter = makeFighter(pd.e, 0.35 + pd.brave * 0.25, [5, 14]);
+      pd.fighter.target = pl?.e ?? null;
+      this.game.combat?.arm(pd.e, pd.gun);
+    }
     pd.act = 'fight';
     pd.t = 0;
     pd.fightT = 0;
@@ -810,6 +877,21 @@ export class Peds {
     const d = dist(P, pl.p);
     const to = norm(sub(pl.p, P));
     pd.fightT += dt;
+    if (pd.fighter) {
+      const h = this.game.ecs.get(pd.e, 'health');
+      const ph = this.game.ecs.get(pl.e, 'health');
+      if (d > 60 || pd.fightT > 45 || (h && h.hp < 30) || ph?.dead) {
+        c.aim = false;
+        c.crouch = false;
+        this.game.combat?.equip(pd.e, 'fists');
+        pd.fighter = undefined;
+        this.flee(pd, pl.p, true, pd.dutiful * 0.8);
+        return;
+      }
+      const r = gunStep(this.game, pd.fighter, dt, c.runSpeed, c.walkSpeed);
+      this.setGoal(pd, r.vx, r.vy, r.face);
+      return;
+    }
     if (pl.driving || d > 20 || pd.fightT > 16 || pd.hp <= 1) {
       this.flee(pd, pl.p, false, pd.dutiful * 0.8);
       return;
@@ -892,7 +974,7 @@ export class Peds {
       let best: Ped | undefined;
       let bestScore = Infinity;
       for (const pd of this.peds.values()) {
-        if (pd.act === 'down' || pd.act === 'seated' || pd.act === 'board' || pd.act === 'enter') continue;
+        if (pd.act === 'down' || pd.act === 'dead' || pd.act === 'seated' || pd.act === 'board' || pd.act === 'enter') continue;
         if (pd.inside && !this.occupantVisible(pd)) continue;
         const P = this.pos(pd.e);
         const d = dist(P, pl.p);
@@ -904,6 +986,28 @@ export class Peds {
         if (score < bestScore && this.rayClear(pl.p, P)) (bestScore = score), (best = pd);
       }
       if (best) this.threaten(best, pl.p);
+    }
+    // search a body: wallet, and their gun if they had one
+    for (const pd of this.peds.values()) {
+      if (pd.act !== 'dead' || pd.looted) continue;
+      const d = dist(this.pos(pd.e), pl.p);
+      if (d > 1.6) continue;
+      this.game.interactions.offer({
+        id: `loot${pd.e}`,
+        label: 'Search the body',
+        button: 'interact',
+        dist: d,
+        run: () => {
+          pd.looted = true;
+          const got: string[] = [];
+          if (!pd.robbed && Math.random() < 0.75 && !inventory.give('wallet', 1)) got.push('a wallet');
+          if (pd.gun && !inventory.give(pd.gun, 1)) {
+            got.push('a pistol');
+            inventory.give('ammo_9mm', 8 + Math.floor(Math.random() * 10));
+          }
+          this.game.interactions.toast(got.length ? `Found ${got.join(' and ')}` : 'Nothing worth taking');
+        },
+      });
     }
     // hand over the wallet
     for (const pd of this.peds.values()) {

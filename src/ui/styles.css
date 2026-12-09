@@ -306,3 +306,36 @@ kbd {
 }
 
 .clock { position: fixed; right: 14px; bottom: 214px; width: 190px; text-align: center; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; color: #e8ecf2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); pointer-events: none; z-index: 5; }
+
+/* --- combat HUD (Step 9) ---------------------------------------------------------------- */
+.vitals { position: fixed; right: 14px; bottom: 240px; width: 190px; pointer-events: none; z-index: 5; font-family: system-ui, sans-serif; color: #f2efe6; }
+.vit-weapon { display: flex; align-items: center; gap: 6px; height: 30px; margin-bottom: 4px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.vit-weapon img { height: 26px; max-width: 64px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.vit-name { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.85; }
+.vit-ammo { margin-left: auto; font: 600 13px ui-monospace, monospace; }
+.vit-ammo b { font-size: 18px; }
+.vit-ammo.empty b { color: #ff6b5a; }
+.vit-reload { height: 3px; background: rgba(255, 255, 255, 0.15); border-radius: 2px; margin-bottom: 4px; overflow: hidden; }
+.vit-reload i { display: block; height: 100%; background: #ffd166; }
+.vit-bar { height: 7px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 3px; }
+.vit-bar i { display: block; height: 100%; border-radius: 4px; transition: width 0.15s; }
+.vit-bar.hp i { background: linear-gradient(90deg, #4fbf5a, #7be07f); }
+.vit-bar.hp.low i { background: #e0453a; animation: vitpulse 0.8s infinite alternate; }
+.vit-bar.armor { height: 5px; }
+.vit-bar.armor i { background: linear-gradient(90deg, #3d86d8, #7bb8ff); }
+@keyframes vitpulse { from { opacity: 0.55; } to { opacity: 1; } }
+.hurt { position: fixed; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 140px 40px rgba(170, 0, 0, 0.9); }
+.wheel { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 30; }
+.wheel-ring { position: absolute; left: -210px; top: -210px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(10, 12, 16, 0.25) 30%, rgba(10, 12, 16, 0.78) 31%, rgba(10, 12, 16, 0.78) 70%, transparent 71%); }
+.wheel-slot { position: absolute; left: -48px; top: -40px; width: 96px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: #e8e6e1; font: 600 11px system-ui, sans-serif; text-shadow: 0 1px 2px #000; opacity: 0.75; transition: background 0.08s; }
+.wheel-slot img { height: 34px; max-width: 84px; object-fit: contain; }
+.wheel-slot em { font: 500 10px ui-monospace, monospace; font-style: normal; opacity: 0.8; }
+.wheel-slot.sel { background: rgba(255, 209, 102, 0.25); box-shadow: 0 0 0 2px #ffd166; opacity: 1; }
+.wheel-fist { font-size: 28px; line-height: 34px; }
+.wheel-centre { position: absolute; left: -80px; top: -12px; width: 160px; text-align: center; font: 700 15px system-ui, sans-serif; color: #ffd166; text-shadow: 0 1px 3px #000; }
+.banner { position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; z-index: 35; animation: bannerin 0.6s ease-out; }
+.banner h1 { margin: 0; font: 900 64px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8); }
+.banner.red h1 { color: #ff5a4a; }
+.banner.blue h1 { color: #7bb8ff; }
+.banner p { margin: 10px 0 0; font: 600 16px system-ui, sans-serif; color: #f2efe6; text-shadow: 0 1px 4px #000; }
+@keyframes bannerin { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }

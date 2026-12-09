@@ -105,7 +105,7 @@ export function renderSyncSystem(game: Game, alpha: number): void {
 export function cameraSystem(game: Game, dt: number, alpha: number): void {
   const { ecs, camera, input } = game;
   const zoomSteps =
-    input.wheelDelta() + (input.held('zoomOut') ? dt * 8 : 0) - (input.held('zoomIn') ? dt * 8 : 0);
+    (input.held('aim') ? 0 : input.wheelDelta()) + (input.held('zoomOut') ? dt * 8 : 0) - (input.held('zoomIn') ? dt * 8 : 0);
   if (zoomSteps) camera.zoomBy(zoomSteps);
 
   const target = ecs.query('cameraTarget', 'transform')[0];
@@ -158,7 +158,7 @@ export function playerActionSystem(game: Game, dt: number): void {
     if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy && !inventory.visible) {
       c.crouch = input.held('crouch');
       if (input.pressed('handsUp')) c.handsUp = !c.handsUp;
-      if (input.pressed('attack') && !input.held('aim') && !c.handsUp) rig.punch();
+      if (input.pressed('attack') && !input.held('aim') && !c.handsUp && (game.combat?.weaponOf(e).id ?? 'fists') === 'fists') rig.punch();
     }
     // Punch contact ~80 ms in: shove whatever dynamic body is in front (doors, props, people).
     const pt = rig.punchTime;
@@ -172,7 +172,10 @@ export function playerActionSystem(game: Game, dt: number): void {
         struck.add(other);
         other.applyLinearImpulse({ x: fx * 55, y: fy * 55 }, { x: hx, y: hy }, true);
         const ud = other.getUserData() as { kind?: string; entity?: number } | undefined;
-        if ((ud?.kind === 'npc' || ud?.kind === 'player') && ud.entity !== undefined) game.peds?.punched(e, ud.entity);
+        if ((ud?.kind === 'npc' || ud?.kind === 'player') && ud.entity !== undefined) {
+          game.combat?.punchHit(e, ud.entity);
+          game.peds?.punched(e, ud.entity);
+        }
         return true;
       });
     }
@@ -188,6 +191,7 @@ export function playerActionSystem(game: Game, dt: number): void {
       turnRate: turn,
       pushing: b ? touchingDoor(b) : false,
       pose: c.pose,
+      aim: c.aim || game.combat?.raised(e) ? 1 : 0,
     });
   }
 }

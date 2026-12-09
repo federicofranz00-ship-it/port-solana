@@ -34,6 +34,20 @@ export interface Character {
   level: number;
   /** Activity pose (NPCs: phone, filming, carrying...). */
   pose?: Pose;
+  /** Weapon raised (aiming). */
+  aim?: boolean;
+}
+
+/** Health in points (100 for people); armour soaks 70 % of each hit until it runs out. */
+export interface Health {
+  hp: number;
+  max: number;
+  armor: number;
+  dead: boolean;
+  /** Seconds since the last hit. */
+  hitT: number;
+  /** Who hit last. */
+  by?: number;
 }
 
 /** Everything a component can be. Add new component types here. */
@@ -49,7 +63,10 @@ export interface Components {
   rig: CharacterRig;
   vehicle: Vehicle;
   npc: Npc;
+  health: Health;
 }
+
+export const makeHealth = (hp = 100, armor = 0): Health => ({ hp, max: hp, armor, dead: false, hitT: 99 });
 
 export type GameECS = ECS<Components>;
 

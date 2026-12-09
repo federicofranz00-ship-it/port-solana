@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
+import { BannerView, HurtFlash, Vitals, Wheel } from './Hud';
 
 export function App() {
   const [s, setS] = useState<UIState>(uiStore.state);
@@ -28,6 +29,10 @@ export function App() {
           ))}
         </div>
       )}
+      {s.combat && <HurtFlash c={s.combat} />}
+      {s.combat && <Vitals c={s.combat} />}
+      {s.wheel && <Wheel w={s.wheel} />}
+      {s.banner && <BannerView b={s.banner} />}
       {s.vehicle && <Speedo v={s.vehicle} />}
       {s.toast && <Toast key={s.toast.id} text={s.toast.text} />}
       <InventoryScreen />
@@ -122,6 +127,7 @@ function Controls({ driving }: { driving: boolean }) {
         <div><kbd>E</kbd> get out (at speed: bail out)</div>
         <div><kbd>H</kbd> horn · <kbd>L</kbd> lights · <kbd>G</kbd> siren</div>
         <div><kbd>Z</kbd><kbd>C</kbd> indicators · <kbd>X</kbd> hazards</div>
+        <div><kbd>Right mouse</kbd> + <kbd>Click</kbd> shoot out of a side window</div>
         <div><kbd>M</kbd> map · click to set a GPS waypoint</div>
         <div class="muted">Pad: RT / LT throttle and brake, A handbrake</div>
       </div>
@@ -131,13 +137,15 @@ function Controls({ driving }: { driving: boolean }) {
       <button class="close" onClick={() => setOpen(false)} aria-label="Hide controls">×</button>
       <div><kbd>WASD</kbd> move</div>
       <div><kbd>Shift</kbd> sprint · <kbd>Alt</kbd> walk</div>
-      <div><kbd>Right mouse</kbd> aim at cursor</div>
+      <div><kbd>Right mouse</kbd> aim · <kbd>Click</kbd> shoot / punch / swing</div>
+      <div><kbd>R</kbd> reload · hold <kbd>F</kbd> weapon wheel · <kbd>1</kbd>–<kbd>7</kbd> pick</div>
       <div><kbd>Wheel</kbd> / <kbd>+</kbd><kbd>-</kbd> zoom</div>
-      <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars · <kbd>Click</kbd> punch</div>
+      <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars</div>
       <div><kbd>Tab</kbd> / <kbd>I</kbd> inventory · <kbd>Q</kbd> at the back: trunk</div>
-      <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
+      <div><kbd>C</kbd> crouch (cover) · <kbd>X</kbd> hands up</div>
+      <div>Double-click a medkit or armour in the inventory to use it</div>
       <div><kbd>Right mouse</kbd> at someone: threaten · <kbd>E</kbd> take wallet</div>
-      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
+      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> all weapons)</div>
       <div class="muted">Gamepad supported</div>
     </div>
   );

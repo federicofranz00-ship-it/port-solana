@@ -5305,6 +5305,340 @@
         "foot_l": "sprites/chr_jogger_parts__foot_l.png",
         "foot_r": "sprites/chr_jogger_parts__foot_r.png"
       }
+    },
+    "veh_heli_body": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g00.png",
+          "files": {
+            "main": "variants/veh_heli_body/v1.png"
+          },
+          "size": [
+            736,
+            203
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g01.png",
+          "files": {
+            "main": "variants/veh_heli_body/v2.png"
+          },
+          "size": [
+            736,
+            232
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_heli_body.png"
+      }
+    },
+    "itm_armor_vest": {
+      "pack": "combat",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g15.png",
+          "files": {
+            "main": "variants/itm_armor_vest/v1.png"
+          },
+          "size": [
+            149,
+            160
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g02.png",
+          "files": {
+            "main": "variants/itm_armor_vest/v2.png"
+          },
+          "size": [
+            147,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_armor_vest.png"
+      }
+    },
+    "wpn_bat": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g04.png",
+          "files": {
+            "main": "variants/wpn_bat/v1.png"
+          },
+          "size": [
+            390,
+            37
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g03.png",
+          "files": {
+            "main": "variants/wpn_bat/v2.png"
+          },
+          "size": [
+            390,
+            37
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_bat.png"
+      }
+    },
+    "wpn_knife": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g06.png",
+          "files": {
+            "main": "variants/wpn_knife/v1.png"
+          },
+          "size": [
+            100,
+            15
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g05.png",
+          "files": {
+            "main": "variants/wpn_knife/v2.png"
+          },
+          "size": [
+            100,
+            18
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_knife.png"
+      }
+    },
+    "wpn_rifle": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g07.png",
+          "files": {
+            "main": "variants/wpn_rifle/v1.png"
+          },
+          "size": [
+            390,
+            34
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g08.png",
+          "files": {
+            "main": "variants/wpn_rifle/v2.png"
+          },
+          "size": [
+            390,
+            35
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_rifle.png"
+      }
+    },
+    "wpn_shotgun": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g09.png",
+          "files": {
+            "main": "variants/wpn_shotgun/v1.png"
+          },
+          "size": [
+            370,
+            24
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g10.png",
+          "files": {
+            "main": "variants/wpn_shotgun/v2.png"
+          },
+          "size": [
+            370,
+            21
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_shotgun.png"
+      }
+    },
+    "wpn_smg": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g11.png",
+          "files": {
+            "main": "variants/wpn_smg/v1.png"
+          },
+          "size": [
+            200,
+            37
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g12.png",
+          "files": {
+            "main": "variants/wpn_smg/v2.png"
+          },
+          "size": [
+            200,
+            42
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_smg.png"
+      }
+    },
+    "wpn_pistol": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__g14.png",
+          "files": {
+            "main": "variants/wpn_pistol/v1.png"
+          },
+          "size": [
+            100,
+            18
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__g13.png",
+          "files": {
+            "main": "variants/wpn_pistol/v2.png"
+          },
+          "size": [
+            100,
+            20
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/wpn_pistol.png"
+      }
+    },
+    "chr_cop_parts": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__p1.png",
+          "files": {
+            "torso": "variants/chr_cop_parts/v1_torso.png",
+            "head": "variants/chr_cop_parts/v1_head.png",
+            "arm_l": "variants/chr_cop_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_cop_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_cop_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_cop_parts/v1_foot_r.png"
+          }
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__p2.png",
+          "files": {
+            "torso": "variants/chr_cop_parts/v2_torso.png",
+            "head": "variants/chr_cop_parts/v2_head.png",
+            "arm_l": "variants/chr_cop_parts/v2_arm_l.png",
+            "arm_r": "variants/chr_cop_parts/v2_arm_r.png",
+            "foot_l": "variants/chr_cop_parts/v2_foot_l.png",
+            "foot_r": "variants/chr_cop_parts/v2_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_cop_parts__torso.png",
+        "head": "sprites/chr_cop_parts__head.png",
+        "arm_l": "sprites/chr_cop_parts__arm_l.png",
+        "arm_r": "sprites/chr_cop_parts__arm_r.png",
+        "foot_l": "sprites/chr_cop_parts__foot_l.png",
+        "foot_r": "sprites/chr_cop_parts__foot_r.png"
+      }
+    },
+    "chr_swat_parts": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__combat__p3.png",
+          "files": {
+            "torso": "variants/chr_swat_parts/v1_torso.png",
+            "head": "variants/chr_swat_parts/v1_head.png",
+            "arm_l": "variants/chr_swat_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_swat_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_swat_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_swat_parts/v1_foot_r.png"
+          }
+        },
+        {
+          "n": 2,
+          "raw": "ps__combat__p0.png",
+          "files": {
+            "torso": "variants/chr_swat_parts/v2_torso.png",
+            "head": "variants/chr_swat_parts/v2_head.png",
+            "arm_r": "variants/chr_swat_parts/v2_arm_r.png",
+            "arm_l": "variants/chr_swat_parts/v2_arm_l.png",
+            "foot_l": "variants/chr_swat_parts/v2_foot_l.png",
+            "foot_r": "variants/chr_swat_parts/v2_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_swat_parts__torso.png",
+        "head": "sprites/chr_swat_parts__head.png",
+        "arm_l": "sprites/chr_swat_parts__arm_l.png",
+        "arm_r": "sprites/chr_swat_parts__arm_r.png",
+        "foot_l": "sprites/chr_swat_parts__foot_l.png",
+        "foot_r": "sprites/chr_swat_parts__foot_r.png"
+      }
     }
   }
 }

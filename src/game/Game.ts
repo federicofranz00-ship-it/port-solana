@@ -24,6 +24,10 @@ import { VehicleManager } from '../vehicles/manager';
 import { npcSystem } from './npc';
 import { Traffic } from '../traffic/traffic';
 import { Peds } from '../peds/peds';
+import { Combat } from '../combat/combat';
+import { Police } from '../police/police';
+import { respawn } from './respawn';
+import { WEAPON_ORDER, WEAPONS } from '../combat/weapons';
 
 /** Owns every engine service and runs the systems in order. */
 export class Game {
@@ -48,6 +52,8 @@ export class Game {
   vehicles?: VehicleManager;
   traffic?: Traffic;
   peds?: Peds;
+  combat?: Combat;
+  police?: Police;
   readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
@@ -100,7 +106,10 @@ export class Game {
       this.traffic?.setDensity(d);
       uiStore.set({ density: d });
     };
+    this.combat = new Combat(this);
+    this.combat.onPlayerDeath = () => respawn(this, 'hospital');
     this.peds = new Peds(this);
+    this.police = new Police(this);
     this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
 
     this.loop = new GameLoop({
@@ -110,12 +119,14 @@ export class Game {
     this.loop.start();
   }
 
-  private fixedUpdate(dt: number): void {
+  private fixedUpdate(rawDt: number): void {
     if (this.paused || this.minimap?.bigOpen) return;
+    const dt = rawDt * (this.combat?.timeScale ?? 1);
     playerControlSystem(this, dt);
     this.peds?.fixed(dt);
     npcSystem(this, dt);
     this.traffic?.fixed(dt);
+    this.police?.fixed(dt);
     this.vehicles?.fixed(dt);
     this.interiors?.fixed();
     physicsSystem(this, dt);
@@ -124,8 +135,9 @@ export class Game {
     this.ecs.flush();
   }
 
-  private update(dt: number, alpha: number): void {
+  private update(rawDt: number, alpha: number): void {
     this.input.poll();
+    const dt = rawDt * (this.combat?.timeScale ?? 1);
 
     if (this.input.pressed('debug')) {
       this.debug = !this.debug;
@@ -144,9 +156,18 @@ export class Game {
       }
     }
     if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy) inventory.toggle();
+    if (this.debug && this.input.pressed('giveWeapons')) {
+      // debug: every weapon, a stack of ammo for each, and body armour
+      for (const id of WEAPON_ORDER) if (id !== 'fists' && inventory.count(id) === 0) inventory.give(id);
+      for (const id of new Set(WEAPON_ORDER.map((w) => WEAPONS[w].ammo).filter((a): a is string => !!a))) inventory.give(id, 120);
+      inventory.give('armor_vest');
+      this.interactions.toast('Debug: all weapons, ammo and armour');
+    }
 
     if (!this.paused && !this.minimap?.bigOpen) {
       playerActionSystem(this, dt);
+      this.combat?.update(dt);
+      this.police?.update(dt);
       this.interiors?.update(dt);
       this.peds?.update(dt);
       this.vehicles?.update(dt);
@@ -159,7 +180,7 @@ export class Game {
     if (this.debug) this.debugDraw.draw(this.camera.scale, this.camera.viewRect());
 
     this.app.renderer.render(this.app.stage);
-    this.publishStats(dt);
+    this.publishStats(rawDt);
     this.input.endFrame();
   }
 

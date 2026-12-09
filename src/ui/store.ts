@@ -37,6 +37,34 @@ export interface VehicleHud {
   police: boolean;
 }
 
+/** The player's health, armour and weapon. */
+export interface CombatHud {
+  hp: number;
+  armor: number;
+  weapon: string;
+  name: string;
+  /** Rounds in the magazine (-1 for melee). */
+  mag: number;
+  magSize: number;
+  reserve: number;
+  /** 0..1 while reloading, else -1. */
+  reload: number;
+  /** 0..1 red flash after a hit. */
+  hurt: number;
+}
+
+export interface WheelHud {
+  sel: number;
+  items: { id: string; name: string; ammo: string }[];
+}
+
+/** Big centre-screen message (hospital, arrest). */
+export interface Banner {
+  title: string;
+  sub: string;
+  tone: 'red' | 'blue';
+}
+
 export interface UIState {
   debug: boolean;
   paused: boolean;
@@ -50,6 +78,9 @@ export interface UIState {
   density: number;
   /** Time of day, "HH:MM". */
   clock: string;
+  combat: CombatHud | null;
+  wheel: WheelHud | null;
+  banner: Banner | null;
 }
 
 /** Settings the pause menu can change; the game installs the handlers. */
@@ -60,7 +91,7 @@ export const settings = {
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '' };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

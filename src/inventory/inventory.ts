@@ -26,6 +26,8 @@ export class Inventory {
   container: OpenContainer | null = null;
   rev = 0;
   private listeners = new Set<Listener>();
+  /** Double-click on a carried item (eat, heal, wear, hold). */
+  onUse?: (id: string) => void;
   /** Called when the screen closes with a container open (to shut the lid). */
   onClose?: (c: OpenContainer) => void;
 
@@ -36,6 +38,8 @@ export class Inventory {
     this.bag.add('soda');
     this.bag.add('snack', 2);
     this.bag.add('medkit');
+    this.bag.add('pistol');
+    this.bag.add('ammo_9mm', 30);
   }
 
   get grids(): Grid[] {

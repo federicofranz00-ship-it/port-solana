@@ -59,8 +59,9 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
     def({ id: 'bolt_cutters', name: 'Bolt cutters', kind: 'tool', w: 3, h: 1, weight: 2.6, value: 60, desc: 'Chains and padlocks.' }),
     def({ id: 'gas_can', name: 'Jerry can', kind: 'tool', w: 2, h: 2, weight: 10, value: 30, desc: 'Twenty litres of petrol.' }),
     def({ id: 'toolbox', name: 'Toolbox', kind: 'tool', w: 3, h: 2, weight: 6, value: 120, desc: 'Fixes what you broke.' }),
+    def({ id: 'armor_vest', name: 'Body armour', kind: 'consumable', w: 2, h: 2, weight: 3.2, value: 350, desc: 'A soft vest with trauma plates. Double-click to put it on.' }),
     // consumables
-    def({ id: 'medkit', name: 'First aid kit', kind: 'consumable', w: 2, h: 1, weight: 0.8, value: 70, stack: 2, desc: 'Patches you up.' }),
+    def({ id: 'medkit', name: 'First aid kit', kind: 'consumable', w: 2, h: 1, weight: 0.8, value: 70, stack: 2, desc: 'Patches you up (+50 health). Double-click to use.' }),
     def({ id: 'snack', name: 'Snack bar', kind: 'consumable', w: 1, h: 1, weight: 0.06, value: 3, stack: 6, desc: 'Peanut and caramel.' }),
     def({ id: 'soda', name: 'Soda can', kind: 'consumable', w: 1, h: 1, weight: 0.35, value: 2, stack: 4, desc: 'Lukewarm.' }),
   ].map((d) => [d.id, d]),

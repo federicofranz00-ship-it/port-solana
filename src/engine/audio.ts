@@ -358,6 +358,101 @@ export class Audio {
     }
   }
 
+  /**
+   * A gunshot: a sharp band-passed crack, a low thump and a short filtered tail (the street
+   * answering back). `snd` comes from the weapon table. Heard up to ~400 m away, muffled with distance.
+   */
+  gunshot(snd: { f: number; body: number; len: number }, x: number, y: number, vol = 1): void {
+    const c = this.ctx;
+    if (!c) return;
+    const d = Math.hypot(x - this.listener.x, y - this.listener.y);
+    const g0 = vol * Math.max(0, 1 - d / 400) ** 1.6;
+    if (g0 < 0.01) return;
+    const t = c.currentTime;
+    const far = Math.min(1, d / 150);
+    const out = c.createGain();
+    out.gain.value = g0;
+    out.connect(this.master);
+    // crack
+    const n1 = c.createBufferSource();
+    n1.buffer = this.noise;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = snd.f * (1 - far * 0.6) * (0.92 + Math.random() * 0.16);
+    bp.Q.value = 0.7;
+    const g1 = c.createGain();
+    g1.gain.setValueAtTime(0.9 * (1 - far * 0.7), t);
+    g1.gain.exponentialRampToValueAtTime(0.001, t + 0.09 + snd.len * 0.25);
+    n1.connect(bp);
+    bp.connect(g1);
+    g1.connect(out);
+    n1.start(t, Math.random() * 1.5);
+    n1.stop(t + 0.4);
+    // thump
+    const o = c.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const g2 = c.createGain();
+    g2.gain.setValueAtTime(0.8 * snd.body, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g2);
+    g2.connect(out);
+    o.start(t);
+    o.stop(t + 0.2);
+    // tail
+    const n2 = c.createBufferSource();
+    n2.buffer = this.noise;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1400 - far * 900;
+    const g3 = c.createGain();
+    g3.gain.setValueAtTime(0.0001, t);
+    g3.gain.linearRampToValueAtTime(0.22 * (0.5 + far), t + 0.03);
+    g3.gain.exponentialRampToValueAtTime(0.001, t + snd.len + far * 0.5);
+    n2.connect(lp);
+    lp.connect(g3);
+    g3.connect(out);
+    n2.start(t, Math.random() * 1.5);
+    n2.stop(t + snd.len + 0.6);
+  }
+
+  /** Small mechanical / movement sounds: reload, dry fire, a melee swish, a bullet hitting something. */
+  tick(kind: 'reload' | 'empty' | 'swish' | 'impact' | 'flesh' | 'ricochet', x: number, y: number): void {
+    const c = this.ctx;
+    if (!c) return;
+    const vol = this.gainAt(x, y, kind === 'ricochet' ? 90 : 40);
+    if (vol < 0.01) return;
+    const t = c.currentTime;
+    const spec = {
+      reload: { type: 'bandpass', f: 2600, dur: 0.05, v: 0.35, n: 2, gap: 0.22 },
+      empty: { type: 'bandpass', f: 3200, dur: 0.03, v: 0.3, n: 1, gap: 0 },
+      swish: { type: 'bandpass', f: 900, dur: 0.18, v: 0.22, n: 1, gap: 0 },
+      impact: { type: 'bandpass', f: 1800, dur: 0.06, v: 0.25, n: 1, gap: 0 },
+      flesh: { type: 'lowpass', f: 500, dur: 0.08, v: 0.4, n: 1, gap: 0 },
+      ricochet: { type: 'bandpass', f: 3800, dur: 0.22, v: 0.12, n: 1, gap: 0 },
+    }[kind];
+    for (let i = 0; i < spec.n; i++) {
+      const t0 = t + i * spec.gap;
+      const src = c.createBufferSource();
+      src.buffer = this.noise;
+      const f = c.createBiquadFilter();
+      f.type = spec.type as BiquadFilterType;
+      f.frequency.setValueAtTime(spec.f, t0);
+      if (kind === 'ricochet') f.frequency.exponentialRampToValueAtTime(1500, t0 + spec.dur);
+      if (kind === 'swish') f.frequency.exponentialRampToValueAtTime(2200, t0 + spec.dur);
+      f.Q.value = kind === 'ricochet' ? 8 : 1.5;
+      const g = c.createGain();
+      g.gain.setValueAtTime(spec.v * vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + spec.dur);
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      src.start(t0, Math.random());
+      src.stop(t0 + spec.dur + 0.05);
+    }
+  }
+
   /** One-shot noise burst: crash, glass, explosion, door. */
   hit(kind: 'crash' | 'glass' | 'boom' | 'door' | 'thud', strength: number, x: number, y: number): void {
     const c = this.ctx;

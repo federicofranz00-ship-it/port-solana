@@ -179,6 +179,9 @@ export function InventoryScreen() {
                   if (drag) setDrag({ ...drag, rot: !drag.rot });
                   else quickMove(g, s);
                 }}
+                onDblClick={() => {
+                  if (g === inventory.pockets || g === inventory.bag) inventory.onUse?.(s.id);
+                }}
                 onPointerEnter={(e) => !drag && setTip({ s, x: e.clientX, y: e.clientY })}
                 onPointerLeave={() => setTip(null)}
               >

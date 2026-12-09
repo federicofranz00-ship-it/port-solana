@@ -1,0 +1,70 @@
+import type { Banner, CombatHud, WheelHud } from './store';
+
+const BASE = import.meta.env.BASE_URL;
+
+/** Health, armour, the weapon in hand and its ammo (bottom right, above the clock). */
+export function Vitals({ c }: { c: CombatHud }) {
+  const low = c.hp < 0.3;
+  return (
+    <div class="vitals">
+      <div class="vit-weapon">
+        {c.weapon !== 'fists' && <img src={`${BASE}assets/sprites/itm_${c.weapon}.png`} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />}
+        <span class="vit-name">{c.name}</span>
+        {c.mag >= 0 && (
+          <span class={`vit-ammo ${c.mag === 0 ? 'empty' : ''}`}>
+            <b>{c.mag}</b> / {c.reserve}
+          </span>
+        )}
+      </div>
+      {c.reload >= 0 && (
+        <div class="vit-reload">
+          <i style={{ width: `${c.reload * 100}%` }} />
+        </div>
+      )}
+      <div class={`vit-bar hp ${low ? 'low' : ''}`}>
+        <i style={{ width: `${c.hp * 100}%` }} />
+      </div>
+      <div class="vit-bar armor">
+        <i style={{ width: `${c.armor * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Red edge flash when hurt, and a steady red tint when close to death. */
+export function HurtFlash({ c }: { c: CombatHud }) {
+  const a = Math.max(c.hurt * 0.55, c.hp < 0.25 ? (0.25 - c.hp) * 1.6 : 0);
+  if (a <= 0.01) return null;
+  return <div class="hurt" style={{ opacity: a }} />;
+}
+
+/** The weapon wheel: hold F (or LB) and point at a slot. */
+export function Wheel({ w }: { w: WheelHud }) {
+  const n = w.items.length;
+  const R = 150;
+  return (
+    <div class="wheel">
+      <div class="wheel-ring" />
+      {w.items.map((it, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        return (
+          <div key={it.id} class={`wheel-slot ${i === w.sel ? 'sel' : ''}`} style={{ transform: `translate(${Math.cos(a) * R}px, ${Math.sin(a) * R}px)` }}>
+            {it.id === 'fists' ? <span class="wheel-fist">✊</span> : <img src={`${BASE}assets/sprites/itm_${it.id}.png`} />}
+            <span>{it.name}</span>
+            {it.ammo && <em>{it.ammo}</em>}
+          </div>
+        );
+      })}
+      <div class="wheel-centre">{w.items[w.sel]?.name ?? ''}</div>
+    </div>
+  );
+}
+
+export function BannerView({ b }: { b: Banner }) {
+  return (
+    <div class={`banner ${b.tone}`}>
+      <h1>{b.title}</h1>
+      <p>{b.sub}</p>
+    </div>
+  );
+}
