@@ -37,15 +37,20 @@ a little heat over time, enough to reach 2★ on its own but no more.
 ## Seen, searching, lost
 
 While an officer can see you, the stars stay solid and `lastKnown` follows you. Three seconds
-out of sight and the stars blink: the police are **searching** a zone of 40 + 22 × stars metres
-round the last known position. Cars drive to random points on the roads inside it, cops on foot
-walk to the last position, the helicopter circles it and sweeps the searchlight.
+out of sight and the stars blink: the police are **searching** a circle of 40 + 22 × stars metres
+round the last known position (its centre is offset by up to a third of the radius, so it
+doesn't give your exact spot away). The circle is drawn on the minimap and the full map (`M`),
+dashed and flashing red and blue, and fades as the police are about to give up; police cars show
+as flashing blips and the helicopter as a white dot. Cars drive to random points on the roads
+inside the circle, cops on foot walk to the last position, the helicopter circles it and sweeps
+the searchlight. Being seen again clears the circle; the next time they lose you, a new one is
+drawn round where they last saw you.
 
 To get away:
 
-- **Leave the zone unseen.** Outside it the "lost" timer runs at full speed; you are clear after
+- **Leave the circle unseen.** Outside it the "lost" timer runs at full speed; you are clear after
   8 + 4 × stars seconds (12 s at 1★, 28 s at 5★).
-- **Hide.** Inside the zone the timer still runs, slowly (a quarter of the speed in the open,
+- **Hide.** Inside the circle the timer still runs, slowly (a quarter of the speed in the open,
   more than half inside a building, where nobody can see you).
 - **Switch cars.** The police look for the car they last saw you in. In a different car (or on
   foot after being seen in one) they recognise you only from about 11 m.

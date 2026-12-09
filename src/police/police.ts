@@ -127,6 +127,11 @@ export class Police {
   stars = 0;
   /** Where the police last saw (or were told about) the player. */
   lastKnown: Vec | null = null;
+  /**
+   * The search area while the police have lost sight of the player: a circle round the last
+   * known position (offset a little, so it doesn't pinpoint them), shown on the maps.
+   */
+  zone: { c: Vec; r: number } | null = null;
   /** Seconds since an officer last saw the player. */
   seenT = 99;
   /** Searching: wanted, but nobody can see the player right now. */
@@ -232,6 +237,7 @@ export class Police {
     if (how === 'officer') this.sighted(tg);
     else if (this.seenT > 3) {
       this.lastKnown = p;
+      this.zone = null;
       if (before === 0) this.descCar = tg.car;
     }
     const street = this.street(p);
@@ -330,6 +336,7 @@ export class Police {
     this.seenT = 0;
     this.lostT = 0;
     this.lastKnown = tg.p;
+    this.zone = null;
     if (was > 3 && this.stars > 0) {
       if (tg.car !== this.descCar && this.descCar !== null && tg.car !== null) this.say(this.anyCall(), `Suspect switched vehicles, now in a ${this.carDesc(tg.car)}.`);
       else this.say(this.anyCall(), `Visual on the suspect${this.street(tg.p) ? `, ${this.street(tg.p)}` : ''}.`);
@@ -348,11 +355,31 @@ export class Police {
       this.lostT = 0;
       return;
     }
-    if (this.seenT < 3.2 && this.seenT >= 3) this.say(this.anyCall(), 'Lost visual. Searching the area.');
-    const R = this.searchR;
-    const out = dist(tg.p, this.lastKnown) > R;
+    if (!this.zone) {
+      const R = this.searchR;
+      const a = Math.random() * Math.PI * 2, o = Math.random() * R * 0.35;
+      this.zone = { c: [this.lastKnown[0] + Math.cos(a) * o, this.lastKnown[1] + Math.sin(a) * o], r: R };
+      this.say(this.anyCall(), `Lost visual. Searching the area${this.street(this.zone.c) ? ` round ${this.street(this.zone.c)}` : ''}.`);
+    }
+    this.zone.r = this.searchR;
+    const out = dist(tg.p, this.zone.c) > this.zone.r;
     this.lostT += dt * (out ? 1 : tg.inside ? 0.6 : 0.25);
     if (this.lostT > 8 + 4 * this.stars) this.standDown('lost');
+  }
+
+  /** Where the search is centred (the zone, or the last known position). */
+  private get searchC(): Vec | null {
+    return this.zone?.c ?? this.lastKnown;
+  }
+
+  /** 0..1: how close an unseen player is to losing the police. */
+  get lostK(): number {
+    return this.stars > 0 ? clamp(this.lostT / (8 + 4 * this.stars), 0, 1) : 0;
+  }
+
+  /** The helicopter, for the minimap. */
+  get heliPos(): Vec | null {
+    return this.heli && !this.heli.leaving ? this.heli.p : null;
   }
 
   get searchR(): number {
@@ -366,7 +393,7 @@ export class Police {
     const active = this.units.filter((u) => u.mode === 'pursue' || u.mode === 'search').length;
     if (active < UNITS_FOR[this.stars] && this.spawnT <= 0) {
       const swats = this.units.filter((u) => u.swat && u.mode !== 'leave').length;
-      const centre = this.searching && this.lastKnown ? this.lastKnown : tg.p;
+      const centre = this.searching && this.searchC ? this.searchC : tg.p;
       this.spawnUnit(this.stars >= 5 && swats < 2, centre);
       this.spawnT = this.searching ? 6 : 3.5;
     }
@@ -550,14 +577,15 @@ export class Police {
           vT = pd < 15 ? sp + 4 : 36;
         }
       }
-    } else if (u.mode === 'search' && this.lastKnown) {
-      if (dist(P, this.lastKnown) > this.searchR) {
+    } else if (u.mode === 'search' && this.searchC) {
+      const zc = this.searchC;
+      if (dist(P, zc) > this.searchR) {
         // responding: lights and siren to the scene
-        goal = this.lastKnown;
+        goal = zc;
         vT = 30;
       } else {
         if (!u.searchAt || dist(P, u.searchAt) < 14) u.searchAt = this.searchPoint();
-        goal = u.searchAt ?? this.lastKnown;
+        goal = u.searchAt ?? zc;
         vT = 13;
       }
     } else {
@@ -640,7 +668,7 @@ export class Police {
 
   /** A random spot on a road inside the search zone. */
   private searchPoint(): Vec | null {
-    const c = this.lastKnown;
+    const c = this.searchC;
     if (!c) return null;
     const R = this.searchR;
     const lanes = this.game.traffic!.graph.lanesNear(c, R);
@@ -987,7 +1015,7 @@ export class Police {
       }
     } else if (this.seenT < 2) goal = [tg.p[0] + tg.v[0] * 0.8, tg.p[1] + tg.v[1] * 0.8];
     else {
-      const c = this.lastKnown ?? tg.p;
+      const c = this.searchC ?? tg.p;
       const R = this.searchR * 0.55;
       goal = [c[0] + Math.cos(this.time * 0.22) * R, c[1] + Math.sin(this.time * 0.22) * R];
     }
@@ -1005,7 +1033,7 @@ export class Police {
     let lg: Vec;
     if (tg && this.seenT < 2 && !h.leaving) lg = tg.p;
     else {
-      const c = this.lastKnown ?? h.p;
+      const c = this.searchC ?? h.p;
       const R = this.searchR * 0.7;
       lg = [c[0] + Math.cos(this.time * 0.7) * R * Math.sin(this.time * 0.31), c[1] + Math.sin(this.time * 1.1) * R * 0.8];
     }
@@ -1103,6 +1131,7 @@ export class Police {
     this.stars = 0;
     this.heat = 0;
     this.lastKnown = null;
+    this.zone = null;
     this.seenT = 99;
     this.lostT = 0;
     this.arrestT = 0;
@@ -1118,6 +1147,7 @@ export class Police {
     this.stars = 0;
     this.heat = 0;
     this.lastKnown = null;
+    this.zone = null;
     this.seenT = 99;
     this.lostT = 0;
     this.arrestT = 0;

@@ -50,9 +50,12 @@ export class Minimap {
   waypoint: Vec | null = null;
   route: Vec[][] | null = null;
   private routeT = 0;
+  private bigT = 0;
   private big = document.createElement('canvas');
   bigOpen = false;
   private player: Vec = [0, 0];
+  /** Police search circle and police car positions (from game.police), for both maps. */
+  private cops: { zone: { c: Vec; r: number } | null; lostK: number; cars: Vec[]; heli: Vec | null } = { zone: null, lostK: 0, cars: [], heli: null };
   private facing = 0;
 
   constructor(
@@ -126,6 +129,7 @@ export class Minimap {
     ctx.save();
     ctx.setTransform(f.k, 0, 0, f.k, f.ox, f.oy);
     this.drawRoute(ctx, 5 * this.dpr / f.k);
+    this.drawPolice(ctx, f.k, performance.now() / 1000);
     ctx.restore();
     const toS = (p: Vec): Vec => [f.ox + p[0] * f.k, f.oy + p[1] * f.k];
     if (this.waypoint) drawPin(ctx, toS(this.waypoint), this.dpr * 1.3);
@@ -134,6 +138,38 @@ export class Minimap {
     ctx.fillStyle = '#c8ccd4';
     ctx.textAlign = 'center';
     ctx.fillText('Click to set a waypoint  ·  right-click or click the pin to clear  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
+  }
+
+  /**
+   * The police search area: a circle flashing red and blue (it fades as the police are about to
+   * give up), and a blip for every police car. Drawn in world coordinates; `k` is px per metre.
+   */
+  private drawPolice(ctx: CanvasRenderingContext2D, k: number, time: number): void {
+    const { zone, lostK, cars, heli } = this.cops;
+    const red = Math.floor(time * 2.5) % 2 === 0;
+    if (zone) {
+      const a = 1 - lostK * 0.6;
+      ctx.beginPath();
+      ctx.arc(zone.c[0], zone.c[1], zone.r, 0, Math.PI * 2);
+      ctx.fillStyle = red ? `rgba(230,57,70,${0.2 * a})` : `rgba(69,123,227,${0.2 * a})`;
+      ctx.fill();
+      ctx.lineWidth = (2.5 * this.dpr) / k;
+      ctx.setLineDash([(7 * this.dpr) / k, (5 * this.dpr) / k]);
+      ctx.strokeStyle = red ? `rgba(255,90,100,${0.95 * a})` : `rgba(110,160,255,${0.95 * a})`;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const dot = (p: Vec, r: number, fill: string) => {
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], (r * this.dpr) / k, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = (1.5 * this.dpr) / k;
+      ctx.strokeStyle = '#0b0d12';
+      ctx.stroke();
+    };
+    cars.forEach((p, i) => dot(p, 4, (Math.floor(time * 4) + i) % 2 ? '#ff4d5a' : '#4d8dff'));
+    if (heli) dot(heli, 5.5, '#ffffff');
   }
 
   private drawRoute(ctx: CanvasRenderingContext2D, w: number): void {
@@ -162,6 +198,17 @@ export class Minimap {
     const bd = game.vehicles?.boarding;
     const car = bd?.driving && bd.vehicle !== null ? game.ecs.get(bd.vehicle, 'transform') : undefined;
     this.player = [t.x, t.y];
+    const pol = game.police;
+    this.cops.zone = pol && pol.stars > 0 && pol.searching ? pol.zone : null;
+    this.cops.lostK = pol?.lostK ?? 0;
+    this.cops.cars = [];
+    if (pol && pol.stars > 0)
+      for (const u of pol.units) {
+        if (u.mode === 'leave') continue;
+        const ct = game.ecs.get(u.car, 'transform');
+        if (ct) this.cops.cars.push([ct.x, ct.y]);
+      }
+    this.cops.heli = pol?.stars ? pol.heliPos : null;
     this.facing = car ? car.angle : (c?.facing ?? t.angle);
     // GPS: re-route now and then, and clear the waypoint on arrival
     if (this.waypoint) {
@@ -173,7 +220,13 @@ export class Minimap {
         this.findRoute();
       }
     }
-    if (this.bigOpen) return;
+    if (this.bigOpen) {
+      // keep the police circle and blips moving while the full map is open
+      if (this.cops.zone || this.cops.cars.length) {
+        if ((this.bigT -= 1 / 30) <= 0) (this.bigT = 0.25), this.drawBig();
+      }
+      return;
+    }
     const ctx = this.ctx;
     const px = this.canvas.width;
     const scale = px / VIEW_M; // canvas px per meter
@@ -195,6 +248,7 @@ export class Minimap {
     ctx.scale(scale, scale);
     ctx.translate(-t.x, -t.y);
     this.drawRoute(ctx, 4.5 * this.dpr / scale);
+    this.drawPolice(ctx, scale, performance.now() / 1000);
     ctx.restore();
     if (this.waypoint) {
       let wx = (this.waypoint[0] - t.x) * scale, wy = (this.waypoint[1] - t.y) * scale;
