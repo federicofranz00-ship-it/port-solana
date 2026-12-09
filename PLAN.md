@@ -122,7 +122,7 @@ Read PLAN.md. Do Step 1: scaffold the project (Vite + TypeScript + PixiJS v8 + p
 for UI), with the folder structure from PLAN.md section 2: game loop with fixed-timestep physics,
 input (keyboard, mouse, gamepad), camera with smooth follow and speed zoom, entity/system layout,
 debug overlay (FPS, entity count, physics debug draw toggled with F3). Put a placeholder player
-(circle) in a gray test world with a few boxes. Create a public GitHub repo "port-solana" (the repo keeps that name), push,
+(circle) in a gray test world with a few boxes. Create a public GitHub repo "port-solana" (since renamed "project-americas"), push,
 link it to a Vercel project so every push to main deploys, and give me the live URL.
 ```
 
