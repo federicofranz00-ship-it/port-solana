@@ -11,7 +11,7 @@ import { lerpAngle } from '../engine/units';
  * Minimal non-player characters: enough for drivers who sit in cars, get dragged out and run off.
  * Step 8 grows this into full pedestrian life.
  */
-export type NpcMode = 'seated' | 'flee' | 'wander' | 'idle';
+export type NpcMode = 'seated' | 'flee' | 'wander' | 'idle' | 'confront';
 
 export interface Npc {
   mode: NpcMode;
@@ -115,6 +115,29 @@ export function npcSystem(game: Game, dt: number): void {
         goalY = Math.sin(n.heading) * c.sprintSpeed * 0.9;
         if (d > 40 || n.t <= 0) (n.mode = 'wander'), (n.t = 6 + Math.random() * 6);
       }
+    } else if (n.mode === 'confront') {
+      // road rage on foot: storm up to the player and shove them once
+      // the player, or the car they sit in (then they kick the door instead)
+      const bd = game.vehicles?.boarding;
+      const car = bd?.driving && bd.vehicle !== null ? bd.vehicle : undefined;
+      const tgt = car !== undefined ? ecs.get(car, 'transform') : pt;
+      const reach = car !== undefined ? game.ecs.req(car, 'vehicle').model.width / 2 + 0.75 : 1.15;
+      if (tgt && player !== undefined) {
+        const dx = tgt.x - t.x, dy = tgt.y - t.y;
+        const d = Math.hypot(dx, dy) || 1;
+        n.heading = Math.atan2(dy, dx);
+        const sp = d > 3 ? c.runSpeed : c.walkSpeed;
+        goalX = (dx / d) * sp;
+        goalY = (dy / d) * sp;
+        if (d < reach) {
+          const pb = ecs.get(car ?? player, 'body');
+          const k = car !== undefined ? 900 : 260;
+          pb?.applyLinearImpulse({ x: (dx / d) * k, y: (dy / d) * k }, pb.getPosition(), true);
+          if (car !== undefined) game.vehicles!.audio.hit('thud', 0.8, tgt.x, tgt.y);
+          game.camera.shake(0.18);
+          (n.mode = 'wander'), (n.t = 6), (n.heading += Math.PI);
+        } else if (n.t <= 0 || d > 45) (n.mode = 'wander'), (n.t = 6);
+      } else (n.mode = 'wander'), (n.t = 6);
     } else if (n.mode === 'wander') {
       if (n.t <= 0) (n.heading += (Math.random() - 0.5) * 2), (n.t = 3 + Math.random() * 4);
       goalX = Math.cos(n.heading) * c.walkSpeed;

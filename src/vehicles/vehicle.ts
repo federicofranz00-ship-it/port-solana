@@ -47,6 +47,8 @@ export class Vehicle {
   slot?: string;
   /** Kept alive regardless of distance (the player's car). */
   keep = false;
+  /** Driven by the traffic AI (which sets `controls` itself). */
+  ai = false;
   /** Horn sounding this frame. */
   horn = false;
   windowBroken = false;

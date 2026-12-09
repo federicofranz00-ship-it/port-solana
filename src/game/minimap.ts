@@ -1,7 +1,9 @@
 import type { Game } from './Game';
 import type { MapGeometry } from '../map/build';
 import { LAYER } from '../map/build';
-import type { Building } from '../map/types';
+import type { Building, Vec } from '../map/types';
+import type { RoadGraph } from '../traffic/graph';
+import { uiStore } from '../ui/store';
 
 /** Flat minimap colours per ground material. */
 const COLORS: Record<string, string> = {
@@ -32,9 +34,12 @@ const VIEW_M = 260;
 /** CSS size of the minimap. */
 const SIZE = 190;
 
+const ROUTE = '#c77dff';
+
 /**
  * North-up circular minimap in the bottom-right corner. The whole district is drawn once into an
  * offscreen canvas; each frame copies the window around the player and draws a facing arrow.
+ * M opens the full map, where a click sets a GPS waypoint; the route is drawn on both.
  */
 export class Minimap {
   private canvas = document.createElement('canvas');
@@ -42,10 +47,18 @@ export class Minimap {
   private overview: HTMLCanvasElement;
   private dpr = Math.min(window.devicePixelRatio || 1, 2);
   private timer = 0;
+  waypoint: Vec | null = null;
+  route: Vec[][] | null = null;
+  private routeT = 0;
+  private big = document.createElement('canvas');
+  bigOpen = false;
+  private player: Vec = [0, 0];
+  private facing = 0;
 
   constructor(
     mount: HTMLElement,
     private geo: MapGeometry,
+    private graph: RoadGraph,
   ) {
     this.canvas.className = 'minimap';
     this.canvas.width = this.canvas.height = Math.round(SIZE * this.dpr);
@@ -53,6 +66,89 @@ export class Minimap {
     mount.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
     this.overview = renderOverview(geo);
+    this.big.className = 'bigmap';
+    this.big.style.display = 'none';
+    mount.appendChild(this.big);
+    this.big.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.big.addEventListener('mousedown', (e) => {
+      const w = this.fromBig(e.offsetX * this.dpr, e.offsetY * this.dpr);
+      if (e.button === 2 || (this.waypoint && Math.hypot(w[0] - this.waypoint[0], w[1] - this.waypoint[1]) < 12)) this.setWaypoint(null);
+      else this.setWaypoint(w);
+      this.drawBig();
+    });
+  }
+
+  setWaypoint(p: Vec | null): void {
+    this.waypoint = p;
+    this.route = null;
+    this.routeT = 0;
+    if (p) this.findRoute();
+  }
+
+  toggleBig(open = !this.bigOpen): void {
+    this.bigOpen = open;
+    this.big.style.display = open ? 'block' : 'none';
+    if (open) this.drawBig();
+  }
+
+  /** Shortest drive from the player to the waypoint over the lane graph. */
+  private findRoute(): void {
+    if (!this.waypoint) return;
+    const from = this.graph.nearest(this.player, this.facing, 40) ?? this.graph.nearest(this.player, undefined, 80);
+    const to = this.graph.nearest(this.waypoint, undefined, 80);
+    this.route = from && to ? this.graph.route(from, to) : null;
+  }
+
+  // full map: the district fitted to the window
+  private bigFit(): { k: number; ox: number; oy: number } {
+    const { x0, y0, x1, y1 } = this.geo.data.bounds;
+    const W = this.big.width, H = this.big.height;
+    const k = Math.min(W / (x1 - x0), (H - 40 * this.dpr) / (y1 - y0)) * 0.94;
+    return { k, ox: (W - (x1 - x0) * k) / 2 - x0 * k, oy: (H - (y1 - y0) * k) / 2 - y0 * k };
+  }
+
+  private fromBig(x: number, y: number): Vec {
+    const f = this.bigFit();
+    return [(x - f.ox) / f.k, (y - f.oy) / f.k];
+  }
+
+  private drawBig(): void {
+    const cv = this.big;
+    cv.width = Math.round(window.innerWidth * this.dpr);
+    cv.height = Math.round(window.innerHeight * this.dpr);
+    const ctx = cv.getContext('2d')!;
+    const f = this.bigFit();
+    const { x0, y0, x1, y1 } = this.geo.data.bounds;
+    ctx.fillStyle = 'rgba(8,10,14,0.92)';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.overview, f.ox + x0 * f.k, f.oy + y0 * f.k, (x1 - x0) * f.k, (y1 - y0) * f.k);
+    ctx.save();
+    ctx.setTransform(f.k, 0, 0, f.k, f.ox, f.oy);
+    this.drawRoute(ctx, 5 * this.dpr / f.k);
+    ctx.restore();
+    const toS = (p: Vec): Vec => [f.ox + p[0] * f.k, f.oy + p[1] * f.k];
+    if (this.waypoint) drawPin(ctx, toS(this.waypoint), this.dpr * 1.3);
+    drawArrow(ctx, toS(this.player), this.facing, 8 * this.dpr);
+    ctx.font = `${13 * this.dpr}px system-ui, sans-serif`;
+    ctx.fillStyle = '#c8ccd4';
+    ctx.textAlign = 'center';
+    ctx.fillText('Click to set a waypoint  ·  right-click or click the pin to clear  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
+  }
+
+  private drawRoute(ctx: CanvasRenderingContext2D, w: number): void {
+    if (!this.route) return;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const [col, lw] of [
+      ['rgba(20,10,30,0.8)', w * 1.7],
+      [ROUTE, w],
+    ] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (const piece of this.route) piece.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
   }
 
   update(game: Game, dt: number): void {
@@ -63,6 +159,21 @@ export class Minimap {
     if (player === undefined) return;
     const t = game.ecs.get(player, 'transform')!;
     const c = game.ecs.get(player, 'character');
+    const bd = game.vehicles?.boarding;
+    const car = bd?.driving && bd.vehicle !== null ? game.ecs.get(bd.vehicle, 'transform') : undefined;
+    this.player = [t.x, t.y];
+    this.facing = car ? car.angle : (c?.facing ?? t.angle);
+    // GPS: re-route now and then, and clear the waypoint on arrival
+    if (this.waypoint) {
+      if (Math.hypot(this.waypoint[0] - t.x, this.waypoint[1] - t.y) < 18) {
+        this.setWaypoint(null);
+        uiStore.set({ toast: { text: 'You have arrived', id: Date.now() } });
+      } else if ((this.routeT -= 1 / 30) <= 0) {
+        this.routeT = 1;
+        this.findRoute();
+      }
+    }
+    if (this.bigOpen) return;
     const ctx = this.ctx;
     const px = this.canvas.width;
     const scale = px / VIEW_M; // canvas px per meter
@@ -78,9 +189,23 @@ export class Minimap {
     const k = scale / MAP_PPM;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.overview, px / 2 - (t.x - x0) * MAP_PPM * k, px / 2 - (t.y - y0) * MAP_PPM * k, this.overview.width * k, this.overview.height * k);
+    // GPS route and waypoint.
+    ctx.save();
+    ctx.translate(px / 2, px / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-t.x, -t.y);
+    this.drawRoute(ctx, 4.5 * this.dpr / scale);
+    ctx.restore();
+    if (this.waypoint) {
+      let wx = (this.waypoint[0] - t.x) * scale, wy = (this.waypoint[1] - t.y) * scale;
+      const r = px / 2 - 12 * this.dpr;
+      const d = Math.hypot(wx, wy);
+      if (d > r) (wx *= r / d), (wy *= r / d);
+      drawPin(ctx, [px / 2 + wx, px / 2 + wy], this.dpr);
+    }
     // Facing arrow.
     ctx.translate(px / 2, px / 2);
-    ctx.rotate(c?.facing ?? t.angle);
+    ctx.rotate(this.facing);
     const a = 7 * this.dpr;
     ctx.beginPath();
     ctx.moveTo(a * 1.3, 0);
@@ -113,7 +238,42 @@ export class Minimap {
 
   destroy(): void {
     this.canvas.remove();
+    this.big.remove();
   }
+}
+
+function drawPin(ctx: CanvasRenderingContext2D, [x, y]: Vec, k: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y - 9 * k, 6 * k, Math.PI * 0.85, Math.PI * 0.15, false);
+  ctx.lineTo(x, y);
+  ctx.closePath();
+  ctx.fillStyle = ROUTE;
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 1.5 * k;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y - 9 * k, 2.3 * k, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+}
+
+function drawArrow(ctx: CanvasRenderingContext2D, [x, y]: Vec, rot: number, a: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.moveTo(a * 1.3, 0);
+  ctx.lineTo(-a * 0.8, a * 0.8);
+  ctx.lineTo(-a * 0.4, 0);
+  ctx.lineTo(-a * 0.8, -a * 0.8);
+  ctx.closePath();
+  ctx.fillStyle = '#ffd34d';
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 2;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Draws ground, lots, roads and buildings of the whole map into one canvas. */

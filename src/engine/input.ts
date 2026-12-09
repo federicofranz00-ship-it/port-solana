@@ -18,6 +18,7 @@ export type Action =
   | 'aim'
   | 'debug'
   | 'spawnCar'
+  | 'map'
   | 'lanes'
   | 'zoomIn'
   | 'zoomOut'
@@ -54,6 +55,7 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   debug: { keys: ['F3'], pad: [8] },
   lanes: { keys: ['F4'] },
   spawnCar: { keys: ['F6'] },
+  map: { keys: ['KeyM'] },
   zoomIn: { keys: ['Equal', 'NumpadAdd'] },
   zoomOut: { keys: ['Minus', 'NumpadSubtract'] },
   pause: { keys: ['Escape', 'KeyP'], pad: [9] },

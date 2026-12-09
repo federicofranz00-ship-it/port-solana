@@ -113,5 +113,6 @@ function addPropCollider(game: Game, p: Prop): void {
   const box = (w: number, h: number) => game.physics.staticPolygon(rectPoly([p.x, p.y], w, h, p.rot ?? 0), { kind: 'prop', id: p.id });
   if (p.type === 'bench') box(1.7, 0.5);
   else if (p.type === 'gas_pump') box(2.4, 0.9);
+  else if (p.type === 'bus_stop') box(4.2, 1.5);
   // parked cars are real vehicles, spawned by the vehicle manager
 }

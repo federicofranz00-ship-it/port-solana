@@ -46,12 +46,19 @@ export interface UIState {
   location: string;
   vehicle: VehicleHud | null;
   toast: { text: string; id: number } | null;
+  /** Traffic density 0..2 (pause menu). */
+  density: number;
 }
+
+/** Settings the pause menu can change; the game installs the handlers. */
+export const settings = {
+  setDensity: (_d: number): void => {},
+};
 
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1 };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

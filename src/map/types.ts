@@ -137,6 +137,7 @@ export type PropType =
   | 'streetlight'
   | 'traffic_light'
   | 'stop_sign'
+  | 'bus_stop'
   | 'gas_pump'
   | 'gas_canopy'
   | 'parked_car'

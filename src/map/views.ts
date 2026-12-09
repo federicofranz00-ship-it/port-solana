@@ -4,6 +4,7 @@ import type { Building, BuildingType, Prop, RoofMaterial, Vec } from './types';
 import { defaultRoof } from './roof';
 import { roofUnits } from '../interior/plan';
 import { add, centroid, dist, hashStr, mul, norm, pointInPoly, rng, sub } from './geom';
+import { paintLamp, signalLamps, type Lamp } from '../traffic/signals';
 
 /** Draw order inside the object layer (characters are 20). */
 export const Z = { GROUND_PROP: 5, CAR: 8, BUILDING: 10, CANOPY: 24, POLE: 26, TREE: 30 } as const;
@@ -240,10 +241,25 @@ export function propView(p: Prop, art: MapArt): Container {
       g.roundRect(3.9, -0.55, 0.55, 1.1, 0.1).fill(0x22252a);
       const lamp = new Graphics();
       lamp.label = 'lamp';
-      lamp.circle(4.17, -0.32, 0.15).fill(0xd84a3a);
-      lamp.circle(4.17, 0, 0.15).fill(0x3a3220);
-      lamp.circle(4.17, 0.32, 0.15).fill(0x1f3a26);
+      paintLamp(lamp, 'red', false);
       c.addChild(lamp);
+      // the signal controller repaints it while the view lives
+      const d = p as Prop & { node?: string; group?: number };
+      if (d.node !== undefined && d.group !== undefined && d.group >= 0) {
+        const entry: Lamp = { g: lamp, node: d.node, group: d.group, key: '' };
+        signalLamps.add(entry);
+        c.on('destroyed', () => signalLamps.delete(entry));
+      }
+      break;
+    }
+    case 'bus_stop': {
+      // shelter seen from above: roof panel along the kerb, a sign pole at the front end
+      c.zIndex = Z.POLE;
+      g.rect(-2.1 + 0.25, -0.75 + 0.25, 4.2, 1.5).fill({ color: 0x0b0d14, alpha: 0.22 });
+      g.roundRect(-2.1, -0.75, 4.2, 1.5, 0.12).fill(0x2f6f8f).stroke({ width: 0.08, color: 0x1c4255 });
+      for (let x = -1.7; x <= 1.7; x += 0.85) g.rect(x - 0.03, -0.7, 0.06, 1.4).fill({ color: 0x1c4255, alpha: 0.7 });
+      g.circle(2.7, -0.45, 0.09).fill(0x6b7078);
+      g.roundRect(2.45, -0.75, 0.5, 0.3, 0.05).fill(0xf2c230).stroke({ width: 0.04, color: 0x333333 });
       break;
     }
     case 'stop_sign':

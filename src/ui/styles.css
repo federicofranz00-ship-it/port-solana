@@ -266,3 +266,41 @@ kbd {
 .inv-help kbd { font: 10px ui-monospace, monospace; border: 1px solid #555; border-radius: 3px; padding: 0 3px; }
 .inv-takeall { align-self: flex-start; background: #2b2f38; color: #e8e6e1; border: 1px solid #3a3f4a; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(15, 17, 21, 0.9); border: 1px solid #3a3f4a; border-radius: 6px; padding: 6px 14px; color: #ffd34d; z-index: 30; }
+
+.bigmap {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 35;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.pause .setting {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 18px;
+  pointer-events: auto;
+}
+.pause .setting span {
+  color: #c8ccd4;
+  margin-right: 6px;
+  letter-spacing: 0.06em;
+}
+.pause .setting button {
+  background: #2b2f38;
+  color: #e8e6e1;
+  border: 1px solid #3a3f4a;
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+}
+.pause .setting button.on {
+  background: #ffd166;
+  color: #15171c;
+  border-color: #ffd166;
+  font-weight: 700;
+}

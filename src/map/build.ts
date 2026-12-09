@@ -127,6 +127,14 @@ export interface DecorProp extends Prop {
   group?: number;
 }
 
+/** A bus stop at the kerb of a lane: buses pull up with their front at `s`. */
+export interface BusStop {
+  id: string;
+  lane: string;
+  s: number;
+  p: Vec;
+}
+
 export interface MapGeometry {
   data: MapData;
   shapes: Shape[];
@@ -134,6 +142,7 @@ export interface MapGeometry {
   nodes: Map<string, NodeGeom>;
   lanes: LaneGraph;
   decor: DecorProp[];
+  busStops: BusStop[];
 }
 
 const CROSSWALK = 3.4; // zebra length along the road
@@ -222,8 +231,9 @@ export function buildMap(data: MapData): MapGeometry {
   const lanes = buildLanes(roads, nodes);
   for (const ng of nodes.values()) junctionDecor(ng, decor);
   for (const rg of roads.values()) streetDecor(rg, decor);
+  const busStops = placeBusStops(roads, lanes, decor);
 
-  return { data, shapes, roads, nodes, lanes, decor };
+  return { data, shapes, roads, nodes, lanes, decor, busStops };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -678,4 +688,25 @@ function streetDecor(rg: RoadGeom, decor: DecorProp[]): void {
 export function shapeBox(s: Shape): { x0: number; y0: number; x1: number; y1: number } {
   const c = s as Shape & { _bb?: ReturnType<typeof bbox> };
   return (c._bb ??= bbox(s.pts));
+}
+
+/** Bus stops on the outer lane of longer streets (deterministic per road), shelters on the sidewalk. */
+function placeBusStops(roads: Map<string, RoadGeom>, graph: LaneGraph, decor: DecorProp[]): BusStop[] {
+  const out: BusStop[] = [];
+  for (const lane of graph.lanes.values()) {
+    if (lane.index !== lane.count - 1 || lane.line.length < 70) continue;
+    const rg = roads.get(lane.road);
+    if (!rg || rg.sw < 2.5 || rg.road.kind === 'alley' || rg.road.kind === 'highway') continue;
+    if ((hashStr(lane.id + 'bus') % 100) / 100 > 0.2) continue;
+    const s = lane.line.length * 0.55;
+    const { p, t } = lane.line.at(s);
+    const side = rg.road.laneWidth / 2 + Math.min(rg.sw * 0.55, 2.2);
+    const q = add(p, mul(right(t), side));
+    // keep clear of street lights and hydrants
+    if (decor.some((d) => (d.type === 'streetlight' || d.type === 'hydrant') && dist([d.x, d.y], q) < 3)) continue;
+    const id = `bus:${lane.id}`;
+    decor.push({ id, type: 'bus_stop', x: q[0] - t[0] * 1.5, y: q[1] - t[1] * 1.5, rot: angleOf(t) });
+    out.push({ id, lane: lane.id, s, p: q });
+  }
+  return out;
 }

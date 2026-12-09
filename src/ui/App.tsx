@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { uiStore, type UIState, type VehicleHud } from './store';
+import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
 
 export function App() {
@@ -35,6 +35,19 @@ export function App() {
         <div class="pause">
           <h1>Paused</h1>
           <p>Press Esc or P to resume</p>
+          <div class="setting">
+            <span>Traffic</span>
+            {[
+              ['Off', 0],
+              ['Light', 0.5],
+              ['Normal', 1],
+              ['Heavy', 1.6],
+            ].map(([label, d]) => (
+              <button key={label} class={s.density === d ? 'on' : ''} onClick={() => settings.setDensity(d as number)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </>
@@ -108,6 +121,7 @@ function Controls({ driving }: { driving: boolean }) {
         <div><kbd>E</kbd> get out (at speed: bail out)</div>
         <div><kbd>H</kbd> horn · <kbd>L</kbd> lights · <kbd>G</kbd> siren</div>
         <div><kbd>Z</kbd><kbd>C</kbd> indicators · <kbd>X</kbd> hazards</div>
+        <div><kbd>M</kbd> map · click to set a GPS waypoint</div>
         <div class="muted">Pad: RT / LT throttle and brake, A handbrake</div>
       </div>
     );
@@ -121,7 +135,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars · <kbd>Click</kbd> punch</div>
       <div><kbd>Tab</kbd> / <kbd>I</kbd> inventory · <kbd>Q</kbd> at the back: trunk</div>
       <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
-      <div><kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
+      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
       <div class="muted">Gamepad supported</div>
     </div>
   );

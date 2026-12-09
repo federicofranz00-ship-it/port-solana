@@ -150,6 +150,33 @@ export class Audio {
     this.screech.f.frequency.setTargetAtTime(2000 + k * 900, c.currentTime, 0.05);
   }
 
+  /** A traffic car's horn: a short two-tone beep at a world position. */
+  honk(x: number, y: number, dur = 0.35, pitch = 1): void {
+    const c = this.ctx;
+    if (!c) return;
+    const vol = this.gainAt(x, y, 110);
+    if (vol < 0.01) return;
+    const t = c.currentTime;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.1 * vol, t + 0.02);
+    g.gain.setValueAtTime(0.1 * vol, t + dur);
+    g.gain.linearRampToValueAtTime(0, t + dur + 0.05);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 1700;
+    f.connect(g);
+    g.connect(this.master);
+    for (const hz of [370 * pitch, 466 * pitch]) {
+      const o = c.createOscillator();
+      o.type = 'square';
+      o.frequency.value = hz;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.1);
+    }
+  }
+
   /** One-shot noise burst: crash, glass, explosion, door. */
   hit(kind: 'crash' | 'glass' | 'boom' | 'door' | 'thud', strength: number, x: number, y: number): void {
     const c = this.ctx;

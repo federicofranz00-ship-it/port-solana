@@ -69,7 +69,7 @@ Current roster (21 models; `public/vehicles/index.json`):
 
 **Bikes** (`"bike": true`) have one "door" called `mount` with an empty polygon. The rider stays visible on top, the tyres are drawn on the centre line, and you can get on from either side. Physics still uses four contact points, so `halfTrack` is a small virtual track (0.3 m) and `cgHeight` is low.
 
-Buses and box trucks have only a driver door. Parking stalls take cars up to 5.5 m; the lot by the start point shows a random slice of the roster on each visit, and the bus, box truck and taxi idle at the kerb nearby. With debug on (F3), **F6** drops the next model of the roster in front of you.
+Buses and box trucks have only a driver door. Parking stalls take cars up to 5.5 m; the lot by the start point shows a random slice of the roster on each visit. Buses, trucks and the rest of the roster also turn up in traffic (see `docs/traffic.md`), and any traffic car can be carjacked. With debug on (F3), **F6** drops the next model of the roster in front of you.
 
 ## Art pipeline
 

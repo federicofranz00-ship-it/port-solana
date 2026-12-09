@@ -52,6 +52,8 @@ export class VehicleManager {
   private slots: Slot[] = [];
   private taken = new Set<string>();
   private hits: Hit[] = [];
+  /** Called for every damaging impact on a car (the traffic AI reacts to crashes). */
+  onHit?: (e: Entity, other: { kind?: string; entity?: Entity } | undefined, dv: number, point: Vec) => void;
   private t = 0;
 
   private constructor(
@@ -92,21 +94,13 @@ export class VehicleManager {
     const parkable = ids.filter((id) => this.model(id).length <= 5.5 && !this.model(id).bike);
     const offset = Math.floor(Math.random() * parkable.length);
     parked.forEach((p, i) => this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model: parkable[(i + offset) % parkable.length] }));
-    // a couple of cars idling at the kerb with someone at the wheel (to carjack)
-    const s = geo.data.spawn;
-    const lanes = [...geo.lanes.lanes.values()]
-      .filter((l) => l.index === l.count - 1 && l.line.length > 40)
-      .map((l) => ({ l, d: Math.hypot(l.line.at(l.line.length / 2).p[0] - s.x, l.line.at(l.line.length / 2).p[1] - s.y) }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 3);
-    const kerb = ['bus', 'boxtruck', 'taxi'].filter((id) => this.models.has(id));
-    lanes.forEach(({ l }, i) => {
-      const { p, t } = l.line.at(l.line.length * 0.45);
-      const n: Vec = [-t[1], t[0]];
-      // right of travel, near the kerb
-      const q: Vec = [p[0] + n[0] * 0.9, p[1] + n[1] * 0.9];
-      this.slots.push({ id: `idle${i}`, x: q[0], y: q[1], rot: Math.atan2(t[1], t[0]), model: kerb[i] ?? ids[(i * 3 + 1) % ids.length], driver: true, engineOn: true });
-    });
+    // cars with someone at the wheel (to carjack) come from the traffic system now
+  }
+
+  /** Kerbside parking stalls (from the traffic system): ordinary parked cars, streamed like lot slots. */
+  addKerbSlots(list: { id: string; x: number; y: number; rot: number }[]): void {
+    const parkable = [...this.models.keys()].filter((id) => this.model(id).length <= 5.2 && !this.model(id).bike && !id.startsWith('police'));
+    for (const s of list) this.slots.push({ ...s, model: parkable[hashStr(s.id) % parkable.length] });
   }
 
   private stream(px: number, py: number): void {
@@ -157,7 +151,8 @@ export class VehicleManager {
     const v = ecs.get(e, 'vehicle');
     if (!v) return;
     for (const o of v.occupants) ecs.destroy(o);
-    v.view.beams.destroy({ children: true });
+    // the beams container is freed when the entity is flushed (Game.onRemove), not here: the
+    // entity stays in queries until then
     if (v.slot) {
       // a car moved away from its slot frees the slot only once it is gone
       this.taken.delete(v.slot);
@@ -188,8 +183,10 @@ export class VehicleManager {
         c.steer = 0;
         c.brake = 1;
         c.handbrake = v.speed < 1;
+      } else if (v.ai && v.driver !== null) {
+        // the traffic AI has already set the controls
       } else {
-        // nobody driving (or an NPC waiting; traffic AI comes in Step 7): coast, then hold still
+        // nobody driving (or an NPC waiting): coast, then hold still
         c.throttle = 0;
         c.steer = 0;
         c.brake = 0;
@@ -251,6 +248,7 @@ export class VehicleManager {
       }
       const dv = h.impulse / body.getMass();
       if (dv < 1.6) continue;
+      this.onHit?.(h.e, h.other as { kind?: string; entity?: Entity } | undefined, dv, h.point);
       const pos = body.getPosition();
       const local = toLocal(pos.x, pos.y, body.getAngle(), h.point);
       const hl = v.model.length / 2, hw = v.model.width / 2;

@@ -17,11 +17,12 @@ import {
 import { MapWorld } from './mapWorld';
 import { addPlayer } from './player';
 import { Minimap } from './minimap';
-import { uiStore } from '../ui/store';
+import { settings, uiStore } from '../ui/store';
 import { Interactions } from './interact';
 import { InteriorManager } from '../interior/manager';
 import { VehicleManager } from '../vehicles/manager';
 import { npcSystem } from './npc';
+import { Traffic } from '../traffic/traffic';
 
 /** Owns every engine service and runs the systems in order. */
 export class Game {
@@ -44,6 +45,7 @@ export class Game {
   minimap?: Minimap;
   interiors?: InteriorManager;
   vehicles?: VehicleManager;
+  traffic?: Traffic;
   readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
@@ -74,6 +76,7 @@ export class Game {
     this.ecs.onRemove = (_e, key, value) => {
       if (key === 'body') this.physics.remove(value as Components['body']);
       if (key === 'view') (value as Components['view']).destroy({ children: true });
+      if (key === 'vehicle') (value as Components['vehicle']).view.beams.destroy({ children: true });
     };
 
     const onResize = () => this.camera.resize(this.app.screen.width, this.app.screen.height);
@@ -88,7 +91,14 @@ export class Game {
     inventory.onClose = (c) => {
       if (c.vehicle !== undefined) this.vehicles?.boarding.closeCargoLid(c.vehicle, c.lid);
     };
-    this.minimap = new Minimap(mount, this.map.geo);
+    this.traffic = new Traffic(this);
+    this.traffic.prime();
+    uiStore.set({ density: this.traffic.density });
+    settings.setDensity = (d) => {
+      this.traffic?.setDensity(d);
+      uiStore.set({ density: d });
+    };
+    this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
 
     this.loop = new GameLoop({
       fixedUpdate: (dt) => this.fixedUpdate(dt),
@@ -98,9 +108,10 @@ export class Game {
   }
 
   private fixedUpdate(dt: number): void {
-    if (this.paused) return;
+    if (this.paused || this.minimap?.bigOpen) return;
     playerControlSystem(this, dt);
     npcSystem(this, dt);
+    this.traffic?.fixed(dt);
     this.vehicles?.fixed(dt);
     this.interiors?.fixed();
     physicsSystem(this, dt);
@@ -118,9 +129,11 @@ export class Game {
       uiStore.set({ debug: this.debug });
     }
     if (this.input.pressed('lanes')) this.map?.toggleLanes();
+    if (this.input.pressed('map') && !this.paused && !inventory.visible) this.minimap?.toggleBig();
     if (this.input.pressed('pause')) {
-      // Esc closes the inventory first
+      // Esc closes the inventory (or the map) first
       if (inventory.visible) inventory.close();
+      else if (this.minimap?.bigOpen) this.minimap.toggleBig(false);
       else {
         this.paused = !this.paused;
         uiStore.set({ paused: this.paused });
@@ -128,7 +141,7 @@ export class Game {
     }
     if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy) inventory.toggle();
 
-    if (!this.paused) {
+    if (!this.paused && !this.minimap?.bigOpen) {
       playerActionSystem(this, dt);
       this.interiors?.update(dt);
       this.vehicles?.update(dt);
@@ -167,7 +180,7 @@ export class Game {
         zoom: this.camera.zoom,
         device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
         renderer: this.app.renderer.name,
-        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors, ${this.vehicles?.count ?? 0} cars, ${this.vehicles?.effects.count ?? 0} particles` : '-',
+        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors, ${this.vehicles?.count ?? 0} cars (${this.traffic?.agents.size ?? 0} traffic), ${this.vehicles?.effects.count ?? 0} particles` : '-',
       },
     });
   }

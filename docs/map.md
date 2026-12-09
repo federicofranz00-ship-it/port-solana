@@ -23,7 +23,7 @@ buildings and props:
 - **Lane graph**: lanes per direction (`road>f0`, `road>b1`, …) with stop-line distances, plus junction connectors
   tagged left, straight or right with signal groups, and ring, enter and exit connectors at roundabouts. Press **F4**
   in game to see it.
-- **Decor**: traffic lights, stop signs, streetlights and hydrants are generated and are not stored in the JSON.
+- **Decor**: traffic lights, stop signs, bus stop shelters, streetlights and hydrants are generated and are not stored in the JSON. Light phases and driver behaviour are in `docs/traffic.md`.
 
 `Shape.layer` order is ground, lots, sidewalks, curbs, asphalt, islands, lines, paint, shadows. Later layers
 paint over earlier ones, which is how the junction and sidewalk overlaps resolve.
