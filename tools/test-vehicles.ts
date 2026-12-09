@@ -94,7 +94,36 @@ for (const id of index.models) {
     }
     yaw = (c.body.getAngle() * 180) / Math.PI;
   }
-  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)} km/h  brake100 ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  handbrake yaw ${yaw.toFixed(0).padStart(4)}°`);
+  // high speed: a quick steering tap, then a held turn. Max body slip angle (deg); > 50 = spun out
+  const hs = (kmh: number, steerFor: number) => {
+    const c = make(m);
+    c.body.setLinearVelocity({ x: kmh / 3.6, y: 0 });
+    let beta = 0;
+    // let the gearbox settle into the right gear first
+    for (let i = 0; i < 30; i++) {
+      c.sim.step(c.body, { throttle: 0.6, brake: 0, steer: 0, handbrake: false }, DT);
+      c.world.step(DT, 8, 3);
+    }
+    for (let i = 0; i < 240; i++) {
+      c.sim.step(c.body, { throttle: 0.6, brake: 0, steer: i < steerFor * 60 ? 1 : 0, handbrake: false }, DT);
+      c.world.step(DT, 8, 3);
+      const v = c.body.getLinearVelocity();
+      if (Math.hypot(v.x, v.y) < 3) continue;
+      const d = Math.atan2(v.y, v.x) - c.body.getAngle();
+      beta = Math.max(beta, Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI);
+    }
+    return beta;
+  };
+  const vHigh = Math.min(top * 0.9, 230);
+  const tap = hs(vHigh, 0.25);
+  const hold = hs(Math.min(top * 0.8, 160), 2);
+  // launch: time the driven wheels spend spinning from a standstill
+  let spinT = 0;
+  run(m, 6, (_t, s) => {
+    if (s.wheels.some((w) => w.driven && w.spin > 0.5)) spinT += DT;
+    return full;
+  });
+  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°`);
   if (only) console.log(trace.join('\n'));
 }
 console.log(rows.join('\n'));

@@ -21,6 +21,9 @@ export class GameLoop {
   /** Fixed steps executed during the last frame. */
   stepsLastFrame = 0;
   timeScale = 1;
+  /** Errors caught in a frame (the loop keeps running; each distinct one is logged once). */
+  errors = 0;
+  private seenErrors = new Set<string>();
 
   constructor(private cb: LoopCallbacks, hz = 60, private maxSteps = 5) {
     this.fixedDt = 1 / hz;
@@ -48,14 +51,28 @@ export class GameLoop {
     this.acc += frameDt * this.timeScale;
     let steps = 0;
     while (this.acc >= this.fixedDt && steps < this.maxSteps) {
-      this.cb.fixedUpdate(this.fixedDt);
+      this.guard(() => this.cb.fixedUpdate(this.fixedDt));
       this.acc -= this.fixedDt;
       steps++;
     }
     if (steps === this.maxSteps) this.acc = 0; // drop backlog rather than slow down forever
     this.stepsLastFrame = steps;
 
-    this.cb.update(frameDt, this.acc / this.fixedDt);
+    this.guard(() => this.cb.update(frameDt, this.acc / this.fixedDt));
     this.raf = requestAnimationFrame(this.tick);
   };
+
+  /** One bad frame must not stop the game: log it and carry on. */
+  private guard(f: () => void): void {
+    try {
+      f();
+    } catch (err) {
+      this.errors++;
+      const key = String((err as Error)?.stack ?? err).slice(0, 300);
+      if (!this.seenErrors.has(key)) {
+        this.seenErrors.add(key);
+        console.error('[loop] frame error (game continues):', err);
+      }
+    }
+  }
 }

@@ -68,4 +68,15 @@ This is the generated ~1.5 × 1.5 km district:
 - Curved suburban streets and the coastal Ocean Drive with a beach and sea.
 - Key lots: the gas station (store, canopy, six pumps), the mini-market with parking, and the gun shop with parking.
 
-It has 193 nodes, 326 roads, 1781 buildings, 739 lanes and 1628 connectors.
+It has 197 nodes, 333 roads and 1781 buildings.
+
+## Bayline Freeway
+
+A 5 + 5 lane highway (3.7 m lanes, 3 m planted median, no sidewalks, 130 km/h) wraps the district
+on the west, north and east, about 4.7 km, with 95 m and ~130 m radius bends. Both ends narrow to
+2 + 2 and continue Ocean Drive at the two ends of the beach; two 2 + 2 ramps join the north-west
+and north-east corners of the street grid (stop signs on the ramps, nothing on the main line).
+The map bounds grow to x -200..1720, y -200..1500, and the sea and beach reach the new edges.
+
+It is `addHighway()` in `src/map/gen/highway.ts`, called by the generator. On a saved (edited)
+map run `npx tsx tools/add-highway.ts`, which replaces any earlier copy (ids starting with `hw`).

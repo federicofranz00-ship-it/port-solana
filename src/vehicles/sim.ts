@@ -52,13 +52,15 @@ export class VehicleSim {
   vLat = 0;
   private ax = 0;
   private ay = 0;
-  private prevVLong = 0;
-  private prevVLat = 0;
+  private prevVx = 0;
+  private prevVy = 0;
   readonly a: number; // cg -> front axle
   readonly b: number; // cg -> rear axle
   readonly L: number;
   braking = false;
   reversing = false;
+  /** Seconds since the handbrake was let go (stability control waits for drifts to finish). */
+  private hbT = 99;
   /** Surface grip lookup (world point -> multiplier). */
   surfaceAt: (x: number, y: number) => number = () => 1;
 
@@ -102,10 +104,16 @@ export class VehicleSim {
     const w = body.getAngularVelocity();
     this.vLong = v.x * fx[0] + v.y * fx[1];
     this.vLat = v.x * fy[0] + v.y * fy[1];
-    this.ax = this.ax * 0.8 + ((this.vLong - this.prevVLong) / dt) * 0.2;
-    this.ay = this.ay * 0.8 + ((this.vLat - this.prevVLat) / dt + w * this.vLong) * 0.2;
-    this.prevVLong = this.vLong;
-    this.prevVLat = this.vLat;
+    // real acceleration of the body (world velocity change), seen in the car's frame. Taking the
+    // change of vLong instead reads the velocity turning into vLat during a slide as braking,
+    // which loads the front, which yaws the car harder: a runaway spin.
+    const awx = (v.x - this.prevVx) / dt, awy = (v.y - this.prevVy) / dt;
+    this.prevVx = v.x;
+    this.prevVy = v.y;
+    const G2 = G * 1.6;
+    const clampA = (x: number) => Math.max(-G2, Math.min(G2, x));
+    this.ax = this.ax * 0.8 + clampA(awx * fx[0] + awy * fx[1]) * 0.2;
+    this.ay = this.ay * 0.8 + clampA(awx * fy[0] + awy * fy[1]) * 0.2;
     const speed = Math.hypot(v.x, v.y);
 
     // --- gear selection: brake at a standstill engages reverse ------------------------------
@@ -143,22 +151,33 @@ export class VehicleSim {
     const dir = this.gear === -1 ? -1 : 1;
 
     // --- steering: less lock at speed --------------------------------------------------------
-    const lock = h.steerLock / (1 + speed / 22);
+    // Past ~50 km/h the lock is what the tyres can use: the angle for a turn at the grip limit
+    // plus a bit under the peak slip angle. A full keyboard press at 200 km/h is then a fast
+    // lane change, not a 10° yank that spins the car.
+    const muG = h.grip * G;
+    const peakSlip = h.grip / h.cornering;
+    const gripLock = (this.L * muG * 1.1) / Math.max(1, speed * speed) + peakSlip * 0.6;
+    const lock = Math.min(h.steerLock / (1 + speed / 22), Math.max(gripLock, 0.035));
     const goal = c.steer * lock;
     const ds = goal - this.steerAngle;
-    const maxD = h.steerSpeed * dt * (Math.abs(goal) < Math.abs(this.steerAngle) ? 1.6 : 1);
+    const rate = h.steerSpeed * Math.max(0.3, Math.min(1, lock / h.steerLock));
+    const maxD = rate * dt * (Math.abs(goal) < Math.abs(this.steerAngle) ? 1.6 : 1);
     this.steerAngle += Math.max(-maxD, Math.min(maxD, ds));
 
     // --- loads with weight transfer ----------------------------------------------------------
     const wTot = m * G;
     const longT = (m * this.ax * h.cgHeight) / this.L;
-    const front = Math.max(0.15 * wTot, (wTot * this.b) / this.L - longT);
-    const rear = Math.max(0.15 * wTot, wTot - front);
+    const front = Math.min(0.85 * wTot, Math.max(0.15 * wTot, (wTot * this.b) / this.L - longT));
+    const rear = wTot - front;
     const track = this.model.axles.halfTrack * 2;
     const latT = (m * this.ay * h.cgHeight) / track;
-    const loads = [front / 2 - latT * 0.5, front / 2 + latT * 0.5, rear / 2 - latT * 0.5, rear / 2 + latT * 0.5].map((l) => Math.max(l, 0.05 * wTot));
+    // lateral transfer split by axle, never lifting a wheel past its share
+    const lf = Math.max(-front * 0.45, Math.min(front * 0.45, latT * (front / wTot)));
+    const lr = Math.max(-rear * 0.45, Math.min(rear * 0.45, latT * (rear / wTot)));
+    const loads = [front / 2 - lf, front / 2 + lf, rear / 2 - lr, rear / 2 + lr];
 
     const nDriven = this.wheels.filter((wh) => wh.driven).length;
+    const tcs = h.tcs ?? true;
     const rearBias = h.drivetrain === 'AWD' ? (h.rearBias ?? 0.6) : 0;
     const p = body.getPosition();
 
@@ -180,6 +199,8 @@ export class VehicleSim {
       const vy = pvx * nx + pvy * ny; // sideways
       wh.surface = this.surfaceAt(wx, wy);
       let mu = h.grip * wh.surface * (isRear ? h.rearGrip : 1);
+      // the rear tyres are a little stiffer: the car settles into understeer, not a spin
+      const stiff = h.cornering * (isRear ? 1.25 : 1);
       if (wh.popped) mu *= 0.45;
       const maxF = mu * wh.load;
 
@@ -188,7 +209,17 @@ export class VehicleSim {
       let locked = false;
       if (wh.driven) {
         const share = h.drivetrain === 'AWD' ? (isRear ? rearBias : 1 - rearBias) / 2 : 1 / nDriven;
-        fLong += dir * driveForce * share;
+        let drive = driveForce * share;
+        if (tcs && !c.handbrake) {
+          // traction control: keep the drive under what this tyre can take with the cornering it is doing
+          const latUse = Math.min(maxF * 0.8, Math.abs(stiff * wh.load * Math.atan2(vy, Math.max(Math.abs(vx), 1.5))));
+          const cap = Math.sqrt(Math.max(0, maxF * maxF - latUse * latUse)) * 0.96;
+          drive = Math.min(drive, Math.max(cap, maxF * 0.3));
+        } else if (!c.handbrake) {
+          // no traction control: the tyres break loose, but a driver feathers it after a moment
+          drive = Math.min(drive, maxF * (Math.abs(this.vLong) < 9 ? 1.12 : 1.04));
+        }
+        fLong += dir * drive;
       }
       const brakeShare = (isRear ? 1 - h.brakeBias : h.brakeBias) / 2;
       let brakeF = (brake * h.brakeTorque * brakeShare) / h.wheelRadius;
@@ -208,7 +239,7 @@ export class VehicleSim {
 
       // lateral: slip angle -> force, saturating into a slide
       const slip = Math.atan2(vy, Math.max(Math.abs(vx), 1.5));
-      let fLat = -h.cornering * wh.load * slip;
+      let fLat = -stiff * wh.load * slip;
       let latMax = maxF;
       if (locked) latMax *= isRear && c.handbrake ? h.handbrakeGrip : 0.5;
       // friction circle: wheelspin or braking eats into cornering grip
@@ -231,6 +262,21 @@ export class VehicleSim {
       const Fx = tx * fLong + nx * fLat;
       const Fy = ty * fLong + ny * fLat;
       body.applyForce({ x: Fx, y: Fy }, { x: wx, y: wy }, true);
+    }
+
+    // --- stability control: brake the yaw that goes past what the steering asks for -----------
+    this.hbT = c.handbrake ? 0 : this.hbT + dt;
+    const esc = h.esc ?? 1;
+    if (esc > 0 && this.hbT > 1.2 && speed > 5 && this.vLong > 2) {
+      const wCap = (muG * 1.15) / speed;
+      const want = Math.max(-wCap, Math.min(wCap, (this.vLong * Math.tan(this.steerAngle)) / this.L));
+      const err = w - want;
+      // only against oversteer: the car rotating more (or the other way) than asked
+      if (Math.abs(err) > 0.04 && (Math.sign(err) === Math.sign(w) || Math.abs(w) < 0.02)) {
+        const I = body.getInertia();
+        const T = Math.max(-m * G * 2, Math.min(m * G * 2, -I * (err - Math.sign(err) * 0.04) * 6 * esc));
+        body.applyTorque(T, true);
+      }
     }
 
     // aerodynamic drag

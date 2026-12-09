@@ -32,6 +32,11 @@ Edit rig geometry with **/dev/rig** (`dev/rig/index.html`):
 - **Weight transfer:** longitudinal and lateral, scaled by `cgHeight`.
 - **Engine and gearbox:** torque curve, automatic gearbox with shift time, rev limiter, and a clutch-slip launch.
 - **Brakes:** brake bias, ABS (on or off per car). The handbrake locks the rears (`handbrakeGrip`).
+- **Steering at speed:** the lock shrinks with speed (`steerLock / (1 + v/22)`) and, past ~50 km/h, to what the tyres can use: the angle for a turn at the grip limit plus 60 % of the peak slip angle. A full keyboard press at 200 km/h is a quick lane change, not a spin.
+- **Balance:** rear tyres have 25 % more cornering stiffness than the front, so cars settle into mild understeer at the limit.
+- **Traction control** (`tcs`, default on): drive force per tyre is held under what it can take alongside the cornering it is doing, so cars pull away without burnouts. Off on the Brawler, Stallion and Rustler, which spin their tyres for a second or two on launch.
+- **Stability control** (`esc`, 0..1, default 1): a yaw torque cancels rotation beyond what the steering asks for (capped at the grip limit). It is off while the handbrake is held and for 1.2 s after, so handbrake turns and drifts still work. 0.6 to 0.65 on the three cars above.
+- **Weight transfer** uses the body's real acceleration (world velocity change, in the car's frame) and keeps the total load equal to the car's weight.
 - **Surfaces:** grip comes from a 1 m raster of the map (`surface.ts`): asphalt 1, grass 0.62, sand 0.5.
 
 To tune, run the headless test:
@@ -41,30 +46,32 @@ npx tsx tools/test-vehicles.ts          # table for every model
 npx tsx tools/test-vehicles.ts muscle   # one model with a 0-100 trace
 ```
 
+Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed) and `hold@<km/h>` (max sideslip with 2 s of full lock). A spin shows up as 90° or more.
+
 Current roster (21 models; `public/vehicles/index.json`):
 
 | Model | Class | Drive | 0-100 | Top speed | Brake 100-0 |
 |---|---|---|---|---|---|
-| compact "Pipit" | compact | FWD | 10.7 s | 154 km/h | 39 m |
-| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 7.7 s | 206 km/h | 36 m |
-| sedan "Meridian" | sedan | FWD | 8.8 s | 175 km/h | 37 m |
-| lux "Regent" | sedan | RWD, 8-speed | 5.8 s | 218 km/h | 38 m |
-| taxi "Cab" | taxi | FWD | 9.4 s | 174 km/h | 39 m |
-| muscle "Brawler" | muscle | RWD, no ABS | 6.6 s | 208 km/h | 46 m |
-| stallion "Stallion" | muscle | RWD, loose rear | 6.1 s | 237 km/h | 39 m |
-| sports "Vesper" (rear engine) | sports | RWD | 4.0 s | 253 km/h | 31 m |
-| gt "Meridian GT" | sports | RWD | 4.4 s | 271 km/h | 33 m |
-| super "Vortice" (mid engine, frunk) | super | AWD | 2.6 s | 306 km/h | 29 m |
-| crossover "Tundra" | suv | FWD | 10.9 s | 156 km/h | 40 m |
-| suv "Cascade" | suv | AWD | 9.2 s | 160 km/h | 42 m |
-| pickup "Haulmark" | pickup | AWD | 8.5 s | 164 km/h | 44 m |
-| rustler "Rustler" (old, 4-speed) | pickup | RWD, no ABS | 9.5 s | 150 km/h | 57 m |
-| van "Porter" | van | RWD | 11.9 s | 140 km/h | 44 m |
-| boxtruck "Hauler" | truck | RWD | — | 107 km/h | 48 m |
-| bus "Metro Liner" | bus | RWD | — | 94 km/h | 49 m |
-| police "Patrol Interceptor" | police | RWD | 6.0 s | 200 km/h | 36 m |
-| policesuv "Patrol Ranger" | police | AWD | 6.2 s | 188 km/h | 39 m |
-| moto "Strada 600" | moto | RWD | 4.8 s | 191 km/h | 33 m |
+| compact "Pipit" | compact | FWD | 10.6 s | 154 km/h | 37 m |
+| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 7.5 s | 206 km/h | 34 m |
+| sedan "Meridian" | sedan | FWD | 8.7 s | 175 km/h | 35 m |
+| lux "Regent" | sedan | RWD, 8-speed | 5.7 s | 218 km/h | 36 m |
+| taxi "Cab" | taxi | FWD | 9.3 s | 174 km/h | 37 m |
+| muscle "Brawler" | muscle | RWD, no ABS | 6.6 s | 208 km/h | 43 m |
+| stallion "Stallion" | muscle | RWD, loose rear | 6.1 s | 237 km/h | 36 m |
+| sports "Vesper" (rear engine) | sports | RWD | 3.9 s | 253 km/h | 29 m |
+| gt "Meridian GT" | sports | RWD | 4.2 s | 271 km/h | 31 m |
+| super "Vortice" (mid engine, frunk) | super | AWD | 2.6 s | 306 km/h | 27 m |
+| crossover "Tundra" | suv | FWD | 10.8 s | 156 km/h | 38 m |
+| suv "Cascade" | suv | AWD | 9.2 s | 160 km/h | 39 m |
+| pickup "Haulmark" | pickup | AWD | 8.5 s | 164 km/h | 41 m |
+| rustler "Rustler" (old, 4-speed) | pickup | RWD, no ABS | 9.5 s | 150 km/h | 55 m |
+| van "Porter" | van | RWD | 11.9 s | 140 km/h | 41 m |
+| boxtruck "Hauler" | truck | RWD | — | 107 km/h | 46 m |
+| bus "Metro Liner" | bus | RWD | — | 94 km/h | 46 m |
+| police "Patrol Interceptor" | police | RWD | 6.0 s | 200 km/h | 34 m |
+| policesuv "Patrol Ranger" | police | AWD | 6.2 s | 188 km/h | 36 m |
+| moto "Strada 600" | moto | RWD | 4.6 s | 191 km/h | 32 m |
 | scooter "Zippa" | scooter | RWD | — | 80 km/h | 45 m |
 
 **Bikes** (`"bike": true`) have one "door" called `mount` with an empty polygon. The rider stays visible on top, the tyres are drawn on the centre line, and you can get on from either side. Physics still uses four contact points, so `halfTrack` is a small virtual track (0.3 m) and `cgHeight` is low.
@@ -76,6 +83,8 @@ Buses and box trucks have only a driver door. Parking stalls take cars up to 5.5
 Body sprites are Flow images, 9:16, front at the top. `post.rotate: 90` turns them to face +x.
 
 The interior, engine and trunk layers are Flow *edits* of the chosen body (`editOf`). `post.alignTo` crops them with the body's bounding box so they stack pixel for pixel.
+
+Flow sometimes reframes the car in an edit: the bus interior came back as a short, wide bus. `node tools/check-vehicle-layers.mjs` reports how much of each layer falls outside its body. The bus interior was rebuilt from that Flow image by repeating its seat rows to the 12 m length and fitting it into the body's outline.
 
 For `alignTo` to work, the base raw must exist at `assets/raw/<pack>/<id>/v<n>.png`. That folder is gitignored, so copy the raw there before processing an edit.
 

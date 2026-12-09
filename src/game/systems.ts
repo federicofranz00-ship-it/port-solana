@@ -19,7 +19,14 @@ export function physicsSystem(game: Game, dt: number): void {
   for (const e of ecs.query('transform', 'body')) {
     const t = ecs.req(e, 'transform');
     const b = ecs.req(e, 'body');
-    const p = b.getPosition();
+    let p = b.getPosition();
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(b.getAngle()) || !Number.isFinite(b.getLinearVelocity().x) || !Number.isFinite(b.getAngularVelocity())) {
+      // a violent impact blew the solver up for this body: put it back where it was, at rest
+      b.setTransform({ x: t.px, y: t.py }, Number.isFinite(t.pangle) ? t.pangle : 0);
+      b.setLinearVelocity({ x: 0, y: 0 });
+      b.setAngularVelocity(0);
+      p = b.getPosition();
+    }
     t.x = p.x;
     t.y = p.y;
     t.angle = b.getAngle();

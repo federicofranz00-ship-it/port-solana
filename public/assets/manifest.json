@@ -3863,9 +3863,20 @@
             768,
             217
           ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__e_bus_interior_v2.png",
+          "files": {
+            "main": "variants/veh_bus_interior/v2.png"
+          },
+          "size": [
+            768,
+            217
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 2,
       "published": {
         "main": "sprites/veh_bus_interior.png"
       }

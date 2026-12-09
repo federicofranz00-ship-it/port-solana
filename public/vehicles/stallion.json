@@ -186,6 +186,8 @@
   "shiftTime": 0.2,
   "brakeBias": 0.66,
   "abs": true,
+  "tcs": false,
+  "esc": 0.6,
   "handbrakeGrip": 0.4,
   "rolling": 0.015,
   "mass": 1750,

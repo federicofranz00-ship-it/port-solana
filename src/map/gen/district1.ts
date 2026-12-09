@@ -1,6 +1,7 @@
 import type { Building, BuildingType, Entrance, Lot, MapData, MapNode, Prop, Road, RoadKind, Vec } from '../types';
 import { Polyline, add, catmullRom, convexOverlap, dist, mul, norm, polyArea, rectPoly, right, rng, segDist, sub } from '../geom';
 import { roadWidth } from '../build';
+import { addHighway } from './highway';
 
 /**
  * Seeded layout of the first district ("Solana Heights", ~1.5 x 1.5 km): an irregular
@@ -395,7 +396,7 @@ export function generateDistrict1(seed = 7): MapData {
         if (D >= 11 && rand() < 0.45) prop('parked_car', add(add(base, mul(along, s)), mul(inward, 2.5)), Math.atan2(inward[1], inward[0]));
   }
 
-  return {
+  const data: MapData = {
     version: 1,
     name: 'district1',
     bounds: { x0: 0, y0: 0, x1: SIZE, y1: SIZE },
@@ -407,6 +408,8 @@ export function generateDistrict1(seed = 7): MapData {
     buildings: buildings.map((b) => ({ ...b, poly: b.poly.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100] as Vec) })),
     props,
   };
+  addHighway(data);
+  return data;
 }
 
 function bend(a: MapNode, b: MapNode, amount: number): Vec {

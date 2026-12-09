@@ -34,6 +34,10 @@ export interface Handling {
   /** Front share of the brake torque. */
   brakeBias: number;
   abs: boolean;
+  /** Traction control: drive force held to what the tyres can take (default on). */
+  tcs?: boolean;
+  /** Stability control strength: 1 = full (default), 0 = off. Cuts yaw past what the steering asks. */
+  esc?: number;
   /** Tyre friction coefficient on dry asphalt. */
   grip: number;
   /** Rear grip relative to the front (<1 = tail-happy). */
