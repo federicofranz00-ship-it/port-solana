@@ -157,7 +157,7 @@
   "reverse": 3,
   "shiftTime": 0.4,
   "brakeBias": 0.68,
-  "abs": false,
+  "abs": true,
   "tcs": false,
   "esc": 0.65,
   "handbrakeGrip": 0.4,

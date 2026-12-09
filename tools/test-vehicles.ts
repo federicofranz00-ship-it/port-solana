@@ -131,13 +131,40 @@ for (const id of index.models) {
     const goal = wr[wr.length - 1] * 0.63;
     turnIn = (wr.findIndex((x) => x >= goal) - 6) / 60;
   }
+  // braking from 110 with full steering, the brake squeezed on as the keyboard does: max sideslip
+  // (stability control keeps normal cars under ~10°, the muscle cars ~20°)
+  let brakeSlip = 0;
+  {
+    const c = make(m);
+    c.body.setLinearVelocity({ x: Math.min(110, top * 0.8) / 3.6, y: 0 });
+    let br = 0;
+    for (let i = 0; i < 300 && (i < 5 || c.sim.speed > 2); i++) {
+      br = Math.min(1, Math.max(0.25, br) + DT * 2.5);
+      c.sim.step(c.body, { throttle: 0, brake: br, steer: 1, handbrake: false }, DT);
+      c.world.step(DT, 8, 3);
+      const v = c.body.getLinearVelocity();
+      const d = Math.atan2(v.y, v.x) - c.body.getAngle();
+      brakeSlip = Math.max(brakeSlip, (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180) / Math.PI);
+    }
+  }
+  // burnout: brake + throttle from a standstill for 3 s: rear tyre slip speed (m/s) and creep (m)
+  let burn = 0, creep = 0;
+  {
+    const c = make(m);
+    for (let i = 0; i < 180; i++) {
+      c.sim.step(c.body, { throttle: 1, brake: 1, steer: 0, handbrake: false }, DT);
+      c.world.step(DT, 8, 3);
+      if (i > 60) burn = Math.max(burn, c.sim.wheels[2].spin);
+    }
+    creep = Math.hypot(c.body.getPosition().x, c.body.getPosition().y);
+  }
   // launch: time the driven wheels spend spinning from a standstill
   let spinT = 0;
   run(m, 6, (_t, s) => {
     if (s.wheels.some((w) => w.driven && w.spin > 0.5)) spinT += DT;
     return full;
   });
-  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°  turn-in ${turnIn.toFixed(2)}s`);
+  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°  turn-in ${turnIn.toFixed(2)}s  brake+steer ${brakeSlip.toFixed(0).padStart(2)}°  burnout ${burn.toFixed(0).padStart(2)} m/s ${creep.toFixed(1)} m`);
   if (only) console.log(trace.join('\n'));
 }
 console.log(rows.join('\n'));

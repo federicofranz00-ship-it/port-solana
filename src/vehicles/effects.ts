@@ -2,10 +2,10 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { glowTexture } from './art';
 
 /**
- * Pooled particles (smoke, fire, sparks, glass, dust) and skid marks. Particles live in the object
+ * Pooled particles (smoke, fire, sparks, glass, dust, speed streaks) and skid marks. Particles live in the object
  * layer above cars; skid marks are drawn on the ground into a few rolling Graphics chunks.
  */
-export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris';
+export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak';
 
 interface P {
   s: Sprite;
@@ -107,6 +107,14 @@ export class Effects {
           jx *= 18;
           jy *= 18;
           break;
+        case 'streak':
+          // a faint line fixed in the world, lined up with (vx, vy): the car rushes past it
+          life = 0.45;
+          size = 0;
+          tint = 0xffffff;
+          alpha = 0.22;
+          jx = jy = 0;
+          break;
         case 'flash':
           life = 0.35;
           size = 9;
@@ -119,8 +127,17 @@ export class Effects {
       s.tint = tint;
       s.blendMode = blend;
       s.position.set(x, y);
-      s.width = s.height = size;
       s.alpha = alpha;
+      if (kind === 'streak') {
+        s.rotation = Math.atan2(vy, vx);
+        s.width = 2.5 + r() * 3;
+        s.height = 0.07;
+        s.rotation = Math.atan2(vy, vx);
+        this.live.push({ s, vx: 0, vy: 0, life, t: 0, grow: 0, size: 0, kind, alpha });
+        continue;
+      }
+      s.rotation = 0;
+      s.width = s.height = size;
       this.live.push({ s, vx: vx + jx, vy: vy + jy, life, t: 0, grow, size, kind, alpha });
     }
   }
@@ -143,6 +160,10 @@ export class Effects {
       p.vy *= Math.exp(-drag * dt);
       p.s.x += p.vx * dt;
       p.s.y += p.vy * dt;
+      if (p.kind === 'streak') {
+        p.s.alpha = p.alpha * Math.sin(Math.PI * k);
+        continue;
+      }
       const size = Math.max(0.02, p.size * (1 + p.grow * k));
       p.s.width = p.s.height = size;
       p.s.alpha = p.alpha * (1 - k) * (p.kind === 'flash' ? 1 : Math.min(1, k * 8 + 0.3));

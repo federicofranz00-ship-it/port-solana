@@ -16,7 +16,7 @@ export class Camera {
   minZoom = 0.35;
   maxZoom = 2.5;
   /** How strongly speed pulls the zoom out. */
-  speedZoomFactor = 0.022;
+  speedZoomFactor = 0.012;
   /** Seconds of velocity look-ahead. */
   lookAhead = 0.35;
   /** Follow stiffness (higher = snappier). */
@@ -24,6 +24,9 @@ export class Camera {
   zoomRate = 2.5;
 
   private shakeAmp = 0;
+  /** Steady road rumble at high speed (m). */
+  private rumble = 0;
+  private rumbleT = 0;
   private shakeT = 0;
   viewW = 1;
   viewH = 1;
@@ -63,6 +66,9 @@ export class Camera {
     const kz = 1 - Math.exp(-this.zoomRate * dt);
     this.zoom += (goalZoom - this.zoom) * kz;
 
+    // past ~110 km/h the view trembles a little, more the faster you go
+    this.rumble = clamp((speed - 30) / 50, 0, 1) * 0.06;
+    this.rumbleT += dt;
     if (this.shakeAmp > 0) {
       this.shakeT += dt;
       this.shakeAmp = Math.max(0, this.shakeAmp - dt * 2.5);
@@ -84,8 +90,9 @@ export class Camera {
 
   apply(world: Container): void {
     const s = this.scale;
-    const sx = this.shakeAmp > 0 ? Math.sin(this.shakeT * 53) * this.shakeAmp * 0.25 : 0;
-    const sy = this.shakeAmp > 0 ? Math.cos(this.shakeT * 47) * this.shakeAmp * 0.25 : 0;
+    const ru = this.rumble, rt = this.rumbleT;
+    const sx = (this.shakeAmp > 0 ? Math.sin(this.shakeT * 53) * this.shakeAmp * 0.25 : 0) + ru * (Math.sin(rt * 37) + 0.5 * Math.sin(rt * 91));
+    const sy = (this.shakeAmp > 0 ? Math.cos(this.shakeT * 47) * this.shakeAmp * 0.25 : 0) + ru * (Math.cos(rt * 41) + 0.5 * Math.sin(rt * 83));
     world.scale.set(s);
     world.position.set(this.viewW / 2 - (this.x + sx) * s, this.viewH / 2 - (this.y + sy) * s);
   }

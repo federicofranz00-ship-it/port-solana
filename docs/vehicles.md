@@ -28,14 +28,17 @@ Edit rig geometry with **/dev/rig** (`dev/rig/index.html`):
 
 `src/vehicles/sim.ts` runs every fixed step before physics.
 
-- **Tyres:** lateral force follows slip angle up to the friction limit (load × grip × surface), then drops into a slide. Drive and brake forces share a friction circle with cornering.
-- **Weight transfer:** longitudinal and lateral, scaled by `cgHeight`.
-- **Engine and gearbox:** torque curve, automatic gearbox with shift time, rev limiter, and a clutch-slip launch.
-- **Brakes:** brake bias, ABS (on or off per car). The handbrake locks the rears (`handbrakeGrip`).
+- **Wheels:** each wheel spins at its own speed (`omega`), turned by engine torque through the gearbox and by the brakes, with the wheel's inertia plus the engine's (seen through the gear ratio) when the clutch is in. Four substeps per fixed step, implicit in the tyre's stiffness.
+- **Tyres:** the force along the tyre follows the slip ratio (how much faster or slower the tyre turns than the road goes by), the force across it the slip angle; both use the same stiffness, so a sliding tyre pushes against its sliding direction. They share one friction limit (load × grip × surface): past it the tyre slides and the force drops 10 %. At low speed the limit along the tyre is up to 50 % larger than across it (`TRACTION`, fading out by ~110 km/h), an arcade allowance for quick launches and stops.
+- **Engine and gearbox:** torque curve and rev limiter. The revs follow the driven wheels; the clutch only slips until they reach half the peak-torque rpm. An automatic gearbox shifts on road speed (so a burnout holds first gear on the limiter); a shift dips the drive to 35 % for `shiftTime`. Below ~120 km/h the engine gets up to 60 % extra torque (`PUNCH`), so cars get going like game cars. Lifting off brings engine braking.
+- **Brakes:** brake bias and torque per wheel. ABS (`abs`, now on every model) holds each tyre's braking slip at 90 % of what it can take alongside its cornering, so you can steer while braking; above 2 m/s only. The handbrake locks the rears (`handbrakeGrip` lowers their grip). The keyboard brake squeezes on over ~0.3 s from a 25 % bite.
+- **Skid marks and smoke** come only from a tyre past its grip: sliding sideways (slide) or spinning or locked against the road (spin, the slip speed in m/s). A burnout pours smoke even standing still.
 - **Steering at speed:** the lock shrinks with speed (`steerLock / (1 + v/22)`) and, past ~50 km/h, to what the tyres can use: the angle for a turn at the grip limit plus 60 % of the peak slip angle. A full keyboard press at 200 km/h is a quick lane change, not a spin.
 - **Balance:** rear tyres have 25 % more cornering stiffness than the front, so cars settle into mild understeer at the limit.
-- **Traction control** (`tcs`, default on): drive force per tyre is held under what it can take alongside the cornering it is doing, so cars pull away without burnouts. Off on the Brawler, Stallion and Rustler, which spin their tyres for a second or two on launch.
-- **Stability control** (`esc`, 0..1, default 1): a yaw torque cancels rotation beyond what the steering asks for (capped at the grip limit). It is off while the handbrake is held and for 1.2 s after, so handbrake turns and drifts still work. 0.6 to 0.65 on the three cars above.
+- **Traction control** (`tcs`, default on): each driven tyre's slip is held at 92 % of what it can take alongside its cornering, so cars pull away without wheelspin; brake and throttle together, the brake wins. Off on the Brawler, Stallion and Rustler.
+- **Burnouts** (no traction control, rear drive): flooring it lights the rears for about a second, revs flaring and tail free to step out, then the driver catches it and it hooks up until you lift off. Brake and throttle together from a crawl in first is a line-lock burnout: the front brakes hold the car and the rears spin in a cloud of smoke for as long as you like.
+- **AI drivers** (traffic, people fleeing) always drive with traction control and ABS (`sim.assist`).
+- **Stability control** (`esc`, 0..1, default 1): a yaw torque cancels rotation beyond what the steering asks for (capped at the grip limit), and pulls the nose back when it swings out past the direction of travel by more than ~6° (the slide that braking with full lock used to start: every car spun at 110 km/h; now they stay under 10°). Lower settings let the tail out further: at 0.6 to 0.65 (the three cars above) it waits until ~20°, so they power-slide and hang the tail out under braking. It is off while the handbrake is held and for 1.2 s after, so handbrake turns and drifts still work. ABS on the rear wheels also puts cornering first: they are light under braking, so their brakes let off as far as the tail needs.
 - **Weight transfer** uses the body's real acceleration (world velocity change, in the car's frame) and keeps the total load equal to the car's weight.
 - **Suspension:** the body takes up that acceleration through a spring and damper (`springHz`, `damping`), so weight shifts over a few tenths of a second, with a little overshoot on soft cars. The same state is drawn: the body, doors, lids and lamps sway over the tyres and shadow (`roll`, metres per g), leaning out of turns, diving under braking and squatting under power.
 - **Tyre relaxation** (`relax`, m): a tyre rolls that far before its cornering force builds, so tall SUV tyres turn in later than low-profile ones.
@@ -50,7 +53,7 @@ npx tsx tools/test-vehicles.ts          # table for every model
 npx tsx tools/test-vehicles.ts muscle   # one model with a 0-100 trace
 ```
 
-Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed) `hold@<km/h>` (max sideslip with 2 s of full lock) and `turn-in` (seconds to reach 63 % of the settled yaw rate after a half steering step at 70 km/h: about 0.12 s for sports cars, 0.18 s for sedans, 0.25 s for SUVs, 0.5 s for the truck and bus). A spin shows up as 90° or more.
+Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed), `hold@<km/h>` (max sideslip with 2 s of full lock) and `turn-in` (seconds to reach 63 % of the settled yaw rate after a half steering step at 70 km/h: about 0.12 s for sports cars, 0.18 s for sedans, 0.25 s for SUVs, 0.5 s for the truck and bus). A spin shows up as 90° or more. `brake+steer` is the max sideslip braking from 110 km/h with full steering (keyboard brake ramp), and `burnout` the rear tyre slip speed and how far the car creeps on brake + throttle for 3 s.
 
 `npx tsx tools/trace-vehicle.ts <model> <km/h> <seconds>` prints a step-by-step trace of a steering press.
 
@@ -107,9 +110,13 @@ At runtime, `src/vehicles/art.ts` cuts the textures:
 ## Playing
 
 - **Getting in:** E gets in, or carjacks a car with a driver. Hold E to break into a locked car (this sets off the alarm). Q opens the hood or frunk and the trunk.
-- **Driving:** W/S, A/D, Space for the handbrake. H horn, L lights, Z/C indicators, X hazards, G siren (police).
+- **Driving:** W/S, A/D, Space for the handbrake; W and S together in a Brawler, Stallion or Rustler is a burnout. H horn, L lights, Z/C indicators, X hazards, G siren (police).
 - **Getting out:** E. Above 7 m/s you bail out and the door is left open.
 - **Damage:** dents per zone, broken lamps, tyre pops, engine smoke. Fire is followed by an explosion 9 s later.
+
+## Camera
+
+The camera leads the car and zooms out a little with speed. Past ~110 km/h the view trembles slightly and faint streaks fixed in the world rush past (`streak` particles), to sell the speed.
 
 ## Sound
 

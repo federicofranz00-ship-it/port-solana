@@ -173,7 +173,9 @@ export class VehicleManager {
       if (isPlayer && !this.game.paused && this.boarding.phase === 'driving') {
         const ax = input.moveAxis();
         c.throttle = Math.max(input.held('up') ? 1 : 0, input.padValue(7));
-        c.brake = Math.max(input.held('down') ? 1 : 0, input.padValue(6));
+        // the brake key squeezes on over ~0.3 s (from a 25 % bite) instead of stamping on it
+        const key = input.held('down') ? Math.min(1, Math.max(0.25, c.brake) + dt * 2.5) : 0;
+        c.brake = Math.max(key, input.padValue(6));
         c.steer = Math.abs(ax.x) > 0.05 ? ax.x : 0;
         if (input.held('left') || input.held('right')) c.steer = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
         c.handbrake = input.held('handbrake');
@@ -197,6 +199,8 @@ export class VehicleManager {
         c.handbrake = true;
       }
       v.sim.power = v.burnt ? 0 : 0.35 + 0.65 * Math.max(0, v.engine);
+      // only the player drives without the aids forced on
+      v.sim.assist = !isPlayer;
       v.sim.step(b, c, dt);
     }
   }
@@ -346,10 +350,12 @@ export class VehicleManager {
         const wh = v.sim.wheels[i];
         const p = toWorld(t.x, t.y, ang, wh.pos);
         const marking = wh.slide > 3 || wh.spin > 3;
-        if (marking && v.speed > 2 && wh.surface > 0.9) {
+        if (marking && wh.surface > 0.9) {
           const q = toWorld(t.px, t.py, t.pangle, wh.pos);
-          this.effects.skidMark(q[0], q[1], p[0], p[1], v.model.tire.w * 0.9, Math.min(0.5, (wh.slide + wh.spin) * 0.04));
-          if (Math.random() < dt * 30) this.effects.emit('tiresmoke', p[0], p[1], wv.x * 0.2, wv.y * 0.2);
+          if (v.speed > 0.5) this.effects.skidMark(q[0], q[1], p[0], p[1], v.model.tire.w * 0.9, Math.min(0.5, (wh.slide + wh.spin) * 0.04));
+          // a burnout pours smoke out behind the spinning tyre
+          const fumes = wh.spin > 6 ? 70 : 30;
+          if (Math.random() < dt * fumes) this.effects.emit('tiresmoke', p[0] - Math.cos(ang) * 0.4, p[1] - Math.sin(ang) * 0.4, wv.x * 0.2 - Math.cos(ang) * wh.spin * 0.08, wv.y * 0.2 - Math.sin(ang) * wh.spin * 0.08);
           if (mine) screech = Math.max(screech, Math.min(1, (wh.slide + wh.spin) / 10));
         } else if ((wh.slide > 2 || v.speed > 8) && wh.surface < 0.8 && Math.random() < dt * 14) {
           this.effects.emit('dust', p[0], p[1], wv.x * 0.15, wv.y * 0.15);
@@ -371,6 +377,13 @@ export class VehicleManager {
 
       // the player's car: sounds and HUD
       if (mine) {
+        // speed streaks: lines in the world ahead of the car that it rushes past
+        const sp = v.speed;
+        if (sp > 28 && Math.random() < dt * (sp - 25) * 1.2) {
+          const vv = b.getLinearVelocity();
+          const d = Math.atan2(vv.y, vv.x), ahead = 10 + Math.random() * 25, side = (Math.random() - 0.5) * 30;
+          this.effects.emit('streak', t.x + Math.cos(d) * ahead - Math.sin(d) * side, t.y + Math.sin(d) * ahead + Math.cos(d) * side, vv.x, vv.y);
+        }
         this.audio.setPlayerEngine(v.sim.engineOn ? this.engineSound(v) : null);
         if (v.sim.gear > 1 && v.sim.gear !== this.lastGear && v.sim.engineOn) this.audio.play('shift', 0.5, t.x, t.y, 0.9 + Math.random() * 0.2);
         this.lastGear = v.sim.gear;

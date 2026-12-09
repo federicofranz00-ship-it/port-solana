@@ -5,11 +5,13 @@ import { wheelPositions, type Handling, type VehicleModel } from './model';
 /**
  * Tyre and drivetrain model for one car, run every fixed step before the physics step.
  *
- * Each wheel works out its slip from the body's velocity at the wheel; lateral force follows the
- * slip angle up to the friction limit (load × grip × surface), then falls off into a slide. Drive
- * and brake forces share the same friction circle, so wheelspin and locked wheels steal cornering
- * grip. Loads shift with acceleration (weight transfer). The engine has a torque curve, an
- * automatic gearbox with shift time, and a rev limiter.
+ * Every wheel spins at its own speed. Engine torque (through the gearbox) and the brakes turn it;
+ * the tyre pushes the car in proportion to how much faster or slower it spins than the road goes
+ * by (slip ratio), and sideways in proportion to its slip angle. Both share one friction limit
+ * (load × grip × surface): past it the tyre slides, so wheelspin and locked wheels steal cornering
+ * grip. ABS and traction control hold the slip where the tyre still has grip to steer with. The
+ * engine revs follow the driven wheels, so a burnout flares the revs and a launch climbs with the
+ * speed. Loads shift with acceleration through springs (weight transfer).
  */
 
 export interface Controls {
@@ -35,6 +37,12 @@ export interface WheelState {
 }
 
 const G = 9.81;
+/** Extra pull at low speed (fraction of engine torque), fading out by ~120 km/h: arcade punch. */
+const PUNCH = 0.6;
+/** Extra grip along the tyre (driving and braking) at a standstill, fading out by ~110 km/h. */
+const TRACTION = 0.5;
+/** Wheel substeps per fixed step (the spin of a wheel is stiff against the road). */
+const NS = 4;
 
 /** Suspension and tyre feel by class: [springHz, damping, yawInertia, relax m, roll m/g]. */
 const FEEL: Record<string, [number, number, number, number, number]> = {
@@ -79,6 +87,9 @@ export class VehicleSim {
   reversing = false;
   /** Seconds since the handbrake was let go (stability control waits for drifts to finish). */
   private hbT = 99;
+  /** Heading of the velocity last step, and how fast the path is turning (rad/s). */
+  private prevVelAng = NaN;
+  private pathRate = 0;
   /** Sprung body: the acceleration the springs have taken up so far (m/s²) and its rate. */
   private sx = 0;
   private sy = 0;
@@ -90,6 +101,20 @@ export class VehicleSim {
   /** Tyre slip angles as the tyres have built them up (relaxation). */
   private slipLag = [0, 0, 0, 0];
   private inertiaSet = -1;
+  /** Wheel spin (rad/s, + = rolling forward). */
+  readonly omega = [0, 0, 0, 0];
+  private omegaInit = false;
+  /** Wheel + tyre inertia, and the engine's (seen through the gearbox by the driven wheels). */
+  private readonly Iw: number;
+  private readonly Ie: number;
+  /** The clutch is slipping (pulling away). */
+  clutchSlip = false;
+  /** Brake + throttle on a rear-drive car without traction control: fronts held, rears spinning. */
+  lineLock = false;
+  /** Driver aids forced on (AI drivers): traction control, brake override, no burnouts. */
+  assist = false;
+  /** Seconds the driven tyres have been spinning on full throttle (the driver catches it after ~1 s). */
+  private spinT = 0;
   readonly springHz: number;
   readonly damping: number;
   readonly yawInertia: number;
@@ -122,6 +147,16 @@ export class VehicleSim {
     this.yawInertia = this.h.yawInertia ?? f[2];
     this.relax = this.h.relax ?? f[3];
     this.rollGain = model.bike ? 0 : (this.h.roll ?? f[4]);
+    this.Iw = 0.01 * this.h.mass * this.h.wheelRadius * this.h.wheelRadius;
+    this.Ie = 0.00012 * this.h.mass;
+  }
+
+  /** Match the wheels to the body's speed (after it was moved or launched by hand). */
+  syncWheels(body: Body): void {
+    const v = body.getLinearVelocity(), a = body.getAngle();
+    const vl = v.x * Math.cos(a) + v.y * Math.sin(a);
+    this.omega.fill(vl / this.h.wheelRadius);
+    this.omegaInit = true;
   }
 
   /** Scale the body's yaw inertia about its centre of mass (re-applied if the shape changes). */
@@ -169,6 +204,12 @@ export class VehicleSim {
     this.ax = this.ax * 0.8 + clampA(awx * fx[0] + awy * fx[1]) * 0.2;
     this.ay = this.ay * 0.8 + clampA(awx * fy[0] + awy * fy[1]) * 0.2;
     const speed = Math.hypot(v.x, v.y);
+    const velAng = Math.atan2(v.y, v.x);
+    if (speed > 3 && !Number.isNaN(this.prevVelAng)) {
+      const dA = Math.atan2(Math.sin(velAng - this.prevVelAng), Math.cos(velAng - this.prevVelAng));
+      this.pathRate = this.pathRate * 0.7 + (dA / dt) * 0.3;
+    } else this.pathRate = 0;
+    this.prevVelAng = velAng;
     // springs and dampers: the body takes up the acceleration over a few tenths of a second
     // (with a little overshoot on soft cars), and the weight transfer follows the body
     const om = 2 * Math.PI * this.springHz, zeta = this.damping;
@@ -193,26 +234,48 @@ export class VehicleSim {
     this.reversing = this.gear === -1;
     this.braking = brake > 0.05;
 
-    // --- engine and automatic gearbox -------------------------------------------------------
-    const ratio = this.gear === -1 ? h.reverse : h.gears[this.gear - 1];
-    const wheelRpm = (Math.abs(this.vLong) / h.wheelRadius) * (60 / (2 * Math.PI));
-    const coupled = wheelRpm * ratio * h.finalDrive;
-    // a slipping clutch keeps the revs up when pulling away
-    const launch = h.idleRpm + throttle * (h.peakRpm - h.idleRpm) * 0.8;
-    const goalRpm = Math.max(coupled, Math.min(launch, coupled + 2500 * throttle), h.idleRpm);
-    this.rpm += (goalRpm - this.rpm) * Math.min(1, dt * 12);
+    // --- engine, clutch and automatic gearbox ---------------------------------------------
+    if (!this.omegaInit) this.syncWheels(body);
+    const tcs = (h.tcs ?? true) || this.assist;
+    // brake and throttle together: a burnout on a rear-drive car with no traction control (the
+    // front brakes hold it); anywhere else the brake wins
+    this.lineLock = !tcs && h.drivetrain === 'RWD' && this.gear === 1 && c.throttle > 0.5 && c.brake > 0.5 && !c.handbrake && this.vLong < 6;
+    if (!this.lineLock && this.gear === 1 && brake > 0.1 && (tcs || this.vLong >= 6)) throttle = 0;
+    const r = h.wheelRadius;
+    const gr = (this.gear === -1 ? h.reverse : h.gears[this.gear - 1]) * h.finalDrive;
+    const dir = this.gear === -1 ? -1 : 1;
+    const driven = this.wheels.map((wh, i) => (wh.driven ? i : -1)).filter((i) => i >= 0);
+    let meanOm = 0;
+    for (const i of driven) meanOm += this.omega[i] / driven.length;
+    const toRpm = (60 / (2 * Math.PI)) * gr;
+    const wheelRpm = Math.abs(meanOm) * toRpm;
+    const roadRpm = (Math.abs(this.vLong) / r) * toRpm;
+    // the clutch slips only until the wheels catch up with a modest launch rpm
+    const launch = h.idleRpm + throttle * (h.peakRpm - h.idleRpm) * 0.5;
+    this.clutchSlip = throttle > 0.05 && wheelRpm < launch;
+    const goalRpm = Math.max(this.clutchSlip ? launch : wheelRpm, h.idleRpm);
+    this.rpm += (goalRpm - this.rpm) * Math.min(1, dt * 18);
+    // the gearbox goes by road speed, so a burnout holds first gear on the limiter
     if (this.shiftT > 0) this.shiftT -= dt;
-    else if (this.gear > 0) {
-      if (this.rpm > h.redline * 0.93 && this.gear < h.gears.length && throttle > 0.2) this.shift(this.gear + 1);
-      else if (this.gear > 1 && this.rpm < h.redline * 0.42) this.shift(this.gear - 1);
+    else if (this.gear > 0 && !this.lineLock) {
+      const up = roadRpm > h.redline * 0.9 || (wheelRpm > h.redline * 0.97 && wheelRpm < roadRpm * 1.15);
+      if (up && this.gear < h.gears.length && throttle > 0.2) this.shift(this.gear + 1);
+      else if (this.gear > 1 && roadRpm < h.redline * 0.42) this.shift(this.gear - 1);
     }
     let engineT = 0;
-    if (this.shiftT <= 0 && this.engineOn) {
+    if (this.engineOn) {
       const limiter = this.rpm >= h.redline ? 0 : 1;
       engineT = h.peakTorque * this.torqueAt(this.rpm) * throttle * limiter * this.power;
+      // a shift only dips the drive
+      if (this.shiftT > 0) engineT *= 0.35;
     }
-    const driveForce = (engineT * ratio * h.finalDrive * 0.88) / h.wheelRadius; // N at the road
-    const dir = this.gear === -1 ? -1 : 1;
+    const punch = 1 + PUNCH * Math.max(0, 1 - speed / 33);
+    let wheelT = engineT * gr * 0.88 * punch * dir; // total at the driven wheels, N·m
+    // engine braking off the throttle
+    if (this.engineOn && throttle < 0.05 && !this.clutchSlip)
+      wheelT -= Math.sign(meanOm) * h.peakTorque * 0.05 * (0.4 + this.rpm / h.redline) * gr;
+    const coupled = !this.clutchSlip && this.shiftT <= 0 && this.engineOn;
+    const IeWheel = coupled ? (this.Ie * gr * gr) / driven.length : 0;
 
     // --- steering: less lock at speed --------------------------------------------------------
     // Past ~50 km/h the lock is what the tyres can use: the angle for a turn at the grip limit
@@ -240,14 +303,21 @@ export class VehicleSim {
     const lr = Math.max(-rear * 0.45, Math.min(rear * 0.45, latT * (rear / wTot)));
     const loads = [front / 2 - lf, front / 2 + lf, rear / 2 - lr, rear / 2 + lr];
 
-    const nDriven = this.wheels.filter((wh) => wh.driven).length;
-    const tcs = h.tcs ?? true;
     const rearBias = h.drivetrain === 'AWD' ? (h.rearBias ?? 0.6) : 0;
     const p = body.getPosition();
+    const absOn = h.abs || this.assist;
+    const kx = 1 + TRACTION * Math.max(0, 1 - speed / 30);
+    // no traction control: the tyres light up when you floor it, and after about a second the
+    // driver feathers the throttle so it hooks up (a burnout on the brake is never caught)
+    const spinning = this.wheels.some((wh) => wh.driven && wh.spin > 3);
+    // (once caught it stays hooked up until the throttle is lifted)
+    if (throttle < 0.3 || tcs || this.lineLock) this.spinT = 0;
+    else if (spinning || this.spinT > 1) this.spinT += dt;
+    const feather = !tcs && !this.lineLock && this.spinT > 1;
 
     for (let i = 0; i < 4; i++) {
       const wh = this.wheels[i];
-      wh.load = loads[i];
+      const load = (wh.load = loads[i]);
       const isRear = i >= 2;
       // world point and velocity of the contact patch
       const lx = wh.pos[0], ly = wh.pos[1];
@@ -263,66 +333,81 @@ export class VehicleSim {
       const vy = pvx * nx + pvy * ny; // sideways
       wh.surface = this.surfaceAt(wx, wy);
       let mu = h.grip * wh.surface * (isRear ? h.rearGrip : 1);
+      if (wh.popped) mu *= 0.45;
       // the rear tyres are a little stiffer: the car settles into understeer, not a spin
       const stiff = h.cornering * (isRear ? 1.25 : 1);
-      if (wh.popped) mu *= 0.45;
-      const maxF = mu * wh.load;
+      const hbLocked = isRear && c.handbrake;
+      const lim = mu * load * (hbLocked ? 0.75 + 0.25 * h.handbrakeGrip : 1);
 
-      // longitudinal: drive / brake / handbrake
-      let fLong = 0;
-      let locked = false;
-      if (wh.driven) {
-        const share = h.drivetrain === 'AWD' ? (isRear ? rearBias : 1 - rearBias) / 2 : 1 / nDriven;
-        let drive = driveForce * share;
-        if (tcs && !c.handbrake) {
-          // traction control: keep the drive under what this tyre can take with the cornering it is doing
-          const latUse = Math.min(maxF * 0.8, Math.abs(stiff * wh.load * Math.atan2(vy, Math.max(Math.abs(vx), 1.5))));
-          const cap = Math.sqrt(Math.max(0, maxF * maxF - latUse * latUse)) * 0.96;
-          drive = Math.min(drive, Math.max(cap, maxF * 0.3));
-        } else if (!c.handbrake) {
-          // no traction control: the tyres break loose, but a driver feathers it after a moment
-          drive = Math.min(drive, maxF * (Math.abs(this.vLong) < 9 ? 1.12 : 1.04));
-        }
-        fLong += dir * drive;
-      }
-      const brakeShare = (isRear ? 1 - h.brakeBias : h.brakeBias) / 2;
-      let brakeF = (brake * h.brakeTorque * brakeShare) / h.wheelRadius;
-      if (isRear && c.handbrake) {
-        brakeF = Math.max(brakeF, maxF * 1.2);
-        locked = true;
-      }
-      if (brakeF > 0) {
-        if (h.abs && !locked) brakeF = Math.min(brakeF, maxF * 0.97);
-        else if (brakeF > maxF) locked = true;
-        // brakes never push backwards: at a crawl they just hold the wheel
-        const stop = (Math.abs(vx) * m) / 4 / dt;
-        fLong -= Math.sign(vx) * Math.min(brakeF, stop);
-      }
-      // rolling resistance
-      fLong -= Math.sign(vx) * Math.min(h.rolling * wh.load * (wh.popped ? 4 : 1), (Math.abs(vx) * m) / 4 / dt);
-
-      // lateral: slip angle -> force, saturating into a slide. The tyre carcass has to wind up
-      // before the force builds (relaxation length): soft, tall tyres turn in later.
+      // slip angle, built up over the tyre's relaxation length
       const slipNow = Math.atan2(vy, Math.max(Math.abs(vx), 1.5));
       const kRel = Math.min(1, (Math.max(Math.abs(vx), 4) * dt) / this.relax);
-      const slip = (this.slipLag[i] += (slipNow - this.slipLag[i]) * kRel);
-      let fLat = -stiff * wh.load * slip;
-      let latMax = maxF;
-      if (locked) latMax *= isRear && c.handbrake ? h.handbrakeGrip : 0.5;
-      // friction circle: wheelspin or braking eats into cornering grip
-      if (Math.abs(fLong) > maxF) {
-        wh.spin = Math.min(12, (Math.abs(fLong) - maxF) / (m * 0.15));
-        fLong = Math.sign(fLong) * maxF * (locked ? 0.75 : 0.92);
-        latMax *= locked ? 1 : 0.55;
-      } else {
-        wh.spin = locked ? Math.min(12, Math.abs(vx)) : 0;
-        latMax = Math.sqrt(Math.max(0, latMax * latMax - fLong * fLong));
+      const alpha = (this.slipLag[i] += (slipNow - this.slipLag[i]) * kRel);
+      const Fy0 = -stiff * load * alpha;
+      const V = Math.max(Math.abs(vx), 3);
+      // longitudinal stiffness equals the cornering one: a sliding tyre then pushes against its
+      // sliding direction, as a real one does
+      const Cx = stiff * load;
+      const tyre = (om: number): [number, number, boolean] => {
+        const Fx0 = (Cx * (om * r - vx)) / V;
+        // friction ellipse: a little more grip along the tyre than across it at low speed
+        const e = Math.hypot(Fx0 / kx, Fy0) / lim;
+        if (e <= 1) return [Fx0, Fy0, false];
+        const k = (1 / e) * (1 - 0.1 * Math.min(1, e - 1));
+        return [Fx0 * k, Fy0 * k, true];
+      };
+
+      // torques on this wheel
+      let Td = 0;
+      if (wh.driven) Td = wheelT * (h.drivetrain === 'AWD' ? (isRear ? rearBias : 1 - rearBias) / 2 : 1 / driven.length);
+      const brakeShare = (isRear ? 1 - h.brakeBias : h.brakeBias) / 2;
+      let Tb = this.lineLock && isRear ? 0 : (brake * h.brakeTorque * brakeShare) * (this.lineLock ? 1.6 : 1);
+      if (hbLocked) Tb = Math.max(Tb, h.brakeTorque * 0.6);
+      const Iw = this.Iw + (wh.driven ? IeWheel : 0);
+      // ABS / traction control: the largest slip ratio allowed, leaving grip to steer with
+      const fxRoom = kx * Math.sqrt(Math.max(0, lim * lim - Math.min(Fy0 * Fy0, (0.8 * lim) ** 2)));
+      let kMax = Infinity;
+      if (absOn && brake > 0.05 && !hbLocked && Math.abs(vx) > 2) {
+        // the rears put cornering first (they are light under braking): their brakes let off as
+        // far as it takes to keep the tail in line
+        const room = isRear ? kx * Math.sqrt(Math.max(0, lim * lim - Fy0 * Fy0)) * 0.8 : fxRoom;
+        kMax = (0.9 * room) / Cx;
       }
-      if (Math.abs(fLat) > latMax) {
-        // past the limit the tyre slides: force drops a little (the drift)
-        fLat = Math.sign(fLat) * latMax * 0.9;
-        wh.slide = Math.abs(vy);
-      } else wh.slide = Math.abs(vy) > 2.5 ? Math.abs(vy) : 0;
+      if ((tcs || feather) && wh.driven && !c.handbrake) kMax = Math.min(kMax, ((feather ? 0.96 : 0.92) * fxRoom) / Cx);
+
+      let sFx = 0, sFy = 0, sat = false;
+      const hs = dt / NS;
+      for (let k = 0; k < NS; k++) {
+        const om = this.omega[i];
+        const [Fx] = tyre(om);
+        // implicit in the tyre's grip so a stiff tyre doesn't make the wheel ring
+        const K = Math.hypot(Fx / kx, Fy0) < lim * 0.999 ? (Cx * r * r) / V : 0;
+        let om2 = om + (hs * (Td - Fx * r)) / (Iw + hs * K);
+        // brakes: friction toward zero, holding the wheel still if they can
+        if (Tb > 0) {
+          const dOm = (hs * Tb) / (Iw + hs * K);
+          om2 = Math.abs(om2) <= dOm ? 0 : om2 - Math.sign(om2) * dOm;
+        }
+        if (kMax < Infinity) {
+          const sLim = kMax * V;
+          const sl = om2 * r - vx;
+          if (sl > sLim) om2 = (vx + sLim) / r;
+          else if (sl < -sLim) om2 = (vx - sLim) / r;
+        }
+        this.omega[i] = om2;
+        const [fX, fY, st] = tyre(om2);
+        sFx += fX / NS;
+        sFy += fY / NS;
+        sat ||= st;
+      }
+      let fLong = sFx;
+      let fLat = sFy;
+      // rolling resistance
+      fLong -= Math.sign(vx) * Math.min(h.rolling * load * (wh.popped ? 4 : 1), (Math.abs(vx) * m) / 4 / dt);
+      // smoke and marks only when the tyre really is past its grip
+      const sWheel = Math.abs(this.omega[i] * r - vx);
+      wh.spin = sat && sWheel > 1 ? Math.min(30, sWheel) : 0;
+      wh.slide = sat ? Math.abs(vy) : 0;
       // low speed: kill sideways creep without fighting the solver
       if (speed < 1) fLat = (-vy * m) / 4 / dt * 0.5;
 
@@ -339,11 +424,21 @@ export class VehicleSim {
       const want = Math.max(-wCap, Math.min(wCap, (this.vLong * Math.tan(this.steerAngle)) / this.L));
       const err = w - want;
       // only against oversteer: the car rotating more (or the other way) than asked
-      if (Math.abs(err) > 0.04 && (Math.sign(err) === Math.sign(w) || Math.abs(w) < 0.02)) {
-        const I = body.getInertia();
-        const T = Math.max(-m * G * 2, Math.min(m * G * 2, -I * (err - Math.sign(err) * 0.04) * 6 * esc));
-        body.applyTorque(T, true);
+      const I = body.getInertia();
+      let T = 0;
+      if (Math.abs(err) > 0.04 && (Math.sign(err) === Math.sign(w) || Math.abs(w) < 0.02))
+        T = -I * (err - Math.sign(err) * 0.04) * 8 * esc;
+      // sideslip: the nose swinging out past the path (beyond ~6°, which normal cornering never
+      // reaches) is pulled back toward it, as braking the outer front wheel does
+      const slipB = Math.atan2(Math.sin(ang - velAng), Math.cos(ang - velAng));
+      // (a weaker setting, the muscle cars, lets the tail hang out to ~20° first)
+      const over = Math.abs(slipB) - (0.1 + (1 - esc) * 0.6);
+      if (over > 0) {
+        const goalW = this.pathRate - Math.sign(slipB) * over * 4;
+        const e2 = w - goalW;
+        if (Math.sign(e2) === Math.sign(slipB)) T += -I * e2 * 14 * esc;
       }
+      if (T) body.applyTorque(Math.max(-m * G * 3, Math.min(m * G * 3, T)), true);
     }
 
     // aerodynamic drag
