@@ -8,7 +8,7 @@ Code: `src/police/police.ts` (everything below), `src/ui/Hud.tsx` (stars, arrest
 Crimes count only when the police find out:
 
 - **An officer sees it.** Any cop (in a car or on foot) within 50 m with a clear line of sight,
-  or the helicopter's searchlight. Counts 1.5×.
+  or the helicopter's searchlight. Counts 1.2×.
 - **A witness phones it in.** Pedestrians who saw it call (Step 8); the report arrives when the
   call ends. The police get the crime's position, not the player's.
 - **A store camera records it.** Crimes inside stores, mini-markets, gas station stores, gun
@@ -23,8 +23,19 @@ Crimes count only when the police find out:
 | Gunfire | 10 | | Killing an officer | 100 |
 | Hit-and-run | 12 | | Carjacking | 14 |
 
-Stars: 1★ from any heat, 2★ at 25, 3★ at 65, 4★ at 130, 5★ at 240. Fleeing in plain sight adds
-a little heat over time, enough to reach 2★ on its own but no more.
+Stars: 1★ from any heat, 2★ at 60, 3★ at 180, 4★ at 400, 5★ at 800. Getting more stars is
+deliberately slow:
+
+- **One star at a time.** Any first report gives 1★, however bad the crime. After that the level
+  goes up by one star only once the heat is there *and* you have held the current level long
+  enough: 20 s at 1★, 30 s at 2★, 45 s at 3★, 60 s at 4★. Even a nonstop gunfight with the
+  police takes about two and a half minutes to reach 5★.
+- **Repeats count less.** The same kind of crime reported again within 15 s adds only 35 % of
+  its heat (killing an officer always counts in full).
+- **Shooting an officer counts once per officer.** Further hits on the same officer add nothing
+  until they die.
+
+Fleeing in plain sight adds a little heat over time, enough to reach 2★ on its own but no more.
 
 | Stars | Response |
 |---|---|

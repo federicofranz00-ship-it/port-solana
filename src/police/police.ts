@@ -34,7 +34,14 @@ const CALLS: Record<string, string> = {
   car_theft: 'a vehicle theft', carjack: 'a carjacking', break_in: 'a vehicle break-in', cop_assault: 'an officer assaulted',
   cop_shot: 'an officer shot', cop_killed: 'an officer down', witness: 'a disturbance',
 };
-const STAR_HEAT = [0, 1, 25, 65, 130, 240];
+const STAR_HEAT = [0, 1, 60, 180, 400, 800];
+/** The wanted level rises one star at a time; going from n to n+1 stars needs RISE_GAP[n] seconds at n. */
+const RISE_GAP = [0, 20, 30, 45, 60];
+/** The same kind of crime reported again within REPEAT_S seconds counts REPEAT_K as much. */
+const REPEAT_S = 15;
+const REPEAT_K = 0.35;
+/** How much more a crime counts when an officer sees it. */
+const OFFICER_K = 1.2;
 const UNITS_FOR = [0, 2, 3, 4, 5, 6];
 const CAMERA_TYPES = new Set(['store', 'minimarket', 'gas_store', 'gunshop', 'bar', 'restaurant', 'hotel', 'clinic']);
 const PHONETIC = ['Adam', 'Lincoln', 'Mary', 'Tom', 'King', 'Edward', 'Union', 'Victor'];
@@ -151,6 +158,12 @@ export class Police {
   private tackleT = 0;
   private copShotT = 99;
   private time = 0;
+  /** When the wanted level last went up. */
+  private riseT = -1e9;
+  /** When each kind of crime was last reported (repeats count less). */
+  private recent = new Map<string, number>();
+  /** Officers the player has already shot or hit (only the first hit on each counts). */
+  private hitCops = new Set<Entity>();
   private nextId = 1;
   private pending: { t: number; kind: string; p: Vec }[] = [];
   private radio: RadioLine[] = [];
@@ -206,7 +219,7 @@ export class Police {
 
   private onCrime(kind: string, p: Vec): void {
     const pts = POINTS[kind] ?? POINTS.witness;
-    if (this.officerSees(p)) return this.report(kind, p, pts * 1.5, 'officer');
+    if (this.officerSees(p)) return this.report(kind, p, pts * OFFICER_K, 'officer');
     if (this.cameras.some((c) => p[0] > c.x0 && p[0] < c.x1 && p[1] > c.y0 && p[1] < c.y1 && inPoly(p, c.poly))) {
       this.pending.push({ t: 6, kind, p });
     }
@@ -230,10 +243,14 @@ export class Police {
     const tg = this.target();
     if (!tg) return;
     const before = this.stars;
+    const last = this.recent.get(kind);
+    this.recent.set(kind, this.time);
+    if (last !== undefined && this.time - last < REPEAT_S && kind !== 'cop_killed') pts *= REPEAT_K;
     this.heat += pts;
-    let s = before;
-    while (s < 5 && this.heat >= STAR_HEAT[s + 1]) s++;
-    this.stars = Math.max(1, s);
+    if (before === 0) {
+      this.stars = 1;
+      this.riseT = this.time;
+    }
     if (how === 'officer') this.sighted(tg);
     else if (this.seenT > 3) {
       this.lastKnown = p;
@@ -246,10 +263,17 @@ export class Police {
       this.say('Dispatch', `${src} ${CALLS[kind] ?? 'a crime'} ${street ? `on ${street}` : 'in the area'}. Units respond.`);
       this.spawnT = 1.5;
       this.pursuitSaid = false;
-    } else if (this.stars > before) {
-      const msg = ['', '', 'All units, suspect is armed and dangerous.', 'Roadblocks authorised. Air support requested.', 'Air 1 en route.', 'SWAT is rolling. Use of lethal force authorised.'];
-      this.say('Dispatch', msg[this.stars] || 'Additional units responding.');
-    }
+    } else this.tryRise();
+  }
+
+  /** One more star, if the heat is there and the last rise was long enough ago. */
+  private tryRise(): void {
+    if (this.stars <= 0 || this.stars >= 5) return;
+    if (this.heat < STAR_HEAT[this.stars + 1] || this.time - this.riseT < RISE_GAP[this.stars]) return;
+    this.stars++;
+    this.riseT = this.time;
+    const msg = ['', '', 'All units, suspect is armed and dangerous.', 'Roadblocks authorised. Air support requested.', 'Air 1 en route.', 'SWAT is rolling. Use of lethal force authorised.'];
+    this.say('Dispatch', msg[this.stars] || 'Additional units responding.');
   }
 
   private hurt(victim: Entity, info: HitInfo, died: boolean): void {
@@ -270,6 +294,9 @@ export class Police {
     const t = ecs.get(victim, 'transform');
     const p: Vec = t ? [t.x, t.y] : this.lastKnown ?? [0, 0];
     const kind = died ? 'cop_killed' : info.kind === 'punch' ? 'cop_assault' : 'cop_shot';
+    // only the first hit on each officer counts as shooting them; killing them counts again
+    if (!died && this.hitCops.has(victim)) return;
+    this.hitCops.add(victim);
     this.report(kind, p, POINTS[kind], 'officer');
   }
 
@@ -295,10 +322,11 @@ export class Police {
         this.lookT = 0.2;
         if (this.look(tg)) this.sighted(tg);
       }
+      this.tryRise();
       // fleeing in plain sight slowly makes it worse (up to 2 stars on its own)
       if (this.seenT < 1 && tg.speed > 5 && this.heat < STAR_HEAT[3] - 1) {
-        this.heat = Math.min(STAR_HEAT[3] - 1, this.heat + dt * 0.35);
-        if (this.stars < 2 && this.heat >= STAR_HEAT[2]) (this.stars = 2), this.say('Dispatch', 'Suspect is evading. Additional units respond.');
+        this.heat = Math.min(STAR_HEAT[3] - 1, this.heat + dt * 0.5);
+        if (this.stars < 2 && this.heat >= STAR_HEAT[2] && this.time - this.riseT >= RISE_GAP[1]) (this.stars = 2), (this.riseT = this.time), this.say('Dispatch', 'Suspect is evading. Additional units respond.');
       }
       this.evasion(tg, dt);
     }
@@ -1130,6 +1158,8 @@ export class Police {
   private standDown(why: 'lost' | 'respray'): void {
     this.stars = 0;
     this.heat = 0;
+    this.recent.clear();
+    this.hitCops.clear();
     this.lastKnown = null;
     this.zone = null;
     this.seenT = 99;
@@ -1146,6 +1176,8 @@ export class Police {
   clear(): void {
     this.stars = 0;
     this.heat = 0;
+    this.recent.clear();
+    this.hitCops.clear();
     this.lastKnown = null;
     this.zone = null;
     this.seenT = 99;
@@ -1196,6 +1228,7 @@ export class Police {
     this.heat = STAR_HEAT[Math.min(5, stars)] + 0.5;
     const was = this.stars;
     this.stars = Math.min(5, stars);
+    this.riseT = this.time;
     this.lastKnown = tg.p;
     this.descCar = tg.car;
     this.seenT = 0;
