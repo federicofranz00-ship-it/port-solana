@@ -1,4 +1,4 @@
-# Port Solana — Style Bible
+# Project Americas — Style Bible
 
 The rules every sprite follows so that thousands of generated images look like one game.
 

@@ -51,7 +51,7 @@ function App() {
   return (
     <>
       <header>
-        <h1>Port Solana · asset gallery</h1>
+        <h1>Project Americas · asset gallery</h1>
         <a class="back" href="../../index.html">← Play the game</a>
         <p>
           {ids.length} assets · {ids.reduce((s, id) => s + m.assets[id].variants.length, 0)} variants ·{' '}

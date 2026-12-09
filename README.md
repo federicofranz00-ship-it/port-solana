@@ -1,4 +1,4 @@
-# Port Solana
+# Project Americas
 
 A 2D top-down open-world crime sandbox that runs in the browser: free roam in a fictional
 sunny coastal city, with robberies, cars you can customize, living NPCs and a wanted system.

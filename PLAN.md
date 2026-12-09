@@ -1,6 +1,6 @@
-# Port Solana — 2D Top-Down Open-World Crime Sandbox
+# Project Americas — 2D Top-Down Open-World Crime Sandbox
 
-Working title: **Port Solana** (rename any time). An original game in the open-world crime genre:
+Development name: **Project Americas** (a just-for-fun codename; the final name is still open). An original game in the open-world crime genre:
 one original protagonist, a fictional sunny coastal city, free roam only (no story yet).
 No names, characters, logos, map layout or art from any existing game.
 
@@ -122,7 +122,7 @@ Read PLAN.md. Do Step 1: scaffold the project (Vite + TypeScript + PixiJS v8 + p
 for UI), with the folder structure from PLAN.md section 2: game loop with fixed-timestep physics,
 input (keyboard, mouse, gamepad), camera with smooth follow and speed zoom, entity/system layout,
 debug overlay (FPS, entity count, physics debug draw toggled with F3). Put a placeholder player
-(circle) in a gray test world with a few boxes. Create a public GitHub repo "port-solana", push,
+(circle) in a gray test world with a few boxes. Create a public GitHub repo "port-solana" (the repo keeps that name), push,
 link it to a Vercel project so every push to main deploys, and give me the live URL.
 ```
 

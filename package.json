@@ -1,9 +1,9 @@
 {
-  "name": "port-solana",
+  "name": "project-americas",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Port Solana - a 2D top-down open-world crime sandbox",
+  "description": "Project Americas - a 2D top-down open-world crime sandbox",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

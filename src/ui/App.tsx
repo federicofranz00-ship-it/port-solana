@@ -8,7 +8,7 @@ export function App() {
 
   return (
     <>
-      <div class="brand">PORT SOLANA <span>pre-alpha</span></div>
+      <div class="brand">PROJECT AMERICAS <span>pre-alpha</span></div>
       <div class="dev-links">
         <a href="dev/editor/index.html">Map editor →</a>
         <a href="dev/gallery/index.html">Asset gallery →</a>
