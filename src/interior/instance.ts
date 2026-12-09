@@ -141,8 +141,8 @@ export class InteriorInstance {
     const doorEnds: Vec[] = p.doors.flatMap((d) => [d.a, d.b]);
     const nearDoor = (q: Vec) => doorEnds.some((e) => dist(e, q) < 0.06);
     const box = (c: Vec, hx: number, hy: number, angle: number) => {
-      if (hx < 0.02 || hy < 0.02) return;
-      body.createFixture({ shape: new Box(hx, hy, Vec2(c[0], c[1]), angle), friction: 0.4, filterCategoryBits: CAT.STATIC });
+      if (hx < 0.02 || hy < 0.02) return null;
+      return body.createFixture({ shape: new Box(hx, hy, Vec2(c[0], c[1]), angle), friction: 0.4, filterCategoryBits: CAT.STATIC });
     };
     for (const s of p.walls) {
       const d = norm(sub(s.b, s.a));
@@ -165,7 +165,9 @@ export class InteriorInstance {
       // collide with what is drawn: sprites are fitted inside the footprint keeping their shape
       const [w, d] = this.drawnSize(it.type);
       const [fw, fd] = it.rot % 2 ? [d, w] : [w, d];
-      box(it.c, fw / 2 - 0.04, fd / 2 - 0.04, 0);
+      const fx = box(it.c, fw / 2 - 0.04, fd / 2 - 0.04, 0);
+      // low furniture: bullets and eyes pass over it (see Combat.ray)
+      if (fx && !s.tall) fx.setUserData({ low: true });
     }
     for (const d of p.doors) if (d.exterior) this.addDoor(d);
     const want = this.interiorDoors;
@@ -245,7 +247,7 @@ export class InteriorInstance {
     if (!glass) view.circle(len * K * 0.36, 0, 3.5).fill(0xd8c27a);
     view.circle((-len / 2) * K, 0, 4).fill(0x2a2a2a);
     view.scale.set(1 / K);
-    view.zIndex = 12;
+    view.zIndex = 9;
     this.doorLayer.addChild(view);
     this.leaves.push({ door, body, joint, view, locked });
   }
@@ -268,7 +270,7 @@ export class InteriorInstance {
     view.scale.set(1 / K);
     view.position.set(cW[0], cW[1]);
     view.rotation = ang;
-    view.zIndex = 12;
+    view.zIndex = 9;
     this.doorLayer.addChild(view);
     const g: Garage = { door, body, view, c: cW };
     this.garages.push(g);

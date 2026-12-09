@@ -14,6 +14,8 @@ export interface ItemSpec {
   hidden?: boolean;
   /** Draw order inside the room (higher on top). */
   z?: number;
+  /** Taller than a gun held at chest height: stops bullets. Everything else (desks, tables, counters, beds) is shot over. */
+  tall?: boolean;
 }
 
 export const ITEMS = {
@@ -24,23 +26,23 @@ export const ITEMS = {
   tv_stand: { w: 1.6, d: 0.45, collide: true, color: 0x2a2a2e },
   rug: { w: 2.2, d: 1.5, collide: false, color: 0x9a5a4a, floor: true },
   plant: { w: 0.55, d: 0.55, collide: true, color: 0x3f7a3a, z: 2 },
-  bookshelf: { w: 1.2, d: 0.4, collide: true, color: 0x6a4a2a },
+  bookshelf: { w: 1.2, d: 0.4, collide: true, color: 0x6a4a2a, tall: true },
   // bedroom
   bed_double: { w: 1.6, d: 2.1, collide: true, color: 0xd8d2c4 },
   bed_single: { w: 1.0, d: 2.0, collide: true, color: 0xc8d2d8 },
   nightstand: { w: 0.5, d: 0.45, collide: true, color: 0x7a5a3a },
-  wardrobe: { w: 1.2, d: 0.6, collide: true, color: 0x6a4a2a },
+  wardrobe: { w: 1.2, d: 0.6, collide: true, color: 0x6a4a2a, tall: true },
   dresser: { w: 1.2, d: 0.5, collide: true, color: 0x7a5a3a },
   // kitchen / dining
   kitchen_counter: { w: 1.8, d: 0.62, collide: true, color: 0xb8b2a6 },
   stove: { w: 0.75, d: 0.65, collide: true, color: 0x3a3a3e },
-  fridge: { w: 0.8, d: 0.75, collide: true, color: 0xe6e6e6 },
+  fridge: { w: 0.8, d: 0.75, collide: true, color: 0xe6e6e6, tall: true },
   dining_set: { w: 1.8, d: 1.6, collide: true, color: 0x8a6a4a },
   // bathroom
   toilet: { w: 0.45, d: 0.7, collide: true, color: 0xf2f2f2 },
   bath_sink: { w: 0.6, d: 0.45, collide: true, color: 0xf2f2f2 },
   bathtub: { w: 1.7, d: 0.8, collide: true, color: 0xf0f4f6 },
-  shower: { w: 0.9, d: 0.9, collide: true, color: 0xcfe0ea },
+  shower: { w: 0.9, d: 0.9, collide: true, color: 0xcfe0ea, tall: true },
   washer: { w: 0.65, d: 0.65, collide: true, color: 0xe8e8e8 },
   // office
   desk_set: { w: 1.4, d: 1.25, collide: true, color: 0x8a7a64 },
@@ -53,12 +55,12 @@ export const ITEMS = {
   // retail
   store_counter: { w: 2.4, d: 0.8, collide: true, color: 0xb88a5a },
   // roof
-  ac_unit: { w: 1.6, d: 1.6, collide: true, color: 0xc9ced4, hidden: true },
-  shelf_gondola: { w: 2.6, d: 0.9, collide: true, color: 0xd0c8b8 },
-  wall_shelf: { w: 2.0, d: 0.5, collide: true, color: 0xc8b89a },
-  drinks_cooler: { w: 2.0, d: 0.8, collide: true, color: 0xb8d8e8 },
+  ac_unit: { w: 1.6, d: 1.6, collide: true, color: 0xc9ced4, hidden: true, tall: true },
+  shelf_gondola: { w: 2.6, d: 0.9, collide: true, color: 0xd0c8b8, tall: true },
+  wall_shelf: { w: 2.0, d: 0.5, collide: true, color: 0xc8b89a, tall: true },
+  drinks_cooler: { w: 2.0, d: 0.8, collide: true, color: 0xb8d8e8, tall: true },
   gun_case: { w: 2.0, d: 0.7, collide: true, color: 0x6a7a84 },
-  gun_rack: { w: 2.4, d: 0.4, collide: true, color: 0x4a3a2a },
+  gun_rack: { w: 2.4, d: 0.4, collide: true, color: 0x4a3a2a, tall: true },
   // food & drink
   table_4: { w: 1.5, d: 1.5, collide: true, color: 0x8a6a4a },
   bar_counter: { w: 3.0, d: 0.8, collide: true, color: 0x6a3a2a },
@@ -67,7 +69,7 @@ export const ITEMS = {
   pro_stove: { w: 1.4, d: 0.9, collide: true, color: 0x8a9096 },
   prep_table: { w: 1.6, d: 0.7, collide: true, color: 0xc0c6cc },
   // industrial
-  pallet_rack: { w: 3.6, d: 1.1, collide: true, color: 0x3a5a8a },
+  pallet_rack: { w: 3.6, d: 1.1, collide: true, color: 0x3a5a8a, tall: true },
   pallets: { w: 1.2, d: 1.2, collide: true, color: 0x9a7a4a },
   boxes: { w: 1.0, d: 0.8, collide: true, color: 0xa88a5a },
   workbench: { w: 2.0, d: 0.8, collide: true, color: 0x7a6a54 },

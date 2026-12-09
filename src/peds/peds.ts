@@ -72,6 +72,8 @@ export interface Ped {
   anchor?: Anchor;
   /** Building the person lives/works in (occupants). */
   inside?: string;
+  /** Building whose doorway a street person is stepping through (drawn under its roof meanwhile). */
+  doorway?: Building;
   hp: number;
   threat: Vec;
   reactAt: number;
@@ -302,6 +304,7 @@ export class Peds {
       if (!d) return;
       const at: Vec = [d.at[0] - d.n[0] * 0.25, d.at[1] - d.n[1] * 0.25];
       const pd = this.make(at[0], at[1], 'walker');
+      pd.doorway = d.b;
       pd.fadeIn = 0;
       this.game.ecs.req(pd.e, 'view').alpha = 0;
       pd.goal = `out of ${d.b.type}`;
@@ -381,6 +384,7 @@ export class Peds {
   }
 
   private enterDoor(pd: Ped, d: Door): void {
+    pd.doorway = d.b;
     const inside: Vec = [d.at[0] - d.n[0] * 0.45, d.at[1] - d.n[1] * 0.45];
     pd.path = [inside];
     pd.cross = [undefined];
@@ -1659,6 +1663,16 @@ export class Peds {
       this.lastPhase = bd.phase;
     }
 
+    // someone stepping through a doorway is under the roof while inside the walls
+    for (const pd of this.peds.values()) {
+      if (!pd.doorway || pd.inside) continue;
+      const view = ecs.get(pd.e, 'view');
+      const P = this.pos(pd.e);
+      const under = pointInPoly(P, pd.doorway.poly);
+      if (view) view.zIndex = under ? 9 : Z_CHARACTER;
+      if (!under && pd.act !== 'enter' && this.awayFrom(P, pd.doorway.poly, 1.5)) pd.doorway = undefined;
+    }
+
     // occupants are seen only from inside their building
     for (const pd of this.peds.values()) {
       if (!pd.inside) continue;
@@ -1727,6 +1741,17 @@ export class Peds {
       this.lastClock = label;
       uiStore.set({ clock: label });
     }
+  }
+
+  /** Is P at least `m` metres outside the polygon's edges? */
+  private awayFrom(P: Vec, poly: Vec[], m: number): boolean {
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[j], b = poly[i];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((P[0] - a[0]) * dx + (P[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(a[0] + t * dx - P[0], a[1] + t * dy - P[1]) < m) return false;
+    }
+    return true;
   }
 
   occupantVisible(pd: Ped): boolean {

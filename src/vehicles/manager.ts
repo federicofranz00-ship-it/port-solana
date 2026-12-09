@@ -179,8 +179,10 @@ export class VehicleManager {
         c.steer = Math.abs(ax.x) > 0.05 ? ax.x : 0;
         if (input.held('left') || input.held('right')) c.steer = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
         c.handbrake = input.held('handbrake');
+        c.keys = key > 0 || input.held('left') || input.held('right');
       } else if (isPlayer) {
         // getting out: pull up
+        c.keys = false;
         c.throttle = 0;
         c.steer = 0;
         c.brake = 1;

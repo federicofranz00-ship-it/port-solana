@@ -262,12 +262,17 @@ export class Combat {
   // --- shooting ---------------------------------------------------------------------------------------
 
   /** First solid thing on the segment a→b (sensors, the shooter and inactive bodies skipped). */
-  ray(a: Vec, b: Vec, ignore: Set<Body>): { body: Body; point: Vec; normal: Vec } | null {
+  /**
+   * First thing on the line a→b. Low furniture (desks, tables, counters) is passed over unless
+   * `low` is set (cover for someone crouching right behind it).
+   */
+  ray(a: Vec, b: Vec, ignore: Set<Body>, low = false): { body: Body; point: Vec; normal: Vec } | null {
     let best: { body: Body; point: Vec; normal: Vec } | null = null;
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-3) return null;
     this.game.physics.world.rayCast({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, (fix, p, n, frac) => {
       const body = fix.getBody();
       if (fix.isSensor() || ignore.has(body)) return -1;
+      if (!low && (fix.getUserData() as { low?: boolean } | null)?.low) return -1;
       const ud = body.getUserData() as { kind?: string; entity?: Entity } | undefined;
       if (ud?.entity !== undefined && this.game.ecs.get(ud.entity, 'health')?.dead) return -1; // bodies on the ground
       best = { body, point: [p.x, p.y], normal: [n.x, n.y] };
@@ -378,7 +383,7 @@ export class Combat {
         const vt = ecs.get(victim, 'transform');
         if (vc?.crouch && vt && Math.random() < 0.78) {
           const back: Vec = [vt.x - dir[0] * 1.4, vt.y - dir[1] * 1.4];
-          const cover = this.ray([vt.x, vt.y], back, new Set([hit.body]));
+          const cover = this.ray([vt.x, vt.y], back, new Set([hit.body]), true);
           if (cover && (cover.body.isStatic() || (cover.body.getUserData() as { kind?: string } | undefined)?.kind === 'vehicle')) hit = { ...cover, body: cover.body };
         }
       }

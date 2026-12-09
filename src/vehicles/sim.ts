@@ -20,6 +20,8 @@ export interface Controls {
   /** -1 left .. 1 right */
   steer: number;
   handbrake: boolean;
+  /** The driver is on a keyboard (digital brake and steering): ABS is always on, and braking eases the steering. */
+  keys?: boolean;
 }
 
 export interface WheelState {
@@ -37,6 +39,12 @@ export interface WheelState {
 }
 
 const G = 9.81;
+/** Every car's brakes are this much stronger than its brakeTorque. */
+const BRAKE_TORQUE_K = 2;
+/** Under braking the tyres take this much more force along their length (shorter stops). */
+const BRAKE_GRIP = 1.5;
+/** A keyboard driver braking hard gets this share of the steering lock. */
+const KEY_BRAKE_STEER = 0.4;
 /** Extra pull at low speed (fraction of engine torque), fading out by ~120 km/h: arcade punch. */
 const PUNCH = 0.6;
 /** Extra grip along the tyre (driving and braking) at a standstill, fading out by ~110 km/h. */
@@ -92,6 +100,8 @@ export class VehicleSim {
   private pathRate = 0;
   /** Sprung body: the acceleration the springs have taken up so far (m/s²) and its rate. */
   private sx = 0;
+  /** Two wheels: it leans into turns, so no load moves across (the four-wheel model's "track" is only the tyre width). */
+  private bike = false;
   private sy = 0;
   private svx = 0;
   private svy = 0;
@@ -147,6 +157,7 @@ export class VehicleSim {
     this.yawInertia = this.h.yawInertia ?? f[2];
     this.relax = this.h.relax ?? f[3];
     this.rollGain = model.bike ? 0 : (this.h.roll ?? f[4]);
+    this.bike = !!model.bike;
     this.Iw = 0.01 * this.h.mass * this.h.wheelRadius * this.h.wheelRadius;
     this.Ie = 0.00012 * this.h.mass;
   }
@@ -285,19 +296,24 @@ export class VehicleSim {
     const peakSlip = h.grip / h.cornering;
     const gripLock = (this.L * muG * 1.1) / Math.max(1, speed * speed) + peakSlip * 0.6;
     const lock = Math.min(h.steerLock / (1 + speed / 22), Math.max(gripLock, 0.035));
-    const goal = c.steer * lock;
+    const keyBrake = !!c.keys && this.braking && this.gear > 0 && !c.handbrake;
+    const goal = c.steer * lock * (keyBrake ? 1 - (1 - KEY_BRAKE_STEER) * Math.min(1, brake) : 1);
     const ds = goal - this.steerAngle;
     const rate = h.steerSpeed * Math.max(0.3, Math.min(1, lock / h.steerLock));
     const maxD = rate * dt * (Math.abs(goal) < Math.abs(this.steerAngle) ? 1.6 : 1);
     this.steerAngle += Math.max(-maxD, Math.min(maxD, ds));
 
     // --- loads with weight transfer ----------------------------------------------------------
+    // (the strong arcade brakes shift no more weight than a 0.5 g stop would: the rears keep
+    // enough grip to hold the tail in line while braking into a turn)
+    const brakingFwd = this.braking && !this.lineLock && !c.handbrake && this.gear > 0;
     const wTot = m * G;
-    const longT = (m * this.sx * h.cgHeight) / this.L;
+    const sxT = brakingFwd ? Math.max(this.sx, -0.5 * G) : this.sx;
+    const longT = (m * sxT * h.cgHeight) / this.L;
     const front = Math.min(0.85 * wTot, Math.max(0.15 * wTot, (wTot * this.b) / this.L - longT));
     const rear = wTot - front;
     const track = this.model.axles.halfTrack * 2;
-    const latT = (m * this.sy * h.cgHeight) / track;
+    const latT = this.bike ? 0 : (m * this.sy * h.cgHeight) / track;
     // lateral transfer split by axle, never lifting a wheel past its share
     const lf = Math.max(-front * 0.45, Math.min(front * 0.45, latT * (front / wTot)));
     const lr = Math.max(-rear * 0.45, Math.min(rear * 0.45, latT * (rear / wTot)));
@@ -305,8 +321,8 @@ export class VehicleSim {
 
     const rearBias = h.drivetrain === 'AWD' ? (h.rearBias ?? 0.6) : 0;
     const p = body.getPosition();
-    const absOn = h.abs || this.assist;
-    const kx = 1 + TRACTION * Math.max(0, 1 - speed / 30);
+    const absOn = h.abs || this.assist || !!c.keys;
+    const kx = (1 + TRACTION * Math.max(0, 1 - speed / 30)) * (brakingFwd ? BRAKE_GRIP : 1);
     // no traction control: the tyres light up when you floor it, and after about a second the
     // driver feathers the throttle so it hooks up (a burnout on the brake is never caught)
     const spinning = this.wheels.some((wh) => wh.driven && wh.spin > 3);
@@ -361,16 +377,20 @@ export class VehicleSim {
       let Td = 0;
       if (wh.driven) Td = wheelT * (h.drivetrain === 'AWD' ? (isRear ? rearBias : 1 - rearBias) / 2 : 1 / driven.length);
       const brakeShare = (isRear ? 1 - h.brakeBias : h.brakeBias) / 2;
-      let Tb = this.lineLock && isRear ? 0 : (brake * h.brakeTorque * brakeShare) * (this.lineLock ? 1.6 : 1);
+      let Tb = this.lineLock && isRear ? 0 : (brake * h.brakeTorque * BRAKE_TORQUE_K * brakeShare) * (this.lineLock ? 1.6 : 1);
       if (hbLocked) Tb = Math.max(Tb, h.brakeTorque * 0.6);
       const Iw = this.Iw + (wh.driven ? IeWheel : 0);
       // ABS / traction control: the largest slip ratio allowed, leaving grip to steer with
-      const fxRoom = kx * Math.sqrt(Math.max(0, lim * lim - Math.min(Fy0 * Fy0, (0.8 * lim) ** 2)));
+      // (braking hard, the brakes come first: less of the grip is kept back for steering)
+      const keep = brakingFwd ? 0.8 - 0.3 * Math.min(1, brake) : 0.8;
+      const fxRoom = kx * Math.sqrt(Math.max(0, lim * lim - Math.min(Fy0 * Fy0, (keep * lim) ** 2)));
       let kMax = Infinity;
       if (absOn && brake > 0.05 && !hbLocked && Math.abs(vx) > 2) {
         // the rears put cornering first (they are light under braking): their brakes let off as
         // far as it takes to keep the tail in line
-        const room = isRear ? kx * Math.sqrt(Math.max(0, lim * lim - Fy0 * Fy0)) * 0.8 : fxRoom;
+        // (on a keyboard, braking in a turn, the rears hold back further still: no spinning out)
+        const rearK = c.keys && Math.abs(this.steerAngle) > 0.01 ? 0.15 : 0.8;
+        const room = isRear ? kx * Math.sqrt(Math.max(0, lim * lim - Fy0 * Fy0)) * rearK : fxRoom;
         kMax = (0.9 * room) / Cx;
       }
       if ((tcs || feather) && wh.driven && !c.handbrake) kMax = Math.min(kMax, ((feather ? 0.96 : 0.92) * fxRoom) / Cx);

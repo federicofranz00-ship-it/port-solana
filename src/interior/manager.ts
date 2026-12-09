@@ -19,7 +19,8 @@ const CELL = 32;
 
 const Z_INTERIOR_PLAYER = 37;
 const Z_DOOR_INSIDE = 36;
-const Z_DOOR_OUTSIDE = 12;
+// under the roofs (Z.BUILDING = 10): from outside only the part of a leaf that swings out past the wall shows
+const Z_DOOR_OUTSIDE = 9;
 
 const TYPE_LABEL: Record<Building['type'], string> = {
   store: 'Store', minimarket: 'Mini-market', gunshop: 'Gun shop', gas_store: 'Gas station store', restaurant: 'Restaurant', bar: 'Bar',
