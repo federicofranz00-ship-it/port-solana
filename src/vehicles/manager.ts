@@ -236,13 +236,14 @@ export class VehicleManager {
       if (!v) {
         // a person hit hard by something (usually a car): knocked down
         const rig = ecs.get(h.e, 'rig');
-        const other = h.other as { kind?: string } | undefined;
+        const other = h.other as { kind?: string; entity?: Entity } | undefined;
         if (rig && other?.kind === 'vehicle' && h.impulse > 260) {
           rig.fall(1.8);
+          this.game.peds?.hitByCar(h.e, other.entity, h.impulse);
           this.audio.hit('thud', h.impulse / 800, h.point[0], h.point[1]);
           if (ecs.has(h.e, 'player')) this.game.camera.shake(0.25);
           const npc = ecs.get(h.e, 'npc');
-          if (npc && npc.mode !== 'seated') (npc.mode = 'flee'), (npc.t = 8);
+          if (npc && npc.mode !== 'seated' && npc.mode !== 'ped') (npc.mode = 'flee'), (npc.t = 8);
         }
         continue;
       }
@@ -325,8 +326,10 @@ export class VehicleManager {
       r.flash = Math.max(0, r.flash - dt * 4);
       r.burnt = v.burnt;
       v.view.update(r, dt);
-      v.view.beams.position.copyFrom(view.position);
-      v.view.beams.rotation = view.rotation;
+      if (!v.view.beams.destroyed) {
+        v.view.beams.position.copyFrom(view.position);
+        v.view.beams.rotation = view.rotation;
+      }
 
       // alarm: honks in bursts
       if (alarm) {

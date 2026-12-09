@@ -16,6 +16,7 @@ export function App() {
       </div>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
       {s.location && <div class="location">{s.location}</div>}
+      {s.clock && <div class="clock">{s.clock}</div>}
       {s.prompts.length > 0 && (
         <div class="prompts">
           {s.prompts.map((p) => (
@@ -135,6 +136,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars · <kbd>Click</kbd> punch</div>
       <div><kbd>Tab</kbd> / <kbd>I</kbd> inventory · <kbd>Q</kbd> at the back: trunk</div>
       <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
+      <div><kbd>Right mouse</kbd> at someone: threaten · <kbd>E</kbd> take wallet</div>
       <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
       <div class="muted">Gamepad supported</div>
     </div>

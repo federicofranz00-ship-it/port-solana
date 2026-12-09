@@ -1,7 +1,7 @@
 import type { Body } from 'planck';
 import type { Container } from 'pixi.js';
 import type { ECS } from '../engine/ecs';
-import type { CharacterRig } from './rig';
+import type { CharacterRig, Pose } from './rig';
 import type { Vehicle } from '../vehicles/vehicle';
 import type { Npc } from './npc';
 
@@ -32,6 +32,8 @@ export interface Character {
   prevFacing: number;
   /** Building level the character is on: 0 = ground, n = floor n, -1 = outdoors. */
   level: number;
+  /** Activity pose (NPCs: phone, filming, carrying...). */
+  pose?: Pose;
 }
 
 /** Everything a component can be. Add new component types here. */

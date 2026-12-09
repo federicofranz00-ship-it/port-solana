@@ -78,7 +78,16 @@ interface Agent {
   rageNear: number;
   honkReq: boolean;
   bus?: { dwell: number; served: Set<string> };
+  /** Pull over at the kerb at `s` on lane `lane` (taxi fares, drop-offs, parking). */
+  pull?: Pull;
   lastS: number;
+}
+
+interface Pull {
+  lane: string;
+  s: number;
+  state: 'go' | 'stopped';
+  cb: (st: 'stopped' | 'missed') => void;
 }
 
 export interface TrafficStats {
@@ -99,6 +108,8 @@ export class Traffic {
   private weights: [string, number][];
   private wsum: number;
   private playerHornT = 0;
+  /** A bus has just come to a halt at a stop (pedestrians board and alight). */
+  onBusStop: ((stop: BusStop, bus: Entity) => void) | null = null;
 
   constructor(private game: Game) {
     const geo = game.map!.geo;
@@ -195,6 +206,12 @@ export class Traffic {
     v.occupants.add(npc);
     const sp = lane.speed * 0.7;
     game.ecs.req(e, 'body').setLinearVelocity({ x: t[0] * sp, y: t[1] * sp });
+    const a = this.makeAgent(e, v, lane, s, sp);
+    if (id === 'bus') (a.bus = { dwell: 0, served: new Set() }), (a.cruise = 0.85);
+    return a;
+  }
+
+  private makeAgent(e: Entity, v: Vehicle, lane: Lane, s: number, sp: number): Agent {
     const aggr = Math.random() ** 1.6;
     const a: Agent = {
       e, v, path: [{ line: lane.line, lane }], s, dev: 0, next: null, mood: 'drive', moodT: 0, aggr,
@@ -202,15 +219,137 @@ export class Traffic {
       revT: 0, thinkT: Math.random() * 0.1, vT: sp, leader: null, blockedT: 0, off: 0, offGoal: 0, passT: 0, changeT: 0,
       changeCool: 0, swerveT: 0, swerving: false, rageNear: 0, honkReq: false, lastS: s,
     };
-    if (id === 'bus') (a.bus = { dwell: 0, served: new Set() }), (a.cruise = 0.85);
     this.plan(a);
     this.agents.set(e, a);
     return a;
   }
 
+  // --- hooks for pedestrians -------------------------------------------------------------------
+
+  /** A pedestrian has got into a parked car and drives it off: it joins the traffic. */
+  adopt(e: Entity, driver: Entity): boolean {
+    const { ecs } = this.game;
+    const v = ecs.get(e, 'vehicle');
+    const body = ecs.get(e, 'body');
+    if (!v || !body || this.agents.has(e)) return false;
+    const pos = body.getPosition();
+    const ang = body.getAngle();
+    const n = this.graph.nearest([pos.x, pos.y], ang, 6);
+    if (!n) return false;
+    const t = n.lane.line.at(n.s).t;
+    if (Math.cos(ang) * t[0] + Math.sin(ang) * t[1] < 0.3) return false;
+    v.ai = true;
+    v.sim.engineOn = true;
+    v.driver = driver;
+    v.occupants.add(driver);
+    seatNpc(this.game, driver);
+    const a = this.makeAgent(e, v, n.lane, n.s, 0);
+    a.v.indicator = 'left';
+    a.changeT = 2;
+    return true;
+  }
+
+  /** Is this a traffic car (driven by the AI)? */
+  driving(e: Entity): boolean {
+    return this.agents.has(e);
+  }
+
+  /** Traffic cars within r of p (optionally one model only). */
+  near(p: Vec, r: number, model?: string): Entity[] {
+    const out: Entity[] = [];
+    for (const a of this.agents.values()) {
+      if (model && a.v.model.id !== model) continue;
+      const t = this.game.ecs.get(a.e, 'transform');
+      if (t && Math.hypot(t.x - p[0], t.y - p[1]) < r) out.push(a.e);
+    }
+    return out;
+  }
+
+  /**
+   * Asks a traffic car to pull up at the kerb beside point p (within ~3.5 m of its kerb lane,
+   * ahead of it). The callback says when it has stopped, or that it could not.
+   */
+  requestStop(e: Entity, p: Vec, cb: (st: 'stopped' | 'missed') => void, minAhead = 14): boolean {
+    const a = this.agents.get(e);
+    if (!a || a.pull || a.bus || a.mood !== 'drive') return false;
+    for (let i = 0; i < a.path.length; i++) {
+      const l = a.path[i].lane;
+      if (!l || l.index !== l.count - 1) continue;
+      const pr = l.line.project(p);
+      if (pr.d > 3.8 || pr.s < 8 || pr.s > l.line.length - (l.stopBeforeEnd ?? 0) - 6) continue;
+      if (i === 0 && pr.s - a.s < minAhead) continue;
+      a.pull = { lane: l.id, s: pr.s, state: 'go', cb };
+      return true;
+    }
+    return false;
+  }
+
+  /** Where a traffic car could pull over ahead of itself (for drop-offs and parking). */
+  kerbAhead(e: Entity, ahead = 28): Vec | null {
+    const a = this.agents.get(e);
+    if (!a || a.pull || a.bus || a.mood !== 'drive') return null;
+    const l = a.path[0].lane;
+    if (!l || l.index !== l.count - 1) return null;
+    const s = a.s + ahead;
+    if (s > l.line.length - (l.stopBeforeEnd ?? 0) - 10) return null;
+    const { p, t } = l.line.at(s);
+    return [p[0] - t[1] * 1.6, p[1] + t[0] * 1.6];
+  }
+
+  /** The car stopped for a pull-over drives on. */
+  resume(e: Entity): void {
+    const a = this.agents.get(e);
+    if (!a?.pull) return;
+    a.pull = undefined;
+    a.offGoal = 0;
+    a.v.indicator = 'left';
+    a.changeT = 1.5;
+  }
+
+  /** The AI lets go of a car whose driver has left it parked. */
+  park(e: Entity): void {
+    const a = this.agents.get(e);
+    if (a) this.release(a);
+    const v = this.game.ecs.get(e, 'vehicle');
+    if (v) (v.sim.engineOn = false), (v.indicator = 'off');
+  }
+
+  private pullOver(a: Agent, lane: Lane, v: number): number {
+    const P = a.pull!;
+    if (P.state === 'stopped') {
+      a.v.indicator = 'right';
+      return 0;
+    }
+    if (lane.id !== P.lane) {
+      if (!a.path.some((x) => x.lane?.id === P.lane)) {
+        a.pull = undefined;
+        P.cb('missed');
+      }
+      return Infinity;
+    }
+    const d = P.s - a.s;
+    if (d < -3) {
+      a.pull = undefined;
+      a.offGoal = 0;
+      P.cb('missed');
+      return Infinity;
+    }
+    if (d < 40) {
+      a.v.indicator = 'right';
+      if (!a.passE) a.offGoal = 0.5;
+    }
+    if (d < 1.4 && v < 0.4) {
+      P.state = 'stopped';
+      P.cb('stopped');
+      return 0;
+    }
+    return d < 40 ? stopSpeed(d + 0.6) : Infinity;
+  }
+
   /** Stops driving a car (carjacked, wrecked, driver gone): it becomes an ordinary car. */
   private release(a: Agent): void {
     this.agents.delete(a.e);
+    this.dropPull(a);
     if (this.game.ecs.has(a.e, 'vehicle')) {
       a.v.ai = false;
       a.v.indicator = a.v.driver === null ? 'off' : a.v.indicator;
@@ -218,8 +357,16 @@ export class Traffic {
     }
   }
 
+  private dropPull(a: Agent): void {
+    if (!a.pull) return;
+    const cb = a.pull.cb;
+    a.pull = undefined;
+    cb('missed');
+  }
+
   private despawn(a: Agent): void {
     this.agents.delete(a.e);
+    this.dropPull(a);
     this.game.vehicles!.despawn(a.e);
   }
 
@@ -492,14 +639,15 @@ export class Traffic {
       }
       // buses: pull up at the stop
       if (a.bus) vT = Math.min(vT, this.busStop(a, seg.lane, v));
-    }
+      if (a.pull) vT = Math.min(vT, this.pullOver(a, seg.lane, v));
+    } else if (a.pull?.state === 'stopped') vT = 0;
 
     const vFree = vT;
     if (L) vT = Math.min(vT, follow(L.gap, L.v, v));
 
     // stuck behind something that is not going anywhere
     const la = L?.agent ? this.agents.get(L.e!) : undefined;
-    const dead = !L?.agent || (la !== undefined && (la.stuckT > 6 || la.mood === 'stunned'));
+    const dead = !L?.agent || (la !== undefined && (la.stuckT > 6 || la.mood === 'stunned' || la.pull?.state === 'stopped' || (la.bus !== undefined && la.bus.dwell > 0)));
     if (L && !L.ped && vFree > 2 && a.blockedT > (L.player ? 4 : 2.2) && dead) this.getAround(a, L, p, v, seg.lane);
     if (a.passE !== undefined) {
       a.passT -= 0.1;
@@ -787,6 +935,7 @@ export class Traffic {
     if (!stop) return Infinity;
     const d = stop.s - (a.s + a.v.model.length / 2);
     if (d < 1.2 && v < 0.4) {
+      if (b.dwell === 0) this.onBusStop?.(stop, a.e);
       b.dwell += 0.1;
       a.v.indicator = 'right';
       if (b.dwell > 6) {

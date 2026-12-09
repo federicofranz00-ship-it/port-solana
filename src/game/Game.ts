@@ -23,6 +23,7 @@ import { InteriorManager } from '../interior/manager';
 import { VehicleManager } from '../vehicles/manager';
 import { npcSystem } from './npc';
 import { Traffic } from '../traffic/traffic';
+import { Peds } from '../peds/peds';
 
 /** Owns every engine service and runs the systems in order. */
 export class Game {
@@ -46,6 +47,7 @@ export class Game {
   interiors?: InteriorManager;
   vehicles?: VehicleManager;
   traffic?: Traffic;
+  peds?: Peds;
   readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
@@ -98,6 +100,7 @@ export class Game {
       this.traffic?.setDensity(d);
       uiStore.set({ density: d });
     };
+    this.peds = new Peds(this);
     this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
 
     this.loop = new GameLoop({
@@ -110,6 +113,7 @@ export class Game {
   private fixedUpdate(dt: number): void {
     if (this.paused || this.minimap?.bigOpen) return;
     playerControlSystem(this, dt);
+    this.peds?.fixed(dt);
     npcSystem(this, dt);
     this.traffic?.fixed(dt);
     this.vehicles?.fixed(dt);
@@ -144,6 +148,7 @@ export class Game {
     if (!this.paused && !this.minimap?.bigOpen) {
       playerActionSystem(this, dt);
       this.interiors?.update(dt);
+      this.peds?.update(dt);
       this.vehicles?.update(dt);
     }
     this.interactions.update(this.input, dt, !this.paused);
@@ -180,7 +185,7 @@ export class Game {
         zoom: this.camera.zoom,
         device: this.input.padConnected ? `${this.input.lastDevice} (pad connected)` : this.input.lastDevice,
         renderer: this.app.renderer.name,
-        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors, ${this.vehicles?.count ?? 0} cars (${this.traffic?.agents.size ?? 0} traffic), ${this.vehicles?.effects.count ?? 0} particles` : '-',
+        map: this.map ? `${this.map.renderer.stats.chunks} chunks, ${this.map.renderer.stats.objects} objects, ${this.interiors?.liveCount ?? 0} interiors, ${this.vehicles?.count ?? 0} cars (${this.traffic?.agents.size ?? 0} traffic), ${this.peds?.count ?? 0} people (${this.peds?.life.count ?? 0} inside), ${this.vehicles?.effects.count ?? 0} particles` : '-',
       },
     });
   }

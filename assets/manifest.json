@@ -5024,6 +5024,276 @@
       "published": {
         "main": "sprites/itm_soda.png"
       }
+    },
+    "chr_hoodie_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_0.png",
+          "files": {
+            "torso": "variants/chr_hoodie_parts/v1_torso.png",
+            "head": "variants/chr_hoodie_parts/v1_head.png",
+            "arm_l": "variants/chr_hoodie_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_hoodie_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_hoodie_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_hoodie_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_hoodie_parts__torso.png",
+        "head": "sprites/chr_hoodie_parts__head.png",
+        "arm_l": "sprites/chr_hoodie_parts__arm_l.png",
+        "arm_r": "sprites/chr_hoodie_parts__arm_r.png",
+        "foot_l": "sprites/chr_hoodie_parts__foot_l.png",
+        "foot_r": "sprites/chr_hoodie_parts__foot_r.png"
+      }
+    },
+    "chr_delivery_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_1.png",
+          "files": {
+            "torso": "variants/chr_delivery_parts/v1_torso.png",
+            "head": "variants/chr_delivery_parts/v1_head.png",
+            "arm_l": "variants/chr_delivery_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_delivery_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_delivery_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_delivery_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_delivery_parts__torso.png",
+        "head": "sprites/chr_delivery_parts__head.png",
+        "arm_l": "sprites/chr_delivery_parts__arm_l.png",
+        "arm_r": "sprites/chr_delivery_parts__arm_r.png",
+        "foot_l": "sprites/chr_delivery_parts__foot_l.png",
+        "foot_r": "sprites/chr_delivery_parts__foot_r.png"
+      }
+    },
+    "chr_suit_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_2.png",
+          "files": {
+            "torso": "variants/chr_suit_parts/v1_torso.png",
+            "head": "variants/chr_suit_parts/v1_head.png",
+            "arm_l": "variants/chr_suit_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_suit_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_suit_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_suit_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_suit_parts__torso.png",
+        "head": "sprites/chr_suit_parts__head.png",
+        "arm_l": "sprites/chr_suit_parts__arm_l.png",
+        "arm_r": "sprites/chr_suit_parts__arm_r.png",
+        "foot_l": "sprites/chr_suit_parts__foot_l.png",
+        "foot_r": "sprites/chr_suit_parts__foot_r.png"
+      }
+    },
+    "chr_clerk_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_3.png",
+          "files": {
+            "torso": "variants/chr_clerk_parts/v1_torso.png",
+            "head": "variants/chr_clerk_parts/v1_head.png",
+            "arm_r": "variants/chr_clerk_parts/v1_arm_r.png",
+            "arm_l": "variants/chr_clerk_parts/v1_arm_l.png",
+            "foot_l": "variants/chr_clerk_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_clerk_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_clerk_parts__torso.png",
+        "head": "sprites/chr_clerk_parts__head.png",
+        "arm_r": "sprites/chr_clerk_parts__arm_r.png",
+        "arm_l": "sprites/chr_clerk_parts__arm_l.png",
+        "foot_l": "sprites/chr_clerk_parts__foot_l.png",
+        "foot_r": "sprites/chr_clerk_parts__foot_r.png"
+      }
+    },
+    "chr_elder_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_4.png",
+          "files": {
+            "torso": "variants/chr_elder_parts/v1_torso.png",
+            "head": "variants/chr_elder_parts/v1_head.png",
+            "arm_l": "variants/chr_elder_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_elder_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_elder_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_elder_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_elder_parts__torso.png",
+        "head": "sprites/chr_elder_parts__head.png",
+        "arm_l": "sprites/chr_elder_parts__arm_l.png",
+        "arm_r": "sprites/chr_elder_parts__arm_r.png",
+        "foot_l": "sprites/chr_elder_parts__foot_l.png",
+        "foot_r": "sprites/chr_elder_parts__foot_r.png"
+      }
+    },
+    "chr_chef_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_5.png",
+          "files": {
+            "torso": "variants/chr_chef_parts/v1_torso.png",
+            "head": "variants/chr_chef_parts/v1_head.png",
+            "arm_l": "variants/chr_chef_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_chef_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_chef_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_chef_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_chef_parts__torso.png",
+        "head": "sprites/chr_chef_parts__head.png",
+        "arm_l": "sprites/chr_chef_parts__arm_l.png",
+        "arm_r": "sprites/chr_chef_parts__arm_r.png",
+        "foot_l": "sprites/chr_chef_parts__foot_l.png",
+        "foot_r": "sprites/chr_chef_parts__foot_r.png"
+      }
+    },
+    "chr_tourist_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_6.png",
+          "files": {
+            "torso": "variants/chr_tourist_parts/v1_torso.png",
+            "head": "variants/chr_tourist_parts/v1_head.png",
+            "arm_l": "variants/chr_tourist_parts/v1_arm_l.png",
+            "arm_r": "variants/chr_tourist_parts/v1_arm_r.png",
+            "foot_l": "variants/chr_tourist_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_tourist_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_tourist_parts__torso.png",
+        "head": "sprites/chr_tourist_parts__head.png",
+        "arm_l": "sprites/chr_tourist_parts__arm_l.png",
+        "arm_r": "sprites/chr_tourist_parts__arm_r.png",
+        "foot_l": "sprites/chr_tourist_parts__foot_l.png",
+        "foot_r": "sprites/chr_tourist_parts__foot_r.png"
+      }
+    },
+    "chr_gardener_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_7.png",
+          "files": {
+            "torso": "variants/chr_gardener_parts/v1_torso.png",
+            "head": "variants/chr_gardener_parts/v1_head.png",
+            "arm_r": "variants/chr_gardener_parts/v1_arm_r.png",
+            "arm_l": "variants/chr_gardener_parts/v1_arm_l.png",
+            "foot_l": "variants/chr_gardener_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_gardener_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_gardener_parts__torso.png",
+        "head": "sprites/chr_gardener_parts__head.png",
+        "arm_r": "sprites/chr_gardener_parts__arm_r.png",
+        "arm_l": "sprites/chr_gardener_parts__arm_l.png",
+        "foot_l": "sprites/chr_gardener_parts__foot_l.png",
+        "foot_r": "sprites/chr_gardener_parts__foot_r.png"
+      }
+    },
+    "chr_worker_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_8.png",
+          "files": {
+            "torso": "variants/chr_worker_parts/v1_torso.png",
+            "head": "variants/chr_worker_parts/v1_head.png",
+            "arm_r": "variants/chr_worker_parts/v1_arm_r.png",
+            "arm_l": "variants/chr_worker_parts/v1_arm_l.png",
+            "foot_l": "variants/chr_worker_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_worker_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_worker_parts__torso.png",
+        "head": "sprites/chr_worker_parts__head.png",
+        "arm_r": "sprites/chr_worker_parts__arm_r.png",
+        "arm_l": "sprites/chr_worker_parts__arm_l.png",
+        "foot_l": "sprites/chr_worker_parts__foot_l.png",
+        "foot_r": "sprites/chr_worker_parts__foot_r.png"
+      }
+    },
+    "chr_jogger_parts": {
+      "pack": "npcs",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "npcpng_9.png",
+          "files": {
+            "torso": "variants/chr_jogger_parts/v1_torso.png",
+            "head": "variants/chr_jogger_parts/v1_head.png",
+            "arm_r": "variants/chr_jogger_parts/v1_arm_r.png",
+            "arm_l": "variants/chr_jogger_parts/v1_arm_l.png",
+            "foot_l": "variants/chr_jogger_parts/v1_foot_l.png",
+            "foot_r": "variants/chr_jogger_parts/v1_foot_r.png"
+          }
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "torso": "sprites/chr_jogger_parts__torso.png",
+        "head": "sprites/chr_jogger_parts__head.png",
+        "arm_r": "sprites/chr_jogger_parts__arm_r.png",
+        "arm_l": "sprites/chr_jogger_parts__arm_l.png",
+        "foot_l": "sprites/chr_jogger_parts__foot_l.png",
+        "foot_r": "sprites/chr_jogger_parts__foot_r.png"
+      }
     }
   }
 }

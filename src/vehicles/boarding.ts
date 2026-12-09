@@ -236,6 +236,7 @@ export class Boarding {
     v.windowBroken = true;
     v.alarm = 14;
     const { out } = this.points(e, door);
+    this.game.peds?.crime('break_in', out, 1.5);
     this.mgr.effects.emit('glass', out[0], out[1], 0, 0, 18);
     this.mgr.audio.hit('glass', 1, out[0], out[1]);
     this.start(e, door);

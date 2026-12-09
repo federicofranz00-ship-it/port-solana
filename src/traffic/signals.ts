@@ -59,12 +59,15 @@ export function paintLamp(g: Graphics, light: Light, arrow: boolean): void {
 
 export class Signals {
   private ctl = new Map<string, Controller>();
+  /** Phase group of each signalled road end, by `node|endKey`. */
+  private groupOf = new Map<string, number>();
 
   constructor(geo: MapGeometry) {
     for (const ng of geo.nodes.values()) {
       if (ng.control !== 'signal' || !ng.signalGroups) continue;
       const phases: Phase[] = [];
       ng.signalGroups.forEach((keys, group) => {
+        for (const k of keys) this.groupOf.set(`${ng.node.id}|${k}`, group);
         const ends = ng.ends.filter((e) => keys.includes(e.key));
         const incoming = (e: (typeof ends)[number]) => (e.atA ? e.rg.road.lanesB : e.rg.road.lanesF);
         const big = ends.some((e) => incoming(e) >= 2);
@@ -112,6 +115,18 @@ export class Signals {
     }
     if (stage === 'yellow') return 'yellow';
     return isLeft ? 'yield' : 'go';
+  }
+
+  /**
+   * May a pedestrian start across the crosswalk over this road end? Yes while another group has a
+   * main (not left-arrow) green with at least `margin` seconds left: the cars of this road end are
+   * held at red, and turning cars yield to people on the crossing.
+   */
+  pedWalk(node: string, key: string, margin = 5): boolean {
+    const n = this.now(node);
+    const g = this.groupOf.get(`${node}|${key}`);
+    if (!n || g === undefined) return true;
+    return n.stage === 'green' && !n.p.left && n.p.group !== g && n.left > margin;
   }
 
   /** Lamp colour and arrow for one approach group. */

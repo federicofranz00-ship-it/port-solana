@@ -304,3 +304,5 @@ kbd {
   border-color: #ffd166;
   font-weight: 700;
 }
+
+.clock { position: fixed; right: 14px; bottom: 214px; width: 190px; text-align: center; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; color: #e8ecf2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); pointer-events: none; z-index: 5; }

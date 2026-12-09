@@ -158,10 +158,14 @@ export function playerActionSystem(game: Game, dt: number): void {
     if (b && pt >= 0.08 && pt - dt < 0.08) {
       const fx = Math.cos(c.facing), fy = Math.sin(c.facing);
       const hx = t.x + fx * 0.6, hy = t.y + fy * 0.6;
+      const struck = new Set<Body>();
       physics.world.queryAABB({ lowerBound: { x: hx - 0.3, y: hy - 0.3 }, upperBound: { x: hx + 0.3, y: hy + 0.3 } }, (fix) => {
         const other = fix.getBody();
-        if (other === b || !other.isDynamic()) return true;
+        if (other === b || !other.isDynamic() || struck.has(other)) return true;
+        struck.add(other);
         other.applyLinearImpulse({ x: fx * 55, y: fy * 55 }, { x: hx, y: hy }, true);
+        const ud = other.getUserData() as { kind?: string; entity?: number } | undefined;
+        if ((ud?.kind === 'npc' || ud?.kind === 'player') && ud.entity !== undefined) game.peds?.punched(e, ud.entity);
         return true;
       });
     }
@@ -176,6 +180,7 @@ export function playerActionSystem(game: Game, dt: number): void {
       handsUp: c.handsUp,
       turnRate: turn,
       pushing: b ? touchingDoor(b) : false,
+      pose: c.pose,
     });
   }
 }

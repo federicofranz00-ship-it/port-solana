@@ -46,6 +46,7 @@ export class InteriorManager {
   constructor(private game: Game) {
     const data = game.map!.geo.data;
     for (const b of data.buildings) {
+      this.byId.set(b.id, b);
       const bb = bbox(b.poly);
       this.boxes.set(b.id, bb);
       for (let cx = Math.floor(bb.x0 / CELL); cx <= Math.floor(bb.x1 / CELL); cx++)
@@ -71,6 +72,16 @@ export class InteriorManager {
   get liveCount(): number {
     return this.live.size;
   }
+
+  /** Interiors currently built (near the player). */
+  instances(): InteriorInstance[] {
+    return [...this.live.values()];
+  }
+
+  building(id: string): Building | undefined {
+    return this.byId.get(id);
+  }
+  private byId = new Map<string, Building>();
 
   private state(id: string): InteriorState {
     let s = this.states.get(id);

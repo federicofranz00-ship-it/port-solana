@@ -100,3 +100,14 @@ it.
 ## Debug
 
 F3 shows the traffic count in the overlay (`cars (n traffic)`); F4 draws the lane graph.
+
+## Hooks used by pedestrians (Step 8)
+
+- `onBusStop(stop, bus)`: called when a bus first halts at a stop.
+- `requestStop(car, p, cb)`: an AI car pulls into the kerb lane and stops by `p`
+  (`cb('stopped' | 'missed')`); `resume(car)` sends it on. `kerbAhead(car)` finds a kerb point
+  ahead.
+- `adopt(car, driver)`: puts a parked car with an NPC at the wheel into traffic. `park(car)`
+  leaves it parked at the kerb.
+- `signals.pedWalk(node, key)`: true while people may cross road `key` at junction `node`.
+- Leader detection treats cars pulled over and buses at a stop as stopped obstacles.

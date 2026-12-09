@@ -11,7 +11,7 @@ import { lerpAngle } from '../engine/units';
  * Minimal non-player characters: enough for drivers who sit in cars, get dragged out and run off.
  * Step 8 grows this into full pedestrian life.
  */
-export type NpcMode = 'seated' | 'flee' | 'wander' | 'idle' | 'confront';
+export type NpcMode = 'seated' | 'flee' | 'wander' | 'idle' | 'confront' | 'ped';
 
 export interface Npc {
   mode: NpcMode;
@@ -22,12 +22,21 @@ export interface Npc {
   /** Wander heading. */
   heading: number;
   speed: number;
+  /** 'ped' mode: desired velocity and (optional) facing, set by the pedestrian brain. */
+  gx?: number;
+  gy?: number;
+  face?: number;
+  /** Rig part set (chr_<look>_parts). */
+  look?: string;
 }
 
-const SHIRTS = [0xffffff, 0xffd6a8, 0xc8f0c0, 0xffc4dc, 0xb8b8b8, 0xf0f0a0, 0xd0c0ff, 0xffb0a0];
+/** Part sets for people in everyday clothes (job outfits are picked by the job). */
+export const CASUAL_LOOKS = ['hoodie', 'tourist', 'elder', 'suit', 'jogger', 'clerk', 'delivery'];
+export const ALL_LOOKS = ['hoodie', 'tourist', 'elder', 'suit', 'jogger', 'clerk', 'delivery', 'worker', 'gardener', 'chef'];
+
 const PANTS = [0x3b4250, 0x2a2a2e, 0x5a4a3a, 0x6b7d8f, 0x26324a, 0x7a6a50];
 
-export function spawnNpc(game: Game, x: number, y: number, seed = Math.random()): Entity {
+export function spawnNpc(game: Game, x: number, y: number, seed = Math.random(), look?: string): Entity {
   const body = game.physics.dynamicCircle(0.28, {
     x,
     y,
@@ -38,8 +47,8 @@ export function spawnNpc(game: Game, x: number, y: number, seed = Math.random())
     userData: { kind: 'npc' },
   });
   const view = new Container();
-  const rig = new CharacterRig(game.map?.art, 'hero', PANTS[Math.floor(seed * 97) % PANTS.length]);
-  rig.setShirt(SHIRTS[Math.floor(seed * 131) % SHIRTS.length]);
+  look ??= CASUAL_LOOKS[Math.floor(seed * 131) % CASUAL_LOOKS.length];
+  const rig = new CharacterRig(game.map?.art, look, PANTS[Math.floor(seed * 97) % PANTS.length]);
   view.addChild(rig.view);
   view.zIndex = Z_CHARACTER;
   game.objectLayer.addChild(view);
@@ -63,7 +72,7 @@ export function spawnNpc(game: Game, x: number, y: number, seed = Math.random())
     level: 0,
   });
   game.ecs.add(e, 'faceView', true);
-  game.ecs.add(e, 'npc', { mode: 'idle', t: 0, heading: seed * Math.PI * 2, speed: 0 });
+  game.ecs.add(e, 'npc', { mode: 'idle', t: 0, heading: seed * Math.PI * 2, speed: 0, look });
   return e;
 }
 
@@ -104,6 +113,9 @@ export function npcSystem(game: Game, dt: number): void {
     let goalX = 0, goalY = 0;
     if (rig?.fallen) {
       // lying down: no steering
+    } else if (n.mode === 'ped') {
+      goalX = n.gx ?? 0;
+      goalY = n.gy ?? 0;
     } else if (n.mode === 'flee') {
       const from = n.from !== undefined ? ecs.get(n.from, 'transform') : pt;
       if (from) {
@@ -149,7 +161,8 @@ export function npcSystem(game: Game, dt: number): void {
     const dl = Math.hypot(dvx, dvy);
     if (dl > maxDv) (dvx = (dvx / dl) * maxDv), (dvy = (dvy / dl) * maxDv);
     b.setLinearVelocity({ x: v.x + dvx, y: v.y + dvy });
-    if (Math.hypot(goalX, goalY) > 0.1) c.facing = lerpAngle(c.facing, Math.atan2(goalY, goalX), 1 - Math.exp(-c.turnRate * dt));
+    if (n.mode === 'ped' && n.face !== undefined && !rig?.fallen) c.facing = lerpAngle(c.facing, n.face, 1 - Math.exp(-c.turnRate * dt));
+    else if (Math.hypot(goalX, goalY) > 0.1) c.facing = lerpAngle(c.facing, Math.atan2(goalY, goalX), 1 - Math.exp(-c.turnRate * dt));
     const s = Math.hypot(v.x, v.y);
     c.moveState = s < 0.2 ? 'idle' : s < c.walkSpeed + 0.3 ? 'walk' : s < c.runSpeed + 0.5 ? 'run' : 'sprint';
     // wandering into a wall: turn around

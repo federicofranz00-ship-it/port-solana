@@ -25,6 +25,7 @@ export function addPlayer(game: Game, x: number, y: number): number {
   game.objectLayer.addChild(view);
 
   const e = game.ecs.create();
+  body.setUserData({ kind: 'player', entity: e });
   game.ecs.add(e, 'transform', makeTransform(x, y));
   game.ecs.add(e, 'body', body);
   game.ecs.add(e, 'view', view);

@@ -27,6 +27,7 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
   [
     // money
     def({ id: 'cash_stack', name: 'Cash stack', kind: 'cash', w: 1, h: 1, weight: 0.1, value: 500, stack: 10, desc: 'A banded stack of twenties.' }),
+    def({ id: 'wallet', name: 'Wallet', kind: 'cash', w: 1, h: 1, weight: 0.15, value: 85, stack: 5, desc: "Somebody's wallet: a few notes and cards that will be cancelled by tonight." }),
     def({ id: 'cash_bag', name: 'Bag of cash', kind: 'cash', w: 2, h: 2, weight: 4, value: 6000, desc: 'A canvas bank bag stuffed with notes.' }),
     def({ id: 'gold_bar', name: 'Gold bar', kind: 'valuable', w: 2, h: 1, weight: 12.4, value: 14000, desc: 'Heavy. Very heavy.' }),
     // jewellery

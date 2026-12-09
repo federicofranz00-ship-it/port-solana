@@ -22,6 +22,8 @@ const FALLBACK: Record<PartName, [number, number, number]> = {
 };
 
 export type Gait = 'idle' | 'walk' | 'run' | 'sprint';
+/** Activity poses (arms and props): on the phone, filming, carrying a box, working with the hands, jackhammering, waving, asleep, sitting. */
+export type Pose = 'phone' | 'film' | 'carry' | 'work' | 'dig' | 'wave' | 'sleep' | 'sit';
 
 export interface RigInput {
   /** Ground speed, m/s. */
@@ -33,6 +35,7 @@ export interface RigInput {
   turnRate: number;
   /** Pushing something (door): arms forward. */
   pushing: boolean;
+  pose?: Pose;
 }
 
 interface Part {
@@ -61,6 +64,10 @@ export class CharacterRig {
   /** 0 = standing, 1 = lying on the ground. */
   private fallK = 0;
   private fallGoal = 0;
+  private poseName: Pose | undefined;
+  private poseK = 0;
+  private prop = new Graphics();
+  private propKey = '';
 
   constructor(art: MapArt | undefined, id = 'hero', pantsColor = 0x3b4250) {
     // Drawn at 100x and scaled down: Pixi picks the segment count from the local radius.
@@ -93,6 +100,8 @@ export class CharacterRig {
       this.body.addChild(node);
       this.parts[name] = { node, w: w / PPM, h: h / PPM };
     }
+    this.prop.scale.set(0.01);
+    this.body.addChild(this.prop);
   }
   private pants: number;
 
@@ -101,9 +110,11 @@ export class CharacterRig {
     (this.parts.torso.node as Container & { tint: number }).tint = tint;
   }
 
+  /** Knocked down (or still getting up). Lying in bed does not count. */
   get fallen(): boolean {
-    return this.fallK > 0.5 || this.fallGoal > 0;
+    return (this.fallK > 0.5 && !this.asleep) || this.fallGoal > 0;
   }
+  private asleep = false;
   get punching(): boolean {
     return this.punchT >= 0;
   }
@@ -136,8 +147,14 @@ export class CharacterRig {
       this.fallTimer -= dt;
       if (this.fallTimer <= 0) this.fallGoal = 0;
     }
-    this.fallK = smooth(this.fallK, this.fallGoal, this.fallGoal ? 9 : 5, dt);
-    this.crouchK = smooth(this.crouchK, s.crouch ? 1 : 0, 10, dt);
+    if (s.pose) this.poseName = s.pose;
+    this.asleep = s.pose === 'sleep';
+    this.poseK = smooth(this.poseK, s.pose ? 1 : 0, 8, dt);
+    const pose = this.poseK > 0.01 ? this.poseName : undefined;
+    const pk = this.poseK;
+    const lie = Math.max(this.fallGoal, s.pose === 'sleep' ? 1 : 0);
+    this.fallK = smooth(this.fallK, lie, lie ? 9 : 5, dt);
+    this.crouchK = smooth(this.crouchK, s.crouch || s.pose === 'sit' ? 1 : 0, 10, dt);
     this.handsK = smooth(this.handsK, s.handsUp ? 1 : 0, 9, dt);
     this.pushK = smooth(this.pushK, s.pushing ? 1 : 0, 8, dt);
 
@@ -192,6 +209,18 @@ export class CharacterRig {
         reach = reach + (1.15 - reach) * k;
         rot = rot * (1 - k) - side * 0.18 * k;
       }
+      // activity poses
+      if (pose && pose !== 'sleep' && pose !== 'sit') {
+        let pr = reach, pt = rot;
+        if (pose === 'film') (pr = 0.85), (pt = -side * 0.35);
+        else if (pose === 'carry') (pr = 0.62), (pt = -side * 0.28);
+        else if (pose === 'work') (pr = 0.6 + Math.sin(this.t * 8 + side * 1.7) * 0.09), (pt = -side * 0.22);
+        else if (pose === 'dig') (pr = 0.55), (pt = -side * 0.32);
+        else if (pose === 'phone' && side === 1) (pr = 0.3), (pt = 0.95);
+        else if (pose === 'wave' && side === 1) (pr = 0.45), (pt = 1.25 + Math.sin(this.t * 9) * 0.3);
+        reach = reach + (pr - reach) * pk;
+        rot = rot + (pt - rot) * pk;
+      }
       n.position.set(shoulderX, side * (T.h / 2 - arm.h * 0.55));
       n.rotation = rot;
       n.scale.set(reach / PPM, 1 / PPM);
@@ -204,6 +233,10 @@ export class CharacterRig {
         this.body.rotation = 0;
       }
     }
+
+    if (pose === 'dig') this.body.position.set((Math.random() - 0.5) * 0.012 * pk, (Math.random() - 0.5) * 0.012 * pk);
+    else if (this.body.position.x !== 0) this.body.position.set(0, 0);
+    this.drawProp(pose, pk, head.x);
 
     // --- lying pose (ragdoll-lite) --------------------------------------------------------
     // Blends every part toward a body stretched out on its back, legs drawn as capsules.
@@ -235,5 +268,31 @@ export class CharacterRig {
       this.shadow.scale.set(0.01);
       this.shadow.x = 0;
     }
+  }
+
+  /** Hand-held props for the poses (phone, box, jackhammer), drawn at 100x like the legs. */
+  private drawProp(pose: Pose | undefined, k: number, headX: number): void {
+    const key = pose === 'film' || pose === 'carry' || pose === 'phone' || pose === 'dig' ? pose : '';
+    if (key !== this.propKey) {
+      this.propKey = key;
+      const g = this.prop;
+      g.clear();
+      if (key === 'film') {
+        g.roundRect(44, -8, 7, 16, 1.5).fill(0x15171c);
+        g.rect(45.5, -6.5, 4, 13).fill(0x7fb8ff);
+      } else if (key === 'phone') {
+        g.roundRect(-4, 14, 13, 6, 1.5).fill(0x15171c);
+      } else if (key === 'carry') {
+        g.roundRect(26, -22, 40, 44, 2).fill(0xb08850).stroke({ color: 0x7a5a30, width: 1.5 });
+        g.rect(44, -22, 4, 44).fill(0xd8c8a0);
+      } else if (key === 'dig') {
+        g.roundRect(30, -18, 8, 36, 3).fill(0x2a2a2e);
+        g.roundRect(36, -6, 26, 12, 3).fill(0xd8a020);
+        g.rect(60, -2, 14, 4).fill(0x9a9aa0);
+      }
+    }
+    this.prop.alpha = key ? k : 0;
+    if (key === 'phone') this.prop.x = headX;
+    else this.prop.x = 0;
   }
 }
