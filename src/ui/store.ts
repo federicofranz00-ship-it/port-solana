@@ -45,12 +45,13 @@ export interface UIState {
   /** Where the player is, e.g. "Mini-market · ground floor" (empty outdoors). */
   location: string;
   vehicle: VehicleHud | null;
+  toast: { text: string; id: number } | null;
 }
 
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

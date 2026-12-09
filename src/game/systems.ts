@@ -1,4 +1,5 @@
 import type { Game } from './Game';
+import { inventory } from '../inventory/inventory';
 import { lerp, lerpAngle } from '../engine/units';
 import type { Body } from 'planck';
 
@@ -36,7 +37,7 @@ export function playerControlSystem(game: Game, dt: number): void {
 
     const rig = ecs.get(e, 'rig');
     const fallen = rig?.fallen ?? false;
-    const move = fallen ? { x: 0, y: 0 } : input.moveAxis();
+    const move = fallen || inventory.visible ? { x: 0, y: 0 } : input.moveAxis();
     const mag = Math.hypot(move.x, move.y);
     let speed = c.runSpeed;
     if (input.held('walk')) speed = c.walkSpeed;
@@ -46,6 +47,8 @@ export function playerControlSystem(game: Game, dt: number): void {
     if (c.crouch) speed = Math.min(speed, c.walkSpeed * 1.15);
     if (c.handsUp) speed = Math.min(speed, c.walkSpeed);
     if (rig?.punching) speed *= 0.5;
+    // a heavy backpack slows you down
+    speed *= 1 - 0.35 * inventory.load();
 
     const v = b.getLinearVelocity();
     const goalX = move.x * speed;
@@ -145,7 +148,7 @@ export function playerActionSystem(game: Game, dt: number): void {
     const t = ecs.req(e, 'transform');
     const b = ecs.get(e, 'body');
     const isPlayer = ecs.has(e, 'player');
-    if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy) {
+    if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy && !inventory.visible) {
       c.crouch = input.held('crouch');
       if (input.pressed('handsUp')) c.handsUp = !c.handsUp;
       if (input.pressed('attack') && !input.held('aim') && !c.handsUp) rig.punch();

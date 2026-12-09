@@ -3346,6 +3346,1684 @@
       "published": {
         "main": "sprites/veh_suv_engine.png"
       }
+    },
+    "veh_hatch_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_11.png",
+          "files": {
+            "main": "variants/veh_hatch_body/v1.png",
+            "paint": "variants/veh_hatch_body/v1_paint.png"
+          },
+          "size": [
+            262,
+            129
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_12.png",
+          "files": {
+            "main": "variants/veh_hatch_body/v2.png",
+            "paint": "variants/veh_hatch_body/v2_paint.png"
+          },
+          "size": [
+            262,
+            138
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_hatch_body.png",
+        "paint": "sprites/veh_hatch_body__paint.png"
+      }
+    },
+    "veh_lux_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_09.png",
+          "files": {
+            "main": "variants/veh_lux_body/v1.png",
+            "paint": "variants/veh_lux_body/v1_paint.png"
+          },
+          "size": [
+            330,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_10.png",
+          "files": {
+            "main": "variants/veh_lux_body/v2.png",
+            "paint": "variants/veh_lux_body/v2_paint.png"
+          },
+          "size": [
+            330,
+            142
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_lux_body.png",
+        "paint": "sprites/veh_lux_body__paint.png"
+      }
+    },
+    "veh_stallion_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_08.png",
+          "files": {
+            "main": "variants/veh_stallion_body/v1.png",
+            "paint": "variants/veh_stallion_body/v1_paint.png"
+          },
+          "size": [
+            317,
+            148
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_07.png",
+          "files": {
+            "main": "variants/veh_stallion_body/v2.png",
+            "paint": "variants/veh_stallion_body/v2_paint.png"
+          },
+          "size": [
+            317,
+            146
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_stallion_body.png",
+        "paint": "sprites/veh_stallion_body__paint.png"
+      }
+    },
+    "veh_gt_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_06.png",
+          "files": {
+            "main": "variants/veh_gt_body/v1.png",
+            "paint": "variants/veh_gt_body/v1_paint.png"
+          },
+          "size": [
+            304,
+            137
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_05.png",
+          "files": {
+            "main": "variants/veh_gt_body/v2.png",
+            "paint": "variants/veh_gt_body/v2_paint.png"
+          },
+          "size": [
+            304,
+            149
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_gt_body.png",
+        "paint": "sprites/veh_gt_body__paint.png"
+      }
+    },
+    "veh_super_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_02.png",
+          "files": {
+            "main": "variants/veh_super_body/v1.png",
+            "paint": "variants/veh_super_body/v1_paint.png"
+          },
+          "size": [
+            294,
+            149
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_03.png",
+          "files": {
+            "main": "variants/veh_super_body/v2.png",
+            "paint": "variants/veh_super_body/v2_paint.png"
+          },
+          "size": [
+            294,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_super_body.png",
+        "paint": "sprites/veh_super_body__paint.png"
+      }
+    },
+    "veh_crossover_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_00.png",
+          "files": {
+            "main": "variants/veh_crossover_body/v1.png",
+            "paint": "variants/veh_crossover_body/v1_paint.png"
+          },
+          "size": [
+            288,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_01.png",
+          "files": {
+            "main": "variants/veh_crossover_body/v2.png",
+            "paint": "variants/veh_crossover_body/v2_paint.png"
+          },
+          "size": [
+            288,
+            153
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_crossover_body.png",
+        "paint": "sprites/veh_crossover_body__paint.png"
+      }
+    },
+    "veh_rustler_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c1raw_04.png",
+          "files": {
+            "main": "variants/veh_rustler_body/v1.png",
+            "paint": "variants/veh_rustler_body/v1_paint.png"
+          },
+          "size": [
+            336,
+            137
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c1raw_13.png",
+          "files": {
+            "main": "variants/veh_rustler_body/v2.png",
+            "paint": "variants/veh_rustler_body/v2_paint.png"
+          },
+          "size": [
+            336,
+            141
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_rustler_body.png",
+        "paint": "sprites/veh_rustler_body__paint.png"
+      }
+    },
+    "veh_van_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_11.png",
+          "files": {
+            "main": "variants/veh_van_body/v1.png",
+            "paint": "variants/veh_van_body/v1_paint.png"
+          },
+          "size": [
+            346,
+            159
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_12.png",
+          "files": {
+            "main": "variants/veh_van_body/v2.png",
+            "paint": "variants/veh_van_body/v2_paint.png"
+          },
+          "size": [
+            346,
+            159
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_van_body.png",
+        "paint": "sprites/veh_van_body__paint.png"
+      }
+    },
+    "veh_boxtruck_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_09.png",
+          "files": {
+            "main": "variants/veh_boxtruck_body/v1.png",
+            "paint": "variants/veh_boxtruck_body/v1_paint.png"
+          },
+          "size": [
+            486,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_10.png",
+          "files": {
+            "main": "variants/veh_boxtruck_body/v2.png",
+            "paint": "variants/veh_boxtruck_body/v2_paint.png"
+          },
+          "size": [
+            486,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_boxtruck_body.png",
+        "paint": "sprites/veh_boxtruck_body__paint.png"
+      }
+    },
+    "veh_bus_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_07.png",
+          "files": {
+            "main": "variants/veh_bus_body/v1.png"
+          },
+          "size": [
+            768,
+            217
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_08.png",
+          "files": {
+            "main": "variants/veh_bus_body/v2.png"
+          },
+          "size": [
+            768,
+            185
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_bus_body.png"
+      }
+    },
+    "veh_taxi_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_05.png",
+          "files": {
+            "main": "variants/veh_taxi_body/v1.png"
+          },
+          "size": [
+            307,
+            144
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_06.png",
+          "files": {
+            "main": "variants/veh_taxi_body/v2.png"
+          },
+          "size": [
+            307,
+            131
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_taxi_body.png"
+      }
+    },
+    "veh_moto_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_00.png",
+          "files": {
+            "main": "variants/veh_moto_body/v1.png",
+            "paint": "variants/veh_moto_body/v1_paint.png"
+          },
+          "size": [
+            138,
+            50
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_04.png",
+          "files": {
+            "main": "variants/veh_moto_body/v2.png",
+            "paint": "variants/veh_moto_body/v2_paint.png"
+          },
+          "size": [
+            138,
+            57
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_moto_body.png",
+        "paint": "sprites/veh_moto_body__paint.png"
+      }
+    },
+    "veh_scooter_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_03.png",
+          "files": {
+            "main": "variants/veh_scooter_body/v1.png",
+            "paint": "variants/veh_scooter_body/v1_paint.png"
+          },
+          "size": [
+            118,
+            58
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_02.png",
+          "files": {
+            "main": "variants/veh_scooter_body/v2.png",
+            "paint": "variants/veh_scooter_body/v2_paint.png"
+          },
+          "size": [
+            118,
+            57
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_scooter_body.png",
+        "paint": "sprites/veh_scooter_body__paint.png"
+      }
+    },
+    "veh_policesuv_body": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__c2raw_13.png",
+          "files": {
+            "main": "variants/veh_policesuv_body/v1.png"
+          },
+          "size": [
+            317,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "ps__veh__c2raw_01.png",
+          "files": {
+            "main": "variants/veh_policesuv_body/v2.png"
+          },
+          "size": [
+            317,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_policesuv_body.png"
+      }
+    },
+    "veh_boxtruck_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_boxtruck_interior.png",
+          "files": {
+            "main": "variants/veh_boxtruck_interior/v1.png"
+          },
+          "size": [
+            486,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_boxtruck_interior.png"
+      }
+    },
+    "veh_bus_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_bus_interior.png",
+          "files": {
+            "main": "variants/veh_bus_interior/v1.png"
+          },
+          "size": [
+            768,
+            217
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_bus_interior.png"
+      }
+    },
+    "veh_crossover_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_crossover_engine.png",
+          "files": {
+            "main": "variants/veh_crossover_engine/v1.png"
+          },
+          "size": [
+            288,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_crossover_engine.png"
+      }
+    },
+    "veh_crossover_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_crossover_interior.png",
+          "files": {
+            "main": "variants/veh_crossover_interior/v1.png"
+          },
+          "size": [
+            288,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_crossover_interior.png"
+      }
+    },
+    "veh_gt_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_gt_engine.png",
+          "files": {
+            "main": "variants/veh_gt_engine/v1.png"
+          },
+          "size": [
+            304,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_gt_engine.png"
+      }
+    },
+    "veh_gt_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_gt_interior.png",
+          "files": {
+            "main": "variants/veh_gt_interior/v1.png"
+          },
+          "size": [
+            304,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_gt_interior.png"
+      }
+    },
+    "veh_gt_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_gt_trunk.png",
+          "files": {
+            "main": "variants/veh_gt_trunk/v1.png"
+          },
+          "size": [
+            304,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_gt_trunk.png"
+      }
+    },
+    "veh_hatch_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_hatch_engine.png",
+          "files": {
+            "main": "variants/veh_hatch_engine/v1.png"
+          },
+          "size": [
+            262,
+            129
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_hatch_engine.png"
+      }
+    },
+    "veh_hatch_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_hatch_interior.png",
+          "files": {
+            "main": "variants/veh_hatch_interior/v1.png"
+          },
+          "size": [
+            262,
+            129
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_hatch_interior.png"
+      }
+    },
+    "veh_lux_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_lux_engine.png",
+          "files": {
+            "main": "variants/veh_lux_engine/v1.png"
+          },
+          "size": [
+            330,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_lux_engine.png"
+      }
+    },
+    "veh_lux_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_lux_interior.png",
+          "files": {
+            "main": "variants/veh_lux_interior/v1.png"
+          },
+          "size": [
+            330,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_lux_interior.png"
+      }
+    },
+    "veh_lux_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_lux_trunk.png",
+          "files": {
+            "main": "variants/veh_lux_trunk/v1.png"
+          },
+          "size": [
+            330,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_lux_trunk.png"
+      }
+    },
+    "veh_policesuv_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_policesuv_engine.png",
+          "files": {
+            "main": "variants/veh_policesuv_engine/v1.png"
+          },
+          "size": [
+            317,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_policesuv_engine.png"
+      }
+    },
+    "veh_policesuv_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_policesuv_interior.png",
+          "files": {
+            "main": "variants/veh_policesuv_interior/v1.png"
+          },
+          "size": [
+            317,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_policesuv_interior.png"
+      }
+    },
+    "veh_rustler_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_rustler_engine.png",
+          "files": {
+            "main": "variants/veh_rustler_engine/v1.png"
+          },
+          "size": [
+            336,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_rustler_engine.png"
+      }
+    },
+    "veh_rustler_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_rustler_interior.png",
+          "files": {
+            "main": "variants/veh_rustler_interior/v1.png"
+          },
+          "size": [
+            336,
+            137
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_rustler_interior.png"
+      }
+    },
+    "veh_stallion_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_stallion_engine.png",
+          "files": {
+            "main": "variants/veh_stallion_engine/v1.png"
+          },
+          "size": [
+            317,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_stallion_engine.png"
+      }
+    },
+    "veh_stallion_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_stallion_interior.png",
+          "files": {
+            "main": "variants/veh_stallion_interior/v1.png"
+          },
+          "size": [
+            317,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_stallion_interior.png"
+      }
+    },
+    "veh_stallion_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_stallion_trunk.png",
+          "files": {
+            "main": "variants/veh_stallion_trunk/v1.png"
+          },
+          "size": [
+            317,
+            148
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_stallion_trunk.png"
+      }
+    },
+    "veh_super_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_super_engine.png",
+          "files": {
+            "main": "variants/veh_super_engine/v1.png"
+          },
+          "size": [
+            294,
+            149
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_super_engine.png"
+      }
+    },
+    "veh_super_frunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_super_frunk.png",
+          "files": {
+            "main": "variants/veh_super_frunk/v1.png"
+          },
+          "size": [
+            294,
+            149
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_super_frunk.png"
+      }
+    },
+    "veh_super_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_super_interior.png",
+          "files": {
+            "main": "variants/veh_super_interior/v1.png"
+          },
+          "size": [
+            294,
+            149
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_super_interior.png"
+      }
+    },
+    "veh_taxi_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_taxi_engine.png",
+          "files": {
+            "main": "variants/veh_taxi_engine/v1.png"
+          },
+          "size": [
+            307,
+            144
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_taxi_engine.png"
+      }
+    },
+    "veh_taxi_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_taxi_interior.png",
+          "files": {
+            "main": "variants/veh_taxi_interior/v1.png"
+          },
+          "size": [
+            307,
+            144
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_taxi_interior.png"
+      }
+    },
+    "veh_taxi_trunk": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_taxi_trunk.png",
+          "files": {
+            "main": "variants/veh_taxi_trunk/v1.png"
+          },
+          "size": [
+            307,
+            144
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_taxi_trunk.png"
+      }
+    },
+    "veh_van_engine": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_van_engine.png",
+          "files": {
+            "main": "variants/veh_van_engine/v1.png"
+          },
+          "size": [
+            346,
+            159
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_van_engine.png"
+      }
+    },
+    "veh_van_interior": {
+      "pack": "vehicles",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__veh__e_van_interior.png",
+          "files": {
+            "main": "variants/veh_van_interior/v1.png"
+          },
+          "size": [
+            346,
+            159
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_van_interior.png"
+      }
+    },
+    "itm_ring": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_00.png",
+          "files": {
+            "main": "variants/itm_ring/v1.png"
+          },
+          "size": [
+            154,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_ring.png"
+      }
+    },
+    "itm_cash_stack": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_01.png",
+          "files": {
+            "main": "variants/itm_cash_stack/v1.png"
+          },
+          "size": [
+            160,
+            149
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_cash_stack.png"
+      }
+    },
+    "itm_jewelry_box": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_02.png",
+          "files": {
+            "main": "variants/itm_jewelry_box/v1.png"
+          },
+          "size": [
+            160,
+            144
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_jewelry_box.png"
+      }
+    },
+    "itm_watch": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_03.png",
+          "files": {
+            "main": "variants/itm_watch/v1.png"
+          },
+          "size": [
+            77,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_watch.png"
+      }
+    },
+    "itm_necklace": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_04.png",
+          "files": {
+            "main": "variants/itm_necklace/v1.png"
+          },
+          "size": [
+            138,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_necklace.png"
+      }
+    },
+    "itm_phone": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_05.png",
+          "files": {
+            "main": "variants/itm_phone/v1.png"
+          },
+          "size": [
+            86,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_phone.png"
+      }
+    },
+    "itm_gold_bar": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_06.png",
+          "files": {
+            "main": "variants/itm_gold_bar/v1.png"
+          },
+          "size": [
+            160,
+            70
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_gold_bar.png"
+      }
+    },
+    "itm_cash_bag": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b1_07.png",
+          "files": {
+            "main": "variants/itm_cash_bag/v1.png"
+          },
+          "size": [
+            158,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_cash_bag.png"
+      }
+    },
+    "itm_smg": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_00.png",
+          "files": {
+            "main": "variants/itm_smg/v1.png"
+          },
+          "size": [
+            160,
+            114
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_smg.png"
+      }
+    },
+    "itm_shotgun": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_01.png",
+          "files": {
+            "main": "variants/itm_shotgun/v1.png"
+          },
+          "size": [
+            160,
+            30
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_shotgun.png"
+      }
+    },
+    "itm_pistol": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_02.png",
+          "files": {
+            "main": "variants/itm_pistol/v1.png"
+          },
+          "size": [
+            160,
+            118
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_pistol.png"
+      }
+    },
+    "itm_tv": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_03.png",
+          "files": {
+            "main": "variants/itm_tv/v1.png"
+          },
+          "size": [
+            160,
+            102
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_tv.png"
+      }
+    },
+    "itm_console": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_04.png",
+          "files": {
+            "main": "variants/itm_console/v1.png"
+          },
+          "size": [
+            160,
+            122
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_console.png"
+      }
+    },
+    "itm_laptop": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_05.png",
+          "files": {
+            "main": "variants/itm_laptop/v1.png"
+          },
+          "size": [
+            160,
+            125
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_laptop.png"
+      }
+    },
+    "itm_camera": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_06.png",
+          "files": {
+            "main": "variants/itm_camera/v1.png"
+          },
+          "size": [
+            160,
+            110
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_camera.png"
+      }
+    },
+    "itm_rifle": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b2_07.png",
+          "files": {
+            "main": "variants/itm_rifle/v1.png"
+          },
+          "size": [
+            160,
+            61
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_rifle.png"
+      }
+    },
+    "itm_ammo_rifle": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_00.png",
+          "files": {
+            "main": "variants/itm_ammo_rifle/v1.png"
+          },
+          "size": [
+            160,
+            123
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_ammo_rifle.png"
+      }
+    },
+    "itm_ammo_shells": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_01.png",
+          "files": {
+            "main": "variants/itm_ammo_shells/v1.png"
+          },
+          "size": [
+            160,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_ammo_shells.png"
+      }
+    },
+    "itm_ammo_9mm": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_02.png",
+          "files": {
+            "main": "variants/itm_ammo_9mm/v1.png"
+          },
+          "size": [
+            160,
+            140
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_ammo_9mm.png"
+      }
+    },
+    "itm_bat": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_03.png",
+          "files": {
+            "main": "variants/itm_bat/v1.png"
+          },
+          "size": [
+            160,
+            18
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_bat.png"
+      }
+    },
+    "itm_lockpick": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_04.png",
+          "files": {
+            "main": "variants/itm_lockpick/v1.png"
+          },
+          "size": [
+            160,
+            146
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_lockpick.png"
+      }
+    },
+    "itm_knife": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_05.png",
+          "files": {
+            "main": "variants/itm_knife/v1.png"
+          },
+          "size": [
+            25,
+            160
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_knife.png"
+      }
+    },
+    "itm_drill": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b3_06.png",
+          "files": {
+            "main": "variants/itm_drill/v1.png"
+          },
+          "size": [
+            160,
+            153
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_drill.png"
+      }
+    },
+    "itm_medkit": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_00.png",
+          "files": {
+            "main": "variants/itm_medkit/v1.png"
+          },
+          "size": [
+            160,
+            120
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_medkit.png"
+      }
+    },
+    "itm_toolbox": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_01.png",
+          "files": {
+            "main": "variants/itm_toolbox/v1.png"
+          },
+          "size": [
+            160,
+            142
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_toolbox.png"
+      }
+    },
+    "itm_gas_can": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_02.png",
+          "files": {
+            "main": "variants/itm_gas_can/v1.png"
+          },
+          "size": [
+            160,
+            105
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_gas_can.png"
+      }
+    },
+    "itm_snack": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_03.png",
+          "files": {
+            "main": "variants/itm_snack/v1.png"
+          },
+          "size": [
+            160,
+            77
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_snack.png"
+      }
+    },
+    "itm_bolt_cutters": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_04.png",
+          "files": {
+            "main": "variants/itm_bolt_cutters/v1.png"
+          },
+          "size": [
+            160,
+            37
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_bolt_cutters.png"
+      }
+    },
+    "itm_crowbar": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_05.png",
+          "files": {
+            "main": "variants/itm_crowbar/v1.png"
+          },
+          "size": [
+            160,
+            32
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_crowbar.png"
+      }
+    },
+    "itm_soda": {
+      "pack": "items",
+      "kind": "icon",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "ps__itm__b4_06.png",
+          "files": {
+            "main": "variants/itm_soda/v1.png"
+          },
+          "size": [
+            160,
+            89
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/itm_soda.png"
+      }
     }
   }
 }

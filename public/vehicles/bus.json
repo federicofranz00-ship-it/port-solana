@@ -1,0 +1,116 @@
+{
+ "id": "bus",
+ "name": "Metro Liner",
+ "class": "bus",
+ "art": {
+  "body": "veh_bus_body",
+  "interior": "veh_bus_interior"
+ },
+ "paint": false,
+ "length": 12,
+ "width": 2.5,
+ "axles": {
+  "front": 4.2,
+  "rear": -2.8,
+  "halfTrack": 1.05
+ },
+ "tire": {
+  "w": 0.3,
+  "d": 1
+ },
+ "doors": [
+  {
+   "id": "fl",
+   "side": -1,
+   "poly": [
+    [
+     5.5,
+     -1.25
+    ],
+    [
+     4.7,
+     -1.25
+    ],
+    [
+     4.7,
+     -0.95
+    ],
+    [
+     5.45,
+     -0.95
+    ]
+   ],
+   "hinge": [
+    5.48,
+    -1.2
+   ],
+   "open": 1.2,
+   "seat": [
+    5,
+    -0.65
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    5.9,
+    -1
+   ],
+   [
+    5.9,
+    1
+   ]
+  ],
+  "tail": [
+   [
+    -5.95,
+    -1.05
+   ],
+   [
+    -5.95,
+    1.05
+   ]
+  ]
+ },
+ "exhaust": [
+  -5.9,
+  -0.9
+ ],
+ "engine": [
+  -5,
+  0
+ ],
+ "handling": {
+  "idleRpm": 600,
+  "reverse": 3.5,
+  "shiftTime": 0.6,
+  "brakeBias": 0.6,
+  "abs": true,
+  "handbrakeGrip": 0.5,
+  "rolling": 0.02,
+  "mass": 12000,
+  "drivetrain": "RWD",
+  "peakTorque": 1500,
+  "peakRpm": 1600,
+  "redline": 2600,
+  "gears": [
+   3.4,
+   1.9,
+   1.4,
+   1,
+   0.75
+  ],
+  "finalDrive": 5.4,
+  "wheelRadius": 0.5,
+  "brakeTorque": 52000,
+  "grip": 0.85,
+  "rearGrip": 0.9,
+  "cornering": 4.5,
+  "steerLock": 0.62,
+  "steerSpeed": 1.3,
+  "cgHeight": 1.4,
+  "drag": 1.6,
+  "fragility": 0.4
+ }
+}

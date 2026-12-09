@@ -26,6 +26,13 @@ export class Interactions {
   private holdT = 0;
   private lastPrompt = '';
 
+  private toastN = 0;
+
+  /** A short message at the bottom of the screen ("The pick snapped"). */
+  toast(text: string): void {
+    uiStore.set({ toast: { text, id: ++this.toastN } });
+  }
+
   offer(o: Offer): void {
     this.offers.push(o);
   }

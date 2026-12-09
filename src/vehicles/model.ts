@@ -102,6 +102,10 @@ export interface VehicleModel {
   handling: Handling;
   /** Paint colours picked for spawned cars. */
   colors?: number[];
+  /** Cargo grid; defaults by class (see inventory/storage.ts). */
+  storage?: { cols: number; rows: number; maxWeight: number; at: 'trunk' | 'frunk' | 'bed' | 'cargo' | 'case' | 'seat' };
+  /** Two-wheelers: no doors, the rider sits on top. */
+  bike?: boolean;
 }
 
 export const DEFAULT_COLORS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0, 0x3a3f47, 0xe86a1c];

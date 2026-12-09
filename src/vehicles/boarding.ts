@@ -4,7 +4,9 @@ import type { Vec } from '../map/types';
 import { lerpAngle } from '../engine/units';
 import { unseatNpc } from '../game/npc';
 import type { VehicleManager } from './manager';
-import { toWorld, type Vehicle } from './vehicle';
+import { toLocal, toWorld, type Vehicle } from './vehicle';
+import { inventory } from '../inventory/inventory';
+import { STORAGE_NAME, storageDef, storageVerb } from '../inventory/storage';
 
 /**
  * Getting in and out of cars, for the player.
@@ -52,8 +54,14 @@ export class Boarding {
     const t = ecs.req(e, 'transform');
     const d = v.model.doors[door];
     const xs = d.poly.map((p) => p[0]);
-    const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const out = toWorld(t.x, t.y, t.angle, [mid + 0.15, d.side * (v.model.width / 2 + 0.5)]);
+    const mid = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : d.hinge[0] - 0.15;
+    // a bike is mounted from whichever side the player stands on
+    let side = d.side;
+    if (v.model.bike && this.player !== undefined) {
+      const pt = ecs.req(this.player, 'transform');
+      side = toLocal(t.x, t.y, t.angle, [pt.x, pt.y])[1] >= 0 ? 1 : -1;
+    }
+    const out = toWorld(t.x, t.y, t.angle, [mid + 0.15, side * (v.model.width / 2 + 0.5)]);
     const drv = v.model.doors[0];
     const seat = toWorld(t.x, t.y, t.angle, drv.seat ?? [0.1, -0.38]);
     return { out, seat, angle: t.angle };
@@ -81,7 +89,25 @@ export class Boarding {
       });
       if (best >= 0 && bd < 2.6) {
         const name = v.model.name;
-        if (v.locked && v.driver === null)
+        const picks = inventory.count('lockpick');
+        if (v.locked && v.driver === null && picks > 0) {
+          this.game.interactions.offer({
+            id: `pick-${e}`,
+            label: `Pick the lock (${picks} pick${picks > 1 ? 's' : ''})`,
+            button: 'interact',
+            dist: bd,
+            hold: 2.6,
+            run: () => this.pickLock(e, best),
+          });
+          this.game.interactions.offer({
+            id: `break-${e}`,
+            label: 'Smash the window',
+            button: 'interact2',
+            dist: bd,
+            hold: 1.2,
+            run: () => this.breakIn(e, best),
+          });
+        } else if (v.locked && v.driver === null)
           this.game.interactions.offer({
             id: `break-${e}`,
             label: `Break into the ${name}`,
@@ -93,22 +119,113 @@ export class Boarding {
         else
           this.game.interactions.offer({
             id: `enter-${e}`,
-            label: v.driver !== null ? `Carjack the ${name}` : `Get in the ${name}`,
+            label: v.driver !== null ? `${v.model.bike ? 'Knock off' : 'Carjack'} the ${name}` : `${v.model.bike ? 'Get on' : 'Get in'} the ${name}`,
             button: 'interact',
             dist: bd,
             run: () => this.start(e, best),
           });
       }
-      // hood and trunk
+      if (v.locked) continue;
+      // cargo: the trunk (or frunk, bed, top case) opens and then the inventory grid shows
       const t = ecs.req(e, 'transform');
       const front = toWorld(t.x, t.y, t.angle, [v.model.length / 2 + 0.5, 0]);
       const rear = toWorld(t.x, t.y, t.angle, [-v.model.length / 2 - 0.5, 0]);
       const df = Math.hypot(front[0] - pt.x, front[1] - pt.y), dr = Math.hypot(rear[0] - pt.x, rear[1] - pt.y);
-      if (v.model.hood && df < 1.6 && !v.locked)
-        this.game.interactions.offer({ id: `hood-${e}`, label: v.hoodGoal ? 'Close the hood' : v.model.frunk ? 'Open the frunk' : 'Open the hood', button: 'interact2', dist: df, run: () => (v.hoodGoal = v.hoodGoal ? 0 : 1) });
-      if (v.model.trunk && dr < 1.6 && !v.locked)
-        this.game.interactions.offer({ id: `trunk-${e}`, label: v.trunkGoal ? 'Close the trunk' : 'Open the trunk', button: 'interact2', dist: dr, run: () => (v.trunkGoal = v.trunkGoal ? 0 : 1) });
+      const sd = storageDef(v.model);
+      const up = sd.at === 'frunk';
+      const da = up ? df : dr;
+      const lid = this.cargoLid(v);
+      const open = inventory.container?.vehicle === e;
+      if (v.storage && da < 1.8 && !open && this.pending?.e !== e)
+        this.game.interactions.offer({ id: `cargo-${e}`, label: storageVerb(sd.at), button: 'interact2', dist: da, run: () => this.openCargo(e) });
+      // the other lid shows the engine
+      const engineLid = up ? (v.model.trunk ? 'trunk' : undefined) : v.model.hood ? 'hood' : undefined;
+      const de = up ? dr : df;
+      if (engineLid && engineLid !== lid && de < 1.6) {
+        const k = engineLid === 'hood' ? 'hoodGoal' : 'trunkGoal';
+        const what = up ? 'engine cover' : 'hood';
+        this.game.interactions.offer({ id: `engine-${e}`, label: v[k] ? `Close the ${what}` : `Open the ${what}`, button: 'interact2', dist: de, run: () => (v[k] = v[k] ? 0 : 1) });
+      }
     }
+  }
+
+  /** Which lid opens to reach the cargo (none for open beds and boxes). */
+  private cargoLid(v: Vehicle): 'trunk' | 'hood' | undefined {
+    const at = storageDef(v.model).at;
+    if (at === 'frunk') return v.model.hood ? 'hood' : undefined;
+    if (at === 'trunk' || at === 'cargo') return v.model.trunk ? 'trunk' : undefined;
+    return undefined;
+  }
+
+  /** Waiting for a lid to swing open before the grid shows. */
+  pending: { e: Entity; t: number } | null = null;
+
+  private openCargo(e: Entity): void {
+    const v = this.game.ecs.get(e, 'vehicle');
+    if (!v?.storage) return;
+    const lid = this.cargoLid(v);
+    if (lid === 'trunk') v.trunkGoal = 1;
+    else if (lid === 'hood') v.hoodGoal = 1;
+    this.pending = { e, t: 0 };
+    this.mgr.audio.hit('door', 0.4, 0, 0);
+  }
+
+  /** Per frame: show the grid once the lid is up; close it when the player walks off. */
+  private cargoUpdate(dt: number): void {
+    const { ecs } = this.game;
+    const p = this.player;
+    if (p === undefined) return;
+    const pt = ecs.req(p, 'transform');
+    if (this.pending) {
+      const { e } = this.pending;
+      const v = ecs.get(e, 'vehicle');
+      const t = ecs.get(e, 'transform');
+      this.pending.t += dt;
+      if (!v?.storage || !t) {
+        this.pending = null;
+        return;
+      }
+      const lid = this.cargoLid(v);
+      const k = lid === 'trunk' ? v.rig.trunk : lid === 'hood' ? v.rig.hood : 1;
+      if (k > 0.85 || this.pending.t > 1.5) {
+        const sd = storageDef(v.model);
+        const at = toWorld(t.x, t.y, t.angle, [(sd.at === 'frunk' ? 1 : -1) * (v.model.length / 2 + 0.5), 0]);
+        inventory.open({ grid: v.storage, title: `${v.model.name} · ${STORAGE_NAME[sd.at]}`, vehicle: e, lid, at });
+        this.pending = null;
+      }
+    }
+    const c = inventory.container;
+    if (c?.vehicle !== undefined) {
+      const t = ecs.get(c.vehicle, 'transform');
+      const v = ecs.get(c.vehicle, 'vehicle');
+      const sd = v && storageDef(v.model);
+      const at = t && sd ? toWorld(t.x, t.y, t.angle, [(sd.at === 'frunk' ? 1 : -1) * (v.model.length / 2 + 0.5), 0]) : null;
+      if (!at || Math.hypot(at[0] - pt.x, at[1] - pt.y) > 2.6 || (v && v.speed > 1.5)) inventory.close();
+    }
+  }
+
+  /** Inventory closed with a car's cargo open: shut the lid. */
+  closeCargoLid(e: Entity, lid?: 'trunk' | 'hood'): void {
+    const v = this.game.ecs.get(e, 'vehicle');
+    if (!v) return;
+    if (lid === 'trunk') v.trunkGoal = 0;
+    else if (lid === 'hood') v.hoodGoal = 0;
+    this.mgr.audio.hit('door', 0.5, 0, 0);
+  }
+
+  /** Quiet way in: a lockpick (they snap now and then). No alarm. */
+  private pickLock(e: Entity, door: number): void {
+    const v = this.game.ecs.get(e, 'vehicle');
+    if (!v) return;
+    if (Math.random() < 0.3) {
+      inventory.use('lockpick');
+      inventory.changed();
+      this.game.interactions.toast('The pick snapped');
+      return;
+    }
+    v.locked = false;
+    this.mgr.audio.hit('door', 0.3, 0, 0);
+    this.start(e, door);
   }
 
   private breakIn(e: Entity, door: number): void {
@@ -180,8 +297,9 @@ export class Boarding {
 
   update(dt: number): void {
     const { ecs, input } = this.game;
+    this.cargoUpdate(dt);
     if (this.phase === 'none') {
-      this.offers();
+      if (!inventory.visible) this.offers();
       return;
     }
     const p = this.player;
@@ -226,9 +344,10 @@ export class Boarding {
       case 'enter': {
         const k = Math.min(1, this.t / 0.45);
         view.alpha = 1 - k;
-        view.scale.set(1 - k * 0.15);
+        view.scale.set(v.model.bike ? 1 : 1 - k * 0.15);
+        if (v.model.bike) view.alpha = 1;
         if (k >= 1) {
-          view.visible = false;
+          view.visible = !!v.model.bike;
           view.alpha = 1;
           view.scale.set(1);
           v.driver = p;
@@ -277,7 +396,7 @@ export class Boarding {
         break;
       case 'exitStep': {
         const k = Math.min(1, this.t / 0.4);
-        view.alpha = k;
+        view.alpha = v.model.bike ? 1 : k;
         if (k >= 1) {
           body.setActive(true);
           v.doorGoal[0] = 0;

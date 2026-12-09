@@ -1,0 +1,100 @@
+{
+ "id": "moto",
+ "name": "Strada 600",
+ "class": "moto",
+ "bike": true,
+ "art": {
+  "body": "veh_moto_body"
+ },
+ "paint": true,
+ "length": 2.15,
+ "width": 0.72,
+ "axles": {
+  "front": 0.72,
+  "rear": -0.7,
+  "halfTrack": 0.32
+ },
+ "tire": {
+  "w": 0.18,
+  "d": 0.6
+ },
+ "doors": [
+  {
+   "id": "mount",
+   "side": -1,
+   "poly": [],
+   "hinge": [
+    0,
+    -0.4
+   ],
+   "open": 0,
+   "seat": [
+    -0.15,
+    0
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    0.95,
+    0
+   ]
+  ],
+  "tail": [
+   [
+    -1,
+    0
+   ]
+  ]
+ },
+ "exhaust": [
+  -0.85,
+  0.15
+ ],
+ "engine": [
+  0.1,
+  0
+ ],
+ "handling": {
+  "idleRpm": 1300,
+  "reverse": 2.6,
+  "shiftTime": 0.08,
+  "brakeBias": 0.7,
+  "abs": true,
+  "handbrakeGrip": 0.4,
+  "rolling": 0.014,
+  "mass": 300,
+  "drivetrain": "RWD",
+  "peakTorque": 68,
+  "peakRpm": 9500,
+  "redline": 12500,
+  "gears": [
+   2.6,
+   1.9,
+   1.55,
+   1.3,
+   1.13,
+   1
+  ],
+  "finalDrive": 5.6,
+  "wheelRadius": 0.3,
+  "brakeTorque": 2600,
+  "grip": 1.15,
+  "rearGrip": 1,
+  "cornering": 12,
+  "steerLock": 0.5,
+  "steerSpeed": 3.4,
+  "cgHeight": 0.3,
+  "drag": 0.3,
+  "fragility": 1.4
+ },
+ "colors": [
+  15987696,
+  13111342,
+  2763310,
+  2051235,
+  15100444,
+  10208744
+ ]
+}

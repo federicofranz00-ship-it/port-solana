@@ -1,3 +1,4 @@
+import type { Grid } from '../inventory/grid';
 import { Container } from 'pixi.js';
 import { Polygon } from 'planck';
 import type { Game } from '../game/Game';
@@ -49,6 +50,8 @@ export class Vehicle {
   /** Horn sounding this frame. */
   horn = false;
   windowBroken = false;
+  /** Cargo space (trunk, frunk, bed...), filled on spawn. */
+  storage?: Grid;
 
   constructor(
     readonly model: VehicleModel,

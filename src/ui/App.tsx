@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { uiStore, type UIState, type VehicleHud } from './store';
+import { InventoryScreen } from './Inventory';
 
 export function App() {
   const [s, setS] = useState<UIState>(uiStore.state);
@@ -27,6 +28,8 @@ export function App() {
         </div>
       )}
       {s.vehicle && <Speedo v={s.vehicle} />}
+      {s.toast && <Toast key={s.toast.id} text={s.toast.text} />}
+      <InventoryScreen />
       <Controls driving={!!s.vehicle} />
       {s.paused && (
         <div class="pause">
@@ -36,6 +39,15 @@ export function App() {
       )}
     </>
   );
+}
+
+function Toast({ text }: { text: string }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(false), 2600);
+    return () => clearTimeout(t);
+  }, []);
+  return on ? <div class="toast">{text}</div> : null;
 }
 
 function DebugOverlay({ s }: { s: NonNullable<UIState['stats']> }) {
@@ -107,6 +119,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>Right mouse</kbd> aim at cursor</div>
       <div><kbd>Wheel</kbd> / <kbd>+</kbd><kbd>-</kbd> zoom</div>
       <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars · <kbd>Click</kbd> punch</div>
+      <div><kbd>Tab</kbd> / <kbd>I</kbd> inventory · <kbd>Q</kbd> at the back: trunk</div>
       <div><kbd>C</kbd> crouch · <kbd>X</kbd> hands up</div>
       <div><kbd>Esc</kbd> pause · <kbd>F3</kbd> debug</div>
       <div class="muted">Gamepad supported</div>

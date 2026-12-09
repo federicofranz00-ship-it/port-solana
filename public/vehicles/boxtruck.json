@@ -1,0 +1,146 @@
+{
+ "id": "boxtruck",
+ "name": "Hauler",
+ "class": "truck",
+ "art": {
+  "body": "veh_boxtruck_body",
+  "interior": "veh_boxtruck_interior"
+ },
+ "paint": true,
+ "length": 7.6,
+ "width": 2.1,
+ "axles": {
+  "front": 2.6,
+  "rear": -2.1,
+  "halfTrack": 0.9
+ },
+ "tire": {
+  "w": 0.32,
+  "d": 0.9
+ },
+ "doors": [
+  {
+   "id": "fl",
+   "side": -1,
+   "poly": [
+    [
+     2.4,
+     -1.05
+    ],
+    [
+     1.6,
+     -1.05
+    ],
+    [
+     1.6,
+     -0.75
+    ],
+    [
+     2.35,
+     -0.75
+    ]
+   ],
+   "hinge": [
+    2.38,
+    -1
+   ],
+   "open": 1.1,
+   "seat": [
+    1.95,
+    -0.5
+   ]
+  }
+ ],
+ "trunk": {
+  "poly": [
+   [
+    -3.5,
+    -1
+   ],
+   [
+    -3.8,
+    -1
+   ],
+   [
+    -3.8,
+    1
+   ],
+   [
+    -3.5,
+    1
+   ]
+  ],
+  "hingeX": -3.5
+ },
+ "lights": {
+  "head": [
+   [
+    3.7,
+    -0.8
+   ],
+   [
+    3.7,
+    0.8
+   ]
+  ],
+  "tail": [
+   [
+    -3.75,
+    -0.95
+   ],
+   [
+    -3.75,
+    0.95
+   ]
+  ]
+ },
+ "exhaust": [
+  -3,
+  1.05
+ ],
+ "engine": [
+  3,
+  0
+ ],
+ "handling": {
+  "idleRpm": 600,
+  "reverse": 5.5,
+  "shiftTime": 0.5,
+  "brakeBias": 0.6,
+  "abs": true,
+  "handbrakeGrip": 0.5,
+  "rolling": 0.02,
+  "mass": 6500,
+  "drivetrain": "RWD",
+  "peakTorque": 900,
+  "peakRpm": 1800,
+  "redline": 3000,
+  "gears": [
+   6,
+   3.5,
+   2.1,
+   1.4,
+   1,
+   0.78
+  ],
+  "finalDrive": 4.3,
+  "wheelRadius": 0.45,
+  "brakeTorque": 30000,
+  "grip": 0.85,
+  "rearGrip": 0.9,
+  "cornering": 5.5,
+  "steerLock": 0.6,
+  "steerSpeed": 1.5,
+  "cgHeight": 1.3,
+  "drag": 1.2,
+  "fragility": 0.5
+ },
+ "colors": [
+  15987696,
+  2051235,
+  13111342,
+  3817287,
+  9227415,
+  15100444
+ ]
+}

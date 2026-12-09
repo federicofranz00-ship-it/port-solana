@@ -1,0 +1,196 @@
+{
+ "id": "rustler",
+ "name": "Rustler",
+ "class": "pickup",
+ "art": {
+  "body": "veh_rustler_body",
+  "interior": "veh_rustler_interior",
+  "engine": "veh_rustler_engine"
+ },
+ "paint": true,
+ "length": 5.25,
+ "width": 1.95,
+ "axles": {
+  "front": 1.75,
+  "rear": -1.6,
+  "halfTrack": 0.83
+ },
+ "tire": {
+  "w": 0.27,
+  "d": 0.76
+ },
+ "doors": [
+  {
+   "id": "fl",
+   "side": -1,
+   "poly": [
+    [
+     1.2,
+     -0.98
+    ],
+    [
+     -0.05,
+     -0.98
+    ],
+    [
+     -0.05,
+     -0.7
+    ],
+    [
+     1.15,
+     -0.68
+    ]
+   ],
+   "hinge": [
+    1.18,
+    -0.93
+   ],
+   "open": 1.05,
+   "seat": [
+    0.35,
+    -0.4
+   ]
+  },
+  {
+   "id": "fr",
+   "side": 1,
+   "poly": [
+    [
+     1.2,
+     0.98
+    ],
+    [
+     -0.05,
+     0.98
+    ],
+    [
+     -0.05,
+     0.7
+    ],
+    [
+     1.15,
+     0.68
+    ]
+   ],
+   "hinge": [
+    1.18,
+    0.93
+   ],
+   "open": -1.05,
+   "seat": [
+    0.35,
+    0.4
+   ]
+  }
+ ],
+ "hood": {
+  "poly": [
+   [
+    1.35,
+    -0.85
+   ],
+   [
+    2.4,
+    -0.82
+   ],
+   [
+    2.62,
+    -0.39
+   ],
+   [
+    2.62,
+    0.39
+   ],
+   [
+    2.4,
+    0.82
+   ],
+   [
+    1.35,
+    0.85
+   ],
+   [
+    1.32,
+    0
+   ]
+  ],
+  "hingeX": 1.33
+ },
+ "lights": {
+  "head": [
+   [
+    2.5,
+    -0.78
+   ],
+   [
+    2.5,
+    0.78
+   ]
+  ],
+  "tail": [
+   [
+    -2.6,
+    -0.85
+   ],
+   [
+    -2.6,
+    0.85
+   ]
+  ]
+ },
+ "exhaust": [
+  -2.5,
+  0.6
+ ],
+ "engine": [
+  2,
+  0
+ ],
+ "storage": {
+  "cols": 9,
+  "rows": 6,
+  "maxWeight": 400,
+  "at": "bed"
+ },
+ "handling": {
+  "idleRpm": 650,
+  "reverse": 3,
+  "shiftTime": 0.4,
+  "brakeBias": 0.68,
+  "abs": false,
+  "handbrakeGrip": 0.4,
+  "rolling": 0.018,
+  "mass": 1900,
+  "drivetrain": "RWD",
+  "peakTorque": 400,
+  "peakRpm": 3000,
+  "redline": 5000,
+  "gears": [
+   3,
+   1.7,
+   1,
+   0.75
+  ],
+  "finalDrive": 3.4,
+  "wheelRadius": 0.37,
+  "brakeTorque": 6500,
+  "grip": 0.92,
+  "rearGrip": 0.88,
+  "cornering": 7.5,
+  "steerLock": 0.62,
+  "steerSpeed": 1.9,
+  "cgHeight": 0.82,
+  "drag": 0.68,
+  "fragility": 0.7
+ },
+ "colors": [
+  7022391,
+  15987696,
+  2051235,
+  13111342,
+  9227415,
+  6956855,
+  15100444,
+  3817287
+ ]
+}

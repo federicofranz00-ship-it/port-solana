@@ -87,7 +87,9 @@ export class VehicleView {
     sh.scale.set(0.01);
     this.root.addChild(sh);
     // tyres (front ones steer; they show past the body when turned)
-    for (const p of wheelPositions(m)) {
+    for (const [i, p0] of wheelPositions(m).entries()) {
+      if (m.bike && i % 2 === 1) continue;
+      const p: Vec = m.bike ? [p0[0], 0] : p0;
       const g = new Graphics();
       g.roundRect(-m.tire.d * 50, -m.tire.w * 50, m.tire.d * 100, m.tire.w * 100, 10).fill(0x15161a);
       g.roundRect(-m.tire.d * 50 + 8, -m.tire.w * 50 + 5, m.tire.d * 100 - 16, 6, 3).fill({ color: 0x3a3c42, alpha: 0.8 });
@@ -213,7 +215,8 @@ export class VehicleView {
   update(s: RigState, dt: number): void {
     const m = this.model;
     // tyres: front ones steer; popped ones sit flat and dark
-    this.tires.forEach((t, i) => {
+    this.tires.forEach((t, j) => {
+      const i = m.bike ? j * 2 : j;
       t.rotation = i < 2 ? s.steer : 0;
       t.alpha = s.burnt ? 0.4 : 1;
       t.scale.y = s.popped[i] ? 0.007 : 0.01;

@@ -1,0 +1,98 @@
+{
+ "id": "scooter",
+ "name": "Zippa",
+ "class": "scooter",
+ "bike": true,
+ "art": {
+  "body": "veh_scooter_body"
+ },
+ "paint": true,
+ "length": 1.85,
+ "width": 0.66,
+ "axles": {
+  "front": 0.62,
+  "rear": -0.58,
+  "halfTrack": 0.3
+ },
+ "tire": {
+  "w": 0.12,
+  "d": 0.45
+ },
+ "doors": [
+  {
+   "id": "mount",
+   "side": -1,
+   "poly": [],
+   "hinge": [
+    0,
+    -0.4
+   ],
+   "open": 0,
+   "seat": [
+    -0.2,
+    0
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    0.85,
+    0
+   ]
+  ],
+  "tail": [
+   [
+    -0.88,
+    0
+   ]
+  ]
+ },
+ "exhaust": [
+  -0.7,
+  0.2
+ ],
+ "engine": [
+  -0.4,
+  0.1
+ ],
+ "handling": {
+  "idleRpm": 1500,
+  "reverse": 2.4,
+  "shiftTime": 0.05,
+  "brakeBias": 0.6,
+  "abs": false,
+  "handbrakeGrip": 0.45,
+  "rolling": 0.018,
+  "mass": 220,
+  "drivetrain": "RWD",
+  "peakTorque": 12,
+  "peakRpm": 7000,
+  "redline": 8500,
+  "gears": [
+   2.4,
+   1.6,
+   1.15,
+   0.9
+  ],
+  "finalDrive": 8.7,
+  "wheelRadius": 0.22,
+  "brakeTorque": 900,
+  "grip": 1,
+  "rearGrip": 1,
+  "cornering": 10,
+  "steerLock": 0.55,
+  "steerSpeed": 3,
+  "cgHeight": 0.32,
+  "drag": 0.45,
+  "fragility": 1.4
+ },
+ "colors": [
+  15987696,
+  14262593,
+  6956855,
+  10208744,
+  15100444,
+  2051235
+ ]
+}

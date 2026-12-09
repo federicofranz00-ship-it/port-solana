@@ -1,0 +1,276 @@
+{
+  "pack": "items",
+  "notes": "Step 6 inventory icons (UI only, not packed into the atlas). Ids are itm_<item id>.",
+  "assets": [
+    {
+      "id": "itm_cash_stack",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a thick stack of green banknotes held by a paper money band. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_cash_bag",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a bulging beige canvas bank money bag tied at the top, a few banknotes peeking out. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_gold_bar",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a single shiny gold ingot bar with bevelled edges. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_necklace",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a sparkling diamond necklace laid out in a loose loop. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_watch",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a luxury steel wristwatch with a dark blue dial and a metal bracelet laid flat. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_ring",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a single gold ring with a small diamond. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_jewelry_box",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: an open small black lacquered jewellery box full of gold chains and rings. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_phone",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a modern black smartphone lying face up with a dark screen. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_laptop",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a closed thin silver laptop computer. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_camera",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a black mirrorless camera with a zoom lens, lying on its back so the lens points to the side. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_console",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a black video game console in its box, closed box with plain artwork, no text. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_tv",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a large flat-screen television lying face up, thin black bezel, dark screen. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_pistol",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a compact black semi-automatic pistol lying on its side, barrel pointing right. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_smg",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a compact black submachine gun with a folded stock lying on its side, barrel pointing right. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_shotgun",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a black pump-action shotgun lying on its side, barrel pointing right. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_rifle",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a black assault rifle with a magazine lying on its side, barrel pointing right. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_knife",
+      "kind": "icon",
+      "aspect": "9:16",
+      "prompt": "An inventory item icon: a folding pocket knife with the blade open, pointing up. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_bat",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: an aluminium baseball bat lying horizontally, handle on the left. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_ammo_9mm",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a small open cardboard box of brass 9mm pistol cartridges. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_ammo_shells",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a small open box of red shotgun shells. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_ammo_rifle",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a small open box of long brass rifle cartridges. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_lockpick",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a small leather pouch unrolled with steel lockpicks and a tension wrench. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_drill",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a yellow and black cordless power drill with a battery pack, lying on its side. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_crowbar",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a red steel crowbar lying horizontally. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_bolt_cutters",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a pair of long bolt cutters with red handles lying horizontally. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_gas_can",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a red metal jerry can fuel canister seen from above. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_toolbox",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a closed red metal toolbox with a black handle. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_medkit",
+      "kind": "icon",
+      "aspect": "16:9",
+      "prompt": "An inventory item icon: a white first aid kit case with a red cross on the lid. Seen from directly above, centered, filling about 80 percent of the frame, horizontal composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_snack",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a wrapped chocolate peanut snack bar in a plain brown wrapper, no text. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    },
+    {
+      "id": "itm_soda",
+      "kind": "icon",
+      "aspect": "1:1",
+      "prompt": "An inventory item icon: a plain red aluminium soda can lying on its side, no text, no logo. Seen from directly above, centered, filling about 80 percent of the frame, compact composition.",
+      "post": {
+        "maxPx": 160
+      }
+    }
+  ]
+}

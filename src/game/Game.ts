@@ -1,4 +1,5 @@
 import { Application, Container } from 'pixi.js';
+import { inventory } from '../inventory/inventory';
 import { ECS } from '../engine/ecs';
 import { GameLoop } from '../engine/loop';
 import { Input } from '../engine/input';
@@ -84,6 +85,9 @@ export class Game {
     addPlayer(this, spawn.x, spawn.y);
     this.interiors = new InteriorManager(this);
     this.vehicles = await VehicleManager.load(this);
+    inventory.onClose = (c) => {
+      if (c.vehicle !== undefined) this.vehicles?.boarding.closeCargoLid(c.vehicle, c.lid);
+    };
     this.minimap = new Minimap(mount, this.map.geo);
 
     this.loop = new GameLoop({
@@ -115,9 +119,14 @@ export class Game {
     }
     if (this.input.pressed('lanes')) this.map?.toggleLanes();
     if (this.input.pressed('pause')) {
-      this.paused = !this.paused;
-      uiStore.set({ paused: this.paused });
+      // Esc closes the inventory first
+      if (inventory.visible) inventory.close();
+      else {
+        this.paused = !this.paused;
+        uiStore.set({ paused: this.paused });
+      }
     }
+    if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy) inventory.toggle();
 
     if (!this.paused) {
       playerActionSystem(this, dt);

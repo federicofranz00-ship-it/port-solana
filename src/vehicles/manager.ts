@@ -1,3 +1,6 @@
+import { hashStr, rng } from '../map/geom';
+import { makeStorage } from '../inventory/storage';
+import type { Grid } from '../inventory/grid';
 import type { Contact } from 'planck';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
@@ -24,6 +27,8 @@ interface Slot {
   color?: number;
   driver?: boolean;
   engineOn?: boolean;
+  /** Trunk contents kept while the car is streamed out. */
+  storage?: Grid;
 }
 
 interface Hit {
@@ -82,7 +87,11 @@ export class VehicleManager {
     const parked = geo.data.props
       .filter((p) => p.type === 'parked_car')
       .sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
-    parked.forEach((p, i) => this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model: ids[i % ids.length] }));
+    // stalls fit cars up to ~5.5 m; buses, trucks and bikes go elsewhere. A per-visit offset rotates
+    // which models the lot shows, so the whole roster turns up over a few visits.
+    const parkable = ids.filter((id) => this.model(id).length <= 5.5 && !this.model(id).bike);
+    const offset = Math.floor(Math.random() * parkable.length);
+    parked.forEach((p, i) => this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model: parkable[(i + offset) % parkable.length] }));
     // a couple of cars idling at the kerb with someone at the wheel (to carjack)
     const s = geo.data.spawn;
     const lanes = [...geo.lanes.lanes.values()]
@@ -90,12 +99,13 @@ export class VehicleManager {
       .map((l) => ({ l, d: Math.hypot(l.line.at(l.line.length / 2).p[0] - s.x, l.line.at(l.line.length / 2).p[1] - s.y) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, 3);
+    const kerb = ['bus', 'boxtruck', 'taxi'].filter((id) => this.models.has(id));
     lanes.forEach(({ l }, i) => {
       const { p, t } = l.line.at(l.line.length * 0.45);
       const n: Vec = [-t[1], t[0]];
       // right of travel, near the kerb
       const q: Vec = [p[0] + n[0] * 0.9, p[1] + n[1] * 0.9];
-      this.slots.push({ id: `idle${i}`, x: q[0], y: q[1], rot: Math.atan2(t[1], t[0]), model: ids[(i * 3 + 1) % ids.length], driver: true, engineOn: true });
+      this.slots.push({ id: `idle${i}`, x: q[0], y: q[1], rot: Math.atan2(t[1], t[0]), model: kerb[i] ?? ids[(i * 3 + 1) % ids.length], driver: true, engineOn: true });
     });
   }
 
@@ -106,10 +116,12 @@ export class VehicleManager {
       if (Math.hypot(s.x - px, s.y - py) > SPAWN_R) continue;
       const e = spawnVehicle(this.game, this.model(s.model ?? 'sedan'), s.x, s.y, s.rot, {
         slot: s.id,
-        locked: !s.driver && hashUnit(s.id) < 0.45,
+        locked: !s.driver && !this.model(s.model ?? 'sedan').bike && hashUnit(s.id) < 0.45,
         engineOn: s.engineOn,
       });
       this.taken.add(s.id);
+      const veh = ecs.req(e, 'vehicle');
+      veh.storage = s.storage ??= makeStorage(veh.model, rng(hashStr(s.id + 'loot')));
       if (s.driver) {
         const v = ecs.req(e, 'vehicle');
         const npc = spawnNpc(this.game, s.x, s.y, hashUnit(s.id + 'n'));
@@ -125,6 +137,19 @@ export class VehicleManager {
       if (Math.hypot(t.x - px, t.y - py) < DESPAWN_R) continue;
       this.despawn(e);
     }
+  }
+
+  private nextModel = 0;
+
+  /** Debug (F3 then F6): drop the next model of the roster a few metres ahead of the player. */
+  private spawnNext(x: number, y: number, rot: number): void {
+    const ids = [...this.models.keys()];
+    const m = this.model(ids[this.nextModel++ % ids.length]);
+    const d = 2 + m.length / 2;
+    const e = spawnVehicle(this.game, m, x + Math.cos(rot) * d, y + Math.sin(rot) * d, rot + Math.PI / 2, { slot: `dev${this.nextModel}` });
+    const veh = this.game.ecs.req(e, 'vehicle');
+    veh.storage = makeStorage(m, rng(hashStr(`dev${this.nextModel}`)));
+    uiStore.set({ toast: { text: `${m.name} (${m.id})`, id: Date.now() } });
   }
 
   despawn(e: Entity): void {
@@ -261,6 +286,7 @@ export class VehicleManager {
     const listenAt = this.boarding.vehicle !== null && this.boarding.driving ? ecs.get(this.boarding.vehicle, 'transform') : pt;
     if (listenAt) this.audio.listener = { x: listenAt.x, y: listenAt.y };
     if (pt) this.stream(pt.x, pt.y);
+    if (pt && this.game.debug && this.game.input.pressed('spawnCar')) this.spawnNext(pt.x, pt.y, pt.angle);
     this.boarding.update(dt);
 
     let screech = 0;

@@ -17,10 +17,12 @@ export type Action =
   | 'attack'
   | 'aim'
   | 'debug'
+  | 'spawnCar'
   | 'lanes'
   | 'zoomIn'
   | 'zoomOut'
   | 'pause'
+  | 'inventory'
   | 'handbrake'
   | 'horn'
   | 'lights'
@@ -51,9 +53,11 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   aim: { mouse: [2], pad: [6] },
   debug: { keys: ['F3'], pad: [8] },
   lanes: { keys: ['F4'] },
+  spawnCar: { keys: ['F6'] },
   zoomIn: { keys: ['Equal', 'NumpadAdd'] },
   zoomOut: { keys: ['Minus', 'NumpadSubtract'] },
   pause: { keys: ['Escape', 'KeyP'], pad: [9] },
+  inventory: { keys: ['Tab', 'KeyI'], pad: [8] },
   // driving
   handbrake: { keys: ['Space'], pad: [0] },
   horn: { keys: ['KeyH'], pad: [10] },
@@ -67,6 +71,7 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
 const BLOCK_DEFAULT = new Set([
   'F3',
   'F4',
+  'F6',
   'Tab',
   'Space',
   'ArrowUp',
