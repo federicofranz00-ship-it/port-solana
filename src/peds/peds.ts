@@ -145,6 +145,8 @@ export class Peds {
   /** Witness calls that got through (Step 10 turns these into police response). */
   readonly reports: { p: Vec; t: number; kind: string }[] = [];
   onPoliceCalled: ((p: Vec, kind: string) => void) | null = null;
+  /** Every crime the player commits (the police check whether an officer or a camera saw it). */
+  onCrime: ((kind: string, p: Vec, sev: number) => void) | null = null;
   time = 0;
   private spawnT = 0;
   private siteT = 0;
@@ -806,6 +808,7 @@ export class Peds {
     const key = `${kind}@${Math.round(p[0] / 4)},${Math.round(p[1] / 4)}`;
     if (key === this.lastCrime) return;
     this.lastCrime = key;
+    this.onCrime?.(kind, p, sev);
     const R = sev >= 3 ? 60 : sev >= 2 ? 32 : sev >= 1 ? 22 : 12;
     for (const pd of this.peds.values()) {
       if (pd.e === victim || !this.calmAct(pd) || this.time - pd.reactAt < 6) continue;

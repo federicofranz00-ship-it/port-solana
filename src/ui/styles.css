@@ -339,3 +339,16 @@ kbd {
 .banner.blue h1 { color: #7bb8ff; }
 .banner p { margin: 10px 0 0; font: 600 16px system-ui, sans-serif; color: #f2efe6; text-shadow: 0 1px 4px #000; }
 @keyframes bannerin { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+
+/* --- wanted level and police radio (Step 10) ------------------------------------------------------ */
+.stars { position: fixed; top: 60px; right: 18px; display: flex; gap: 2px; align-items: center; flex-wrap: wrap; justify-content: flex-end; width: 150px; pointer-events: none; z-index: 6; font: 26px/1 system-ui, sans-serif; }
+.stars span { color: rgba(255, 255, 255, 0.18); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.stars span.on { color: #ffd166; text-shadow: 0 0 8px rgba(255, 190, 60, 0.6), 0 1px 3px #000; }
+.stars.search span.on { animation: starblink 0.7s steps(2) infinite; }
+@keyframes starblink { 50% { color: rgba(255, 209, 102, 0.25); text-shadow: none; } }
+.arrest { width: 130px; height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+.arrest i { display: block; height: 100%; background: #5aa9ff; }
+.radio { position: fixed; left: 14px; top: 64px; max-width: 360px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 6; }
+.radio-line { font: 12px/1.35 system-ui, sans-serif; color: #dfe9ff; background: rgba(10, 16, 30, 0.62); border-left: 3px solid #5aa9ff; padding: 4px 8px; border-radius: 4px; animation: radioin 0.25s ease-out; }
+.radio-line b { color: #8fc2ff; font-weight: 600; }
+@keyframes radioin { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }

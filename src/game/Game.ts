@@ -156,6 +156,8 @@ export class Game {
       }
     }
     if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy) inventory.toggle();
+    if (this.debug && this.input.pressed('wantedUp')) this.police?.setWanted(Math.min(5, this.police.stars + 1));
+    if (this.debug && this.input.pressed('wantedDown')) this.police?.setWanted(0);
     if (this.debug && this.input.pressed('giveWeapons')) {
       // debug: every weapon, a stack of ammo for each, and body armour
       for (const id of WEAPON_ORDER) if (id !== 'fists' && inventory.count(id) === 0) inventory.give(id);

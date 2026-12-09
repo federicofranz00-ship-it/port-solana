@@ -108,7 +108,8 @@ export class Audio {
   private playerOn = false;
   private lastT = 0;
   private horn?: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode };
-  private siren?: { o: OscillatorNode; g: GainNode };
+  private sirens: { o: OscillatorNode; g: GainNode }[] = [];
+  private rotor?: { o: OscillatorNode; lfo: OscillatorNode; g: GainNode };
   private screech?: { src: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode };
   listener = { x: 0, y: 0 };
   volume = 0.5;
@@ -288,23 +289,65 @@ export class Audio {
     if (this.horn) this.horn.g.gain.setTargetAtTime(on ? 0.12 * this.gainAt(x, y, 120) : 0, c.currentTime, 0.02);
   }
 
-  setSiren(on: boolean, t: number, x = this.listener.x, y = this.listener.y): void {
+  /**
+   * Up to three sirens at once (the nearest ones). `t` is each car's own light-bar clock, so
+   * they wail out of step; `yelp` switches to the fast pursuit tone.
+   */
+  setSirens(list: { x: number; y: number; t: number; yelp?: boolean }[]): void {
     const c = this.ctx;
     if (!c) return;
-    if (on && !this.siren) {
+    for (let i = 0; i < 3; i++) {
+      const s = list[i];
+      if (s && !this.sirens[i]) {
+        const o = c.createOscillator();
+        o.type = 'triangle';
+        const g = c.createGain();
+        g.gain.value = 0;
+        o.connect(g);
+        g.connect(this.master);
+        o.start();
+        this.sirens[i] = { o, g };
+      }
+      const v = this.sirens[i];
+      if (!v) continue;
+      if (s) {
+        const f = s.yelp ? 1000 + 420 * Math.abs(Math.sin(s.t * 9)) : 950 + 380 * Math.sin(s.t * 2.2);
+        v.o.frequency.setTargetAtTime(f * (1 + i * 0.012), c.currentTime, 0.02);
+      }
+      v.g.gain.setTargetAtTime(s ? 0.09 * this.gainAt(s.x, s.y, 260) : 0, c.currentTime, 0.05);
+    }
+  }
+
+  /** Helicopter rotor thump; null stops it. */
+  setRotor(at: { x: number; y: number } | null): void {
+    const c = this.ctx;
+    if (!c) return;
+    if (at && !this.rotor) {
       const o = c.createOscillator();
-      o.type = 'triangle';
+      o.type = 'sawtooth';
+      o.frequency.value = 46;
+      const lfo = c.createOscillator();
+      lfo.frequency.value = 17;
+      const depth = c.createGain();
+      depth.gain.value = 0.5;
+      const am = c.createGain();
+      am.gain.value = 0.5;
+      lfo.connect(depth);
+      depth.connect(am.gain);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 260;
       const g = c.createGain();
       g.gain.value = 0;
-      o.connect(g);
+      o.connect(lp);
+      lp.connect(am);
+      am.connect(g);
       g.connect(this.master);
       o.start();
-      this.siren = { o, g };
+      lfo.start();
+      this.rotor = { o, lfo, g };
     }
-    if (!this.siren) return;
-    const wail = 950 + 380 * Math.sin(t * 2.2);
-    this.siren.o.frequency.setTargetAtTime(wail, c.currentTime, 0.02);
-    this.siren.g.gain.setTargetAtTime(on ? 0.1 * this.gainAt(x, y, 250) : 0, c.currentTime, 0.05);
+    if (this.rotor) this.rotor.g.gain.setTargetAtTime(at ? 0.22 * this.gainAt(at.x, at.y, 320) : 0, c.currentTime, 0.1);
   }
 
   /** Tyre squeal, 0..1. */

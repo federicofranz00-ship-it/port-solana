@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
-import { BannerView, HurtFlash, Vitals, Wheel } from './Hud';
+import { BannerView, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
 
 export function App() {
   const [s, setS] = useState<UIState>(uiStore.state);
@@ -33,6 +33,8 @@ export function App() {
       {s.combat && <Vitals c={s.combat} />}
       {s.wheel && <Wheel w={s.wheel} />}
       {s.banner && <BannerView b={s.banner} />}
+      {s.wanted && <Stars w={s.wanted} />}
+      <Radio lines={s.radio} />
       {s.vehicle && <Speedo v={s.vehicle} />}
       {s.toast && <Toast key={s.toast.id} text={s.toast.text} />}
       <InventoryScreen />
@@ -145,7 +147,8 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>C</kbd> crouch (cover) · <kbd>X</kbd> hands up</div>
       <div>Double-click a medkit or armour in the inventory to use it</div>
       <div><kbd>Right mouse</kbd> at someone: threaten · <kbd>E</kbd> take wallet</div>
-      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> all weapons)</div>
+      <div>Wanted: break line of sight and leave the search zone, or respray at a garage (<kbd>Q</kbd>)</div>
+      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> weapons, <kbd>F8</kbd>/<kbd>F9</kbd> wanted)</div>
       <div class="muted">Gamepad supported</div>
     </div>
   );

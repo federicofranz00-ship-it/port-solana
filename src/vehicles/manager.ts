@@ -249,7 +249,8 @@ export class VehicleManager {
           const ov = ob?.getLinearVelocity();
           const pb = body.getPosition();
           const dir: Vec = ov && Math.hypot(ov.x, ov.y) > 0.1 ? [ov.x / Math.hypot(ov.x, ov.y), ov.y / Math.hypot(ov.x, ov.y)] : [0, 0];
-          this.game.combat?.damage(h.e, Math.min(140, (h.impulse - 220) / 7), { dir, amount: 0, kind: 'car', point: [pb.x, pb.y] });
+          const by = other.entity !== undefined ? (ecs.get(other.entity, 'vehicle')?.driver ?? undefined) : undefined;
+          this.game.combat?.damage(h.e, Math.min(140, (h.impulse - 220) / 7), { from: by, dir, amount: 0, kind: 'car', point: [pb.x, pb.y] });
           this.audio.hit('thud', h.impulse / 800, h.point[0], h.point[1]);
           if (ecs.has(h.e, 'player')) this.game.camera.shake(0.25);
           const npc = ecs.get(h.e, 'npc');
@@ -299,7 +300,7 @@ export class VehicleManager {
     this.boarding.update(dt);
 
     let screech = 0;
-    let sirenOn = false;
+    const sirens: { x: number; y: number; t: number; yelp?: boolean; d: number }[] = [];
     for (const e of ecs.query('vehicle', 'body', 'transform', 'view')) {
       const v = ecs.req(e, 'vehicle');
       const b = ecs.req(e, 'body');
@@ -396,12 +397,12 @@ export class VehicleManager {
         if (v.controls.handbrake && !this.lastHandbrake) this.audio.play('handbrake', 0.7, t.x, t.y);
         this.lastHandbrake = v.controls.handbrake;
         this.audio.setHorn(v.horn);
-        if (v.siren) sirenOn = true;
         this.publishHud(v);
       }
-      if (v.siren) this.audio.setSiren(true, v.lightbarT, t.x, t.y);
+      if (v.siren) sirens.push({ x: t.x, y: t.y, t: v.lightbarT, yelp: v.yelp, d: listenAt ? Math.hypot(t.x - listenAt.x, t.y - listenAt.y) : 0 });
     }
-    if (!sirenOn) this.audio.setSiren(false, this.t);
+    sirens.sort((a, b) => a.d - b.d);
+    this.audio.setSirens(sirens);
     // nearby running cars
     if (listenAt) {
       const near: { s: EngineSound & { id: number; x: number; y: number }; d: number }[] = [];

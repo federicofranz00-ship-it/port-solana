@@ -33,7 +33,9 @@ export type Action =
   | 'siren'
   | 'reload'
   | 'wheel'
-  | 'giveWeapons';
+  | 'giveWeapons'
+  | 'wantedUp'
+  | 'wantedDown';
 
 interface Binding {
   keys?: string[];
@@ -75,6 +77,8 @@ const DEFAULT_BINDINGS: Record<Action, Binding> = {
   reload: { keys: ['KeyR'], pad: [5] },
   wheel: { keys: ['KeyF'], pad: [4] },
   giveWeapons: { keys: ['F7'] },
+  wantedUp: { keys: ['F8'] },
+  wantedDown: { keys: ['F9'] },
 };
 
 const BLOCK_DEFAULT = new Set([
@@ -82,6 +86,8 @@ const BLOCK_DEFAULT = new Set([
   'F4',
   'F6',
   'F7',
+  'F8',
+  'F9',
   'Tab',
   'Space',
   'ArrowUp',

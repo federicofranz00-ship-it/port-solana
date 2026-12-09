@@ -1,4 +1,4 @@
-import type { Banner, CombatHud, WheelHud } from './store';
+import type { Banner, CombatHud, RadioHud, WantedHud, WheelHud } from './store';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -65,6 +65,38 @@ export function BannerView({ b }: { b: Banner }) {
     <div class={`banner ${b.tone}`}>
       <h1>{b.title}</h1>
       <p>{b.sub}</p>
+    </div>
+  );
+}
+
+/** Wanted stars (top right); they blink while the police search, with the arrest bar under them. */
+export function Stars({ w }: { w: WantedHud }) {
+  return (
+    <div class={`stars ${w.search ? 'search' : ''}`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} class={i <= w.stars ? 'on' : ''}>
+          ★
+        </span>
+      ))}
+      {w.arrest > 0 && (
+        <div class="arrest">
+          <i style={{ width: `${w.arrest * 100}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Police radio chatter (left, under the debug corner). */
+export function Radio({ lines }: { lines: RadioHud[] }) {
+  if (!lines.length) return null;
+  return (
+    <div class="radio">
+      {lines.map((l) => (
+        <div key={l.id} class="radio-line">
+          <b>{l.who}:</b> {l.text}
+        </div>
+      ))}
     </div>
   );
 }

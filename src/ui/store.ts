@@ -59,6 +59,20 @@ export interface WheelHud {
 }
 
 /** Big centre-screen message (hospital, arrest). */
+export interface WantedHud {
+  stars: number;
+  /** The police lost sight and are searching. */
+  search: boolean;
+  /** Arrest in progress, 0..1. */
+  arrest: number;
+}
+
+export interface RadioHud {
+  id: number;
+  who: string;
+  text: string;
+}
+
 export interface Banner {
   title: string;
   sub: string;
@@ -81,6 +95,8 @@ export interface UIState {
   combat: CombatHud | null;
   wheel: WheelHud | null;
   banner: Banner | null;
+  wanted: WantedHud | null;
+  radio: RadioHud[];
 }
 
 /** Settings the pause menu can change; the game installs the handlers. */
@@ -91,7 +107,7 @@ export const settings = {
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [] };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

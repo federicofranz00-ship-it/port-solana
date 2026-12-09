@@ -3,7 +3,7 @@
 A 2D top-down open-world crime sandbox that runs in the browser: free roam in a fictional
 sunny coastal city, with robberies, cars you can customize, living NPCs and a wanted system.
 
-**Status:** pre-alpha (Step 9 of 16: combat and weapons). See [PLAN.md](PLAN.md) for the roadmap.
+**Status:** pre-alpha (Step 10 of 16: police and the wanted level). See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Controls
 
@@ -17,6 +17,8 @@ sunny coastal city, with robberies, cars you can customize, living NPCs and a wa
 | Weapon wheel | Hold F | Hold LB |
 | Pick a weapon | 1–7, mouse wheel while aiming | |
 | Crouch (cover) | C | |
+| Hands up (surrender) | X | |
+| Respray at a garage door | Q (in the car) | |
 | Enter / leave a car, interact | E / Q | Y / X |
 | Inventory | Tab / I | |
 | Zoom | Mouse wheel, + / - | |
@@ -41,6 +43,7 @@ src/
   game/     components, systems, world setup
   combat/   weapons, damage, shooting, gunfighter AI
   peds/     pedestrians, sidewalk graph, time of day
+  police/   wanted level, police units, pursuit, roadblocks, helicopter
   traffic/  road graph and traffic drivers
   vehicles/ vehicle simulation, boarding, effects
   ui/       Preact HTML overlay (HUD, menus, debug)

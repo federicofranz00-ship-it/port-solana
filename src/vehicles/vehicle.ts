@@ -30,6 +30,8 @@ export class Vehicle {
   headlights = false;
   indicator: Indicator = 'off';
   siren = false;
+  /** Fast pursuit siren tone. */
+  yelp = false;
   lightbarT = 0;
   blinkT = 0;
   /** Door goal openness, and doors left swinging free (bail-outs). */
