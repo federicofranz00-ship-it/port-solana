@@ -143,6 +143,7 @@ for (const id of index.models) {
       c.sim.step(c.body, { throttle: 0, brake: br, steer: 1, handbrake: false }, DT);
       c.world.step(DT, 8, 3);
       const v = c.body.getLinearVelocity();
+      if (Math.hypot(v.x, v.y) < 7) continue; // below ~25 km/h full lock turns the car round its rear axle: not a slide
       const d = Math.atan2(v.y, v.x) - c.body.getAngle();
       brakeSlip = Math.max(brakeSlip, (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180) / Math.PI);
     }
@@ -158,13 +159,45 @@ for (const id of index.models) {
     }
     creep = Math.hypot(c.body.getPosition().x, c.body.getPosition().y);
   }
+  // recover: handbrake flick with full lock at 80 km/h for 0.4 s, then hands off (light throttle).
+  // Max sideslip, and seconds until it is back under 5° (99 = spun or never settled)
+  let recMax = 0, recT = 99;
+  {
+    const c = make(m);
+    c.body.setLinearVelocity({ x: Math.min(80, top * 0.7) / 3.6, y: 0 });
+    for (let i = 0; i < 300; i++) {
+      const t = i / 60;
+      c.sim.step(c.body, { throttle: t < 0.4 ? 0 : 0.4, brake: 0, steer: t < 0.4 ? -1 : 0, handbrake: t < 0.4 }, DT);
+      c.world.step(DT, 8, 3);
+      const sl = Math.abs(c.sim.slip) * 180 / Math.PI;
+      recMax = Math.max(recMax, sl);
+      if (t > 0.4 && recT === 99 && sl < 5 && c.sim.speed > 2) recT = t - 0.4;
+      if (t > 0.4 && sl > 5) recT = 99;
+    }
+  }
+  // drift: a scripted driver kicks the tail out (handbrake 0.35 s) and tries to hold 30° on full
+  // throttle by steering. Seconds held over 15° out of 4, and the speed kept (km/h)
+  let held = 0, keep = 0;
+  {
+    const c = make(m);
+    c.body.setLinearVelocity({ x: Math.min(75, top * 0.7) / 3.6, y: 0 });
+    for (let i = 0; i < 270; i++) {
+      const t = i / 60;
+      const sl = c.sim.slip;
+      const steer = t < 0.35 ? -1 : Math.max(-1, Math.min(1, -(0.52 - sl) * 3));
+      c.sim.step(c.body, { throttle: t < 0.35 ? 0 : Math.max(0.3, Math.min(1, 1 - (sl - 0.52) * 3)), brake: 0, steer, handbrake: t < 0.35 }, DT);
+      c.world.step(DT, 8, 3);
+      if (t > 0.5 && sl > 0.26 && sl < 1.2) held += DT;
+    }
+    keep = c.sim.speed * 3.6;
+  }
   // launch: time the driven wheels spend spinning from a standstill
   let spinT = 0;
   run(m, 6, (_t, s) => {
     if (s.wheels.some((w) => w.driven && w.spin > 0.5)) spinT += DT;
     return full;
   });
-  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°  turn-in ${turnIn.toFixed(2)}s  brake+steer ${brakeSlip.toFixed(0).padStart(2)}°  burnout ${burn.toFixed(0).padStart(2)} m/s ${creep.toFixed(1)} m`);
+  rows.push(`${id.padEnd(10)} 0-100 ${isNaN(t100) ? '  -  ' : t100.toFixed(1).padStart(5)}s  top ${top.toFixed(0).padStart(3)}  brake ${dist.toFixed(1).padStart(5)} m  lat ${latG.toFixed(2)} g  hb ${yaw.toFixed(0).padStart(4)}°  spin ${spinT.toFixed(1)}s  tap@${vHigh.toFixed(0)} ${tap.toFixed(0).padStart(3)}°  hold@${Math.min(top * 0.8, 160).toFixed(0)} ${hold.toFixed(0).padStart(3)}°  turn-in ${turnIn.toFixed(2)}s  brake+steer ${brakeSlip.toFixed(0).padStart(2)}°  burnout ${burn.toFixed(0).padStart(2)} m/s ${creep.toFixed(1)} m  recover ${recMax.toFixed(0)}°/${recT === 99 ? ' no' : recT.toFixed(1) + 's'}  drift ${held.toFixed(1)}s ${keep.toFixed(0)}km/h`);
   if (only) console.log(trace.join('\n'));
 }
 console.log(rows.join('\n'));

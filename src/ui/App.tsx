@@ -3,6 +3,7 @@ import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
 import { CasingBar, MinigameView, ShopView } from './Crime';
 import { AtmView, Money, OutfitView, SavedMark } from './Economy';
+import type { DriftHud } from '../vehicles/drift';
 import { BannerView, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
 
 export function App() {
@@ -45,6 +46,7 @@ export function App() {
       {s.wanted && <Stars w={s.wanted} />}
       <Radio lines={s.radio} />
       {s.vehicle && <Speedo v={s.vehicle} />}
+      {s.drift && <DriftView d={s.drift} />}
       {s.toast && <Toast key={s.toast.id} text={s.toast.text} />}
       <InventoryScreen />
       <Controls driving={!!s.vehicle} />
@@ -96,6 +98,32 @@ function DebugOverlay({ s }: { s: NonNullable<UIState['stats']> }) {
       <div>zoom {s.zoom.toFixed(2)} · input {s.device}</div>
       <div>map {s.map}</div>
       <div class="hint">F3 hides debug · F4 lane graph</div>
+    </div>
+  );
+}
+
+function DriftView({ d }: { d: DriftHud }) {
+  const n = (x: number) => x.toLocaleString('en-US');
+  return (
+    <div class={`drift ${d.state}`}>
+      {d.state === 'live' && (
+        <>
+          <div class="drift-label">
+            DRIFT {d.mult > 1 && <b class="mult">×{d.mult}</b>}
+          </div>
+          <div class="drift-score">{n(d.score)}</div>
+          <div class="drift-meter">
+            <i style={{ width: `${Math.round(d.angle * 100)}%` }} />
+          </div>
+        </>
+      )}
+      {d.state === 'banked' && (
+        <>
+          <div class="drift-score">+{n(d.score)}</div>
+          <div class="drift-label">{d.newBest ? 'New best drift!' : `best ${n(d.best)}`}</div>
+        </>
+      )}
+      {d.state === 'lost' && <div class="drift-label lost">Crashed: drift lost</div>}
     </div>
   );
 }

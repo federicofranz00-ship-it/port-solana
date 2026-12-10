@@ -26,64 +26,140 @@ Edit rig geometry with **/dev/rig** (`dev/rig/index.html`):
 
 ## Handling
 
-`src/vehicles/sim.ts` runs every fixed step before physics.
+`src/vehicles/sim.ts` runs every fixed step before physics. The goal is a car that is easy to pick
+up and hard to master: it goes where you point it, it forgives letting go, and drifting it well
+takes throttle and steering together.
 
-- **Wheels:** each wheel spins at its own speed (`omega`), turned by engine torque through the gearbox and by the brakes, with the wheel's inertia plus the engine's (seen through the gear ratio) when the clutch is in. Four substeps per fixed step, implicit in the tyre's stiffness.
-- **Tyres:** the force along the tyre follows the slip ratio (how much faster or slower the tyre turns than the road goes by), the force across it the slip angle; both use the same stiffness, so a sliding tyre pushes against its sliding direction. They share one friction limit (load × grip × surface): past it the tyre slides and the force drops 10 %. At low speed the limit along the tyre is up to 50 % larger than across it (`TRACTION`, fading out by ~110 km/h), an arcade allowance for quick launches and stops.
-- **Engine and gearbox:** torque curve and rev limiter. The revs follow the driven wheels; the clutch only slips until they reach half the peak-torque rpm. An automatic gearbox shifts on road speed (so a burnout holds first gear on the limiter); a shift dips the drive to 35 % for `shiftTime`. Below ~120 km/h the engine gets up to 60 % extra torque (`PUNCH`), so cars get going like game cars. Lifting off brings engine braking.
-- **Brakes:** brake bias and torque per wheel, doubled for every car (`BRAKE_TORQUE_K`), and under braking the tyres take 50 % more force along their length (`BRAKE_GRIP`): a sedan stops from 100 km/h in about 25 m, a sports car in 20 m, a scooter from 60 km/h in 12 m. Braking moves no more weight forward than a 0.5 g stop would, so the rears keep enough grip to hold the tail in line. ABS (`abs`, on every model but the scooter) holds each tyre's braking slip at 90 % of what it can take alongside its cornering, so you can steer while braking; above 2 m/s only. Braking hard, less grip is kept back for steering (the brakes come first). The handbrake locks the rears (`handbrakeGrip` lowers their grip). The keyboard brake squeezes on over ~0.3 s from a 25 % bite.
-- **Keyboard driving** (`controls.keys`): ABS is always on, braking cuts the steering lock to 40 %, and braking in a turn the rear brakes let off almost entirely, so stamping on the brake with full lock slides about 20–30° and stops instead of spinning (it used to reach 55–80°).
-- **Bikes** have no sideways weight transfer (they lean): on the four-wheel model it put nearly all the load on one side in a turn, and braking then spun them round.
-- **Skid marks and smoke** come only from a tyre past its grip: sliding sideways (slide) or spinning or locked against the road (spin, the slip speed in m/s). A burnout pours smoke even standing still.
-- **Steering at speed:** the lock shrinks with speed (`steerLock / (1 + v/22)`) and, past ~50 km/h, to what the tyres can use: the angle for a turn at the grip limit plus 60 % of the peak slip angle. A full keyboard press at 200 km/h is a quick lane change, not a spin.
-- **Balance:** rear tyres have 25 % more cornering stiffness than the front, so cars settle into mild understeer at the limit.
-- **Traction control** (`tcs`, default on): each driven tyre's slip is held at 92 % of what it can take alongside its cornering, so cars pull away without wheelspin; brake and throttle together, the brake wins. Off on the Brawler, Stallion and Rustler.
-- **Burnouts** (no traction control, rear drive): flooring it lights the rears for about a second, revs flaring and tail free to step out, then the driver catches it and it hooks up until you lift off. Brake and throttle together from a crawl in first is a line-lock burnout: the front brakes hold the car and the rears spin in a cloud of smoke for as long as you like.
-- **AI drivers** (traffic, people fleeing) always drive with traction control and ABS (`sim.assist`).
-- **Stability control** (`esc`, 0..1, default 1): a yaw torque cancels rotation beyond what the steering asks for (capped at the grip limit), and pulls the nose back when it swings out past the direction of travel by more than ~6° (the slide that braking with full lock used to start: every car spun at 110 km/h; now they stay under 10°). Lower settings let the tail out further: at 0.6 to 0.65 (the three cars above) it waits until ~20°, so they power-slide and hang the tail out under braking. It is off while the handbrake is held and for 1.2 s after, so handbrake turns and drifts still work. ABS on the rear wheels also puts cornering first: they are light under braking, so their brakes let off as far as the tail needs.
-- **Weight transfer** uses the body's real acceleration (world velocity change, in the car's frame) and keeps the total load equal to the car's weight.
-- **Suspension:** the body takes up that acceleration through a spring and damper (`springHz`, `damping`), so weight shifts over a few tenths of a second, with a little overshoot on soft cars. The same state is drawn: the body, doors, lids and lamps sway over the tyres and shadow (`roll`, metres per g), leaning out of turns, diving under braking and squatting under power.
-- **Tyre relaxation** (`relax`, m): a tyre rolls that far before its cornering force builds, so tall SUV tyres turn in later than low-profile ones.
-- **Yaw inertia** (`yawInertia`): multiplies the body's moment of inertia; big, heavy cars are slower to rotate.
-- Defaults for these four come from the class (`FEEL` in `src/vehicles/sim.ts`): super and sports cars are tight (2.1 to 2.4 Hz, 0.35 to 0.4 m), sedans in the middle, SUVs, pickups and vans soft and slow to turn in (about 1.15 Hz, 1 m, ×1.3), trucks and the bus softest. A model's JSON can override any of them (the police SUV does).
-- **Surfaces:** grip comes from a 1 m raster of the map (`surface.ts`): asphalt 1, grass 0.62, sand 0.5.
+**Tyres.** Each wheel has one grip budget: load × grip × surface. Driving or braking and cornering
+share it, so:
 
-To tune, run the headless test:
+- power on a rear-drive car eats the rears' cornering grip (power oversteer);
+- power on a front-drive car eats the fronts' (it runs wide);
+- a locked wheel (handbrake, or brakes without ABS) slides against its direction of travel and
+  does not steer.
+
+Sideways grip builds progressively up to a peak slip angle, then drops by `falloff` (forgiving
+0.08 … snappy 0.22). A slide is a state you can hold, not an instant spin. A heavily loaded tyre
+grips a little less per kilo (load sensitivity). The rear tyres have 10 % more grip than the
+fronts (`REAR_MARGIN`), so at the limit the front goes first: gentle understeer. The muscle cars
+take that back with a lower `rearGrip`.
+
+**A spinning tyre pushes along its slip.** With the rears lit up, their force points mostly
+forward, so they cannot hold the tail. That is what lets the throttle hold a drift, and why
+flooring a rear-drive car out of a corner steps it out.
+
+**Weight transfer.** The body rides on springs (`springHz`, `damping`). The weight follows it:
+- it goes forward under braking (capped at a 0.5 g stop) and back under power;
+- in a turn it goes to the outside wheels. Before this rework it went to the inside, a sign error.
+
+Braking into a turn lightens the rear and rotates the car; power settles it.
+
+**Steering is about where the car is going.**
+- **Lock:** it shrinks with speed (`steerLock / (1 + v/22)`) and, past ~50 km/h, to what the
+  tyres can use. A full keyboard press at 200 km/h is a lane change, not a spin. While sliding
+  more than ~9° (or with the handbrake held) the whole low-speed lock comes back: drifting needs
+  angle.
+- **The front wheels follow the slide** (`align`, like a real car's caster). Past ~3° of sideslip
+  they turn toward the direction of travel by that share. So:
+  - **let go** in a slide and the car straightens itself;
+  - **steer into the slide** (countersteer) to hold it;
+  - **steer away** to tighten it.
+
+  You can see the wheels countersteer.
+
+**Spin guard.** Past a sideslip that depends on the class (`guard`), a yaw torque pulls the nose
+back toward the direction of travel. It is wide on SUVs and family cars (30–42°), looser on sports
+cars (55–60°) and the pickups (50°), and loosest on the muscle cars (65°), which can be spun. It
+waits 0.6 s after the handbrake so handbrake turns play out.
+
+**Driver aids:**
+- **Traction control** (`tcs`, default on) holds the drive to what the tyres can take next to
+  their cornering. It backs off once the car is clearly drifting (over ~10°), so the throttle
+  holds the angle.
+- **ABS** brakes each tyre as hard as it allows next to its cornering. The rears put cornering
+  first, and both sides of an axle brake nearly alike (braking very unevenly as the weight rocks
+  across made cars wobble).
+- **Keyboard drivers** always have ABS, and the brake key squeezes on over 0.3 s.
+- **AI drivers** (traffic, police) always have the aids plus full stability control (`assist`).
+- **Bikes** also get full stability control; braking takes away up to 60 % of their steering.
+
+**Burnouts** (no traction control, rear drive): flooring it lights the rears for about a second,
+then the driver catches it. Brake and throttle together from a crawl is a line-lock burnout.
+
+**Class feel** (`FEEL` in `sim.ts`, overridable per model in its JSON):
+
+| Field | What it does |
+|---|---|
+| `springHz`, `damping` | how fast and how floaty the body sways |
+| `yawInertia` | how slow the car is to rotate |
+| `relax` | metres a tyre rolls before its cornering force builds |
+| `roll` | body sway drawn per g |
+| `falloff` | how much grip a tyre loses well past its peak slip |
+| `align` | how far the front wheels follow a slide |
+| `guard` | sideslip in degrees where the spin guard steps in |
+
+**What you see and feel:**
+- **Body sway:** the body slides over its tyres and shadow: it leans out of turns, dives under
+  braking and squats under power (`roll`, 5–20 cm per g; trucks and SUVs most).
+- **Bikes** lean into turns instead: the bike narrows and its top moves to the inside.
+- **Skid marks and tyre smoke** come only from a tyre past its grip.
+- **Gamepad rumble:** a buzz that grows with the drift angle, and a thump on impacts.
+- **The drift score** (`src/vehicles/drift.ts`):
+  - it counts speed × angle while you slide;
+  - each drift chained within 2 s adds to a multiplier (up to ×5);
+  - it banks 2 s after the last slide, and a crash loses it;
+  - your best run is kept in the browser (`localStorage` `pa.bestDrift`).
+
+**Surfaces:** grip comes from a 1 m raster of the map (`surface.ts`): asphalt 1, grass 0.62,
+sand 0.5.
+
+To tune, run the headless tests:
 
 ```
 npx tsx tools/test-vehicles.ts          # table for every model
 npx tsx tools/test-vehicles.ts muscle   # one model with a 0-100 trace
+npx tsx tools/trace-drive.ts gt 75 drift   # step-by-step trace: hold | brake | flick | drift
 ```
 
-Besides 0-100, top speed, braking, lateral g and the handbrake turn it prints `spin` (seconds of launch wheelspin in 6 s), `tap@<km/h>` (max sideslip after a 0.25 s full steering press near top speed), `hold@<km/h>` (max sideslip with 2 s of full lock) and `turn-in` (seconds to reach 63 % of the settled yaw rate after a half steering step at 70 km/h: about 0.12 s for sports cars, 0.18 s for sedans, 0.25 s for SUVs, 0.5 s for the truck and bus). A spin shows up as 90° or more. `brake+steer` is the max sideslip braking from 110 km/h with full steering (keyboard brake ramp), and `burnout` the rear tyre slip speed and how far the car creeps on brake + throttle for 3 s.
+Columns:
 
-`npx tsx tools/trace-vehicle.ts <model> <km/h> <seconds>` prints a step-by-step trace of a steering press.
+| Column | What it measures |
+|---|---|
+| `0-100`, `top`, `brake` | acceleration, top speed, 100-0 stopping distance |
+| `lat` | steady cornering g |
+| `hb` | yaw after a 1.5 s handbrake turn from 70 km/h |
+| `tap` | max sideslip after a quick full steering press near top speed |
+| `hold` | max sideslip with 2 s of full lock at speed: about 7° for normal cars; the muscle cars spin |
+| `turn-in` | seconds to 63 % of the settled yaw rate |
+| `brake+steer` | max sideslip above 25 km/h braking from 110 with full lock: 5–7° for most, 15–30° for the lively cars |
+| `recover` | max sideslip and settling time after a 0.4 s handbrake flick, hands off |
+| `drift` | seconds a scripted driver holds 15°+ on the throttle out of 4, and the speed kept. Rear-drive cars with power hold 2.5–4 s; front-drive cars only slide with the handbrake |
 
 Current roster (21 models; `public/vehicles/index.json`):
 
 | Model | Class | Drive | 0-100 | Top speed | Brake 100-0 |
 |---|---|---|---|---|---|
-| compact "Pipit" | compact | FWD | 10.6 s | 154 km/h | 37 m |
-| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 7.5 s | 206 km/h | 34 m |
-| sedan "Meridian" | sedan | FWD | 8.7 s | 175 km/h | 35 m |
-| lux "Regent" | sedan | RWD, 8-speed | 5.7 s | 218 km/h | 36 m |
-| taxi "Cab" | taxi | FWD | 9.3 s | 174 km/h | 37 m |
-| muscle "Brawler" | muscle | RWD, no ABS | 6.6 s | 208 km/h | 43 m |
-| stallion "Stallion" | muscle | RWD, loose rear | 6.1 s | 237 km/h | 36 m |
-| sports "Vesper" (rear engine) | sports | RWD | 3.9 s | 253 km/h | 29 m |
-| gt "Meridian GT" | sports | RWD | 4.2 s | 271 km/h | 31 m |
-| super "Vortice" (mid engine, frunk) | super | AWD | 2.6 s | 306 km/h | 27 m |
-| crossover "Tundra" | suv | FWD | 10.8 s | 156 km/h | 38 m |
-| suv "Cascade" | suv | AWD | 9.2 s | 160 km/h | 39 m |
-| pickup "Haulmark" | pickup | AWD | 8.5 s | 164 km/h | 41 m |
-| rustler "Rustler" (old, 4-speed) | pickup | RWD, no ABS | 9.5 s | 150 km/h | 55 m |
-| van "Porter" | van | RWD | 11.9 s | 140 km/h | 41 m |
-| boxtruck "Hauler" | truck | RWD | — | 107 km/h | 46 m |
-| bus "Metro Liner" | bus | RWD | — | 94 km/h | 46 m |
-| police "Patrol Interceptor" | police | RWD | 6.0 s | 200 km/h | 34 m |
-| policesuv "Patrol Ranger" | police | AWD | 6.2 s | 188 km/h | 36 m |
-| moto "Strada 600" | moto | RWD | 4.6 s | 191 km/h | 32 m |
-| scooter "Zippa" | scooter | RWD | — | 80 km/h | 45 m |
+| compact "Pipit" | compact | FWD | 8.9 s | 154 km/h | 26 m |
+| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 6.2 s | 204 km/h | 24 m |
+| sedan "Meridian" | sedan | FWD | 7.2 s | 170 km/h | 24 m |
+| lux "Regent" | sedan | RWD, 8-speed | 4.4 s | 214 km/h | 25 m |
+| taxi "Cab" | taxi | FWD | 7.8 s | 174 km/h | 26 m |
+| muscle "Brawler" | muscle | RWD, no TCS | 4.6 s | 208 km/h | 27 m |
+| stallion "Stallion" | muscle | RWD, no TCS, loose rear | 4.2 s | 237 km/h | 26 m |
+| sports "Vesper" (rear engine) | sports | RWD | 3.1 s | 253 km/h | 21 m |
+| gt "Meridian GT" | sports | RWD | 3.2 s | 271 km/h | 22 m |
+| super "Vortice" (mid engine, frunk) | super | AWD | 2.3 s | 306 km/h | 19 m |
+| crossover "Tundra" | suv | FWD | 9.1 s | 156 km/h | 27 m |
+| suv "Cascade" | suv | AWD | 8.0 s | 160 km/h | 27 m |
+| pickup "Haulmark" | pickup | AWD | 7.4 s | 164 km/h | 28 m |
+| rustler "Rustler" (old, 4-speed) | pickup | RWD, no TCS | 8.3 s | 150 km/h | 30 m |
+| van "Porter" | van | RWD | 10.2 s | 140 km/h | 28 m |
+| boxtruck "Hauler" | truck | RWD | — | 105 km/h | 32 m |
+| bus "Metro Liner" | bus | RWD | — | 98 km/h | 33 m |
+| police "Patrol Interceptor" | police | RWD | 5.3 s | 193 km/h | 24 m |
+| policesuv "Patrol Ranger" | police | AWD | 5.4 s | 188 km/h | 25 m |
+| moto "Strada 600" | moto | RWD | 3.4 s | 191 km/h | 23 m |
+| scooter "Zippa" | scooter | RWD, no ABS | — | 83 km/h | 41 m |
 
 **Bikes** (`"bike": true`) have one "door" called `mount` with an empty polygon. The rider stays visible on top, the tyres are drawn on the centre line, and you can get on from either side. Physics still uses four contact points, so `halfTrack` is a small virtual track (0.3 m) and `cgHeight` is low.
 
@@ -112,7 +188,7 @@ At runtime, `src/vehicles/art.ts` cuts the textures:
 ## Playing
 
 - **Getting in:** E gets in, or carjacks a car with a driver. Hold E to break into a locked car (this sets off the alarm). Q opens the hood or frunk and the trunk.
-- **Driving:** W/S, A/D, Space for the handbrake; W and S together in a Brawler, Stallion or Rustler is a burnout. H horn, L lights, Z/C indicators, X hazards, G siren (police).
+- **Driving:** W/S, A/D, Space for the handbrake; W and S together in a Brawler, Stallion or Rustler is a burnout. To drift: flick the handbrake (or brake) into a corner, then hold the throttle and steer where you want to go; let go to straighten. H horn, L lights, Z/C indicators, X hazards, G siren (police).
 - **Getting out:** E. Above 7 m/s you bail out and the door is left open.
 - **Damage:** dents per zone, broken lamps, tyre pops, engine smoke. Fire is followed by an explosion 9 s later.
 

@@ -30,6 +30,8 @@ export interface RigState {
   /** Body sway on the springs (m, car frame): + x toward the nose, + y toward the right. */
   pitch?: number;
   roll?: number;
+  /** Bikes: lean into the turn (rad, + = right). */
+  lean?: number;
 }
 
 export function emptyRig(m: VehicleModel): RigState {
@@ -272,8 +274,15 @@ export class VehicleView {
     const m = this.model;
     // body sway: the body slides over its tyres and shadow, and the side it leans toward grows a touch
     const px = s.pitch ?? 0, py = s.roll ?? 0;
-    this.sprung.position.set(px, py);
-    this.sprung.scale.set(1 + Math.abs(px) * 0.12, 1 + Math.abs(py) * 0.15);
+    if (m.bike) {
+      // a bike leans into the turn: seen from above it narrows and its top moves to the inside
+      const ln = s.lean ?? 0;
+      this.sprung.position.set(0, Math.sin(ln) * 0.35);
+      this.sprung.scale.set(1, Math.cos(ln));
+    } else {
+      this.sprung.position.set(px, py);
+      this.sprung.scale.set(1 + Math.abs(px) * 0.12, 1 + Math.abs(py) * 0.15);
+    }
     // tyres: front ones steer; popped ones sit flat and dark
     this.tires.forEach((t, j) => {
       const i = m.bike ? j * 2 : j;

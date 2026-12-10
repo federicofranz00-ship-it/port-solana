@@ -1,4 +1,5 @@
 import type { MgHud } from '../crime/minigames';
+import type { DriftHud } from '../vehicles/drift';
 /** Tiny observable store shared by the game (writer) and the Preact UI (reader). */
 export interface Stats {
   fps: number;
@@ -149,6 +150,7 @@ export interface UIState {
   money: { cash: number; bank: number } | null;
   atm: { bank: number; cash: number } | null;
   outfit: OutfitHud | null;
+  drift: DriftHud | null;
   /** Time of the last autosave (the HUD shows a small "Saved"). */
   saved: number;
 }
@@ -164,7 +166,7 @@ export const settings = {
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null, money: null, atm: null, outfit: null, saved: 0 };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null, money: null, atm: null, outfit: null, saved: 0, drift: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

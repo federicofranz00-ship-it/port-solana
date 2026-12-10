@@ -13,6 +13,8 @@ import type { VehicleModel } from './model';
 import { SurfaceMap } from './surface';
 import { spawnVehicle, toLocal, toWorld, type Vehicle } from './vehicle';
 import { Boarding } from './boarding';
+import { DriftScore } from './drift';
+import { rumble } from '../crime/minigames';
 import { spawnNpc, seatNpc } from '../game/npc';
 
 const SPAWN_R = 110;
@@ -329,7 +331,11 @@ export class VehicleManager {
       this.effects.emit('spark', h.point[0], h.point[1], 0, 0, sparks);
       if (dv > 6) this.effects.emit('glass', h.point[0], h.point[1], 0, 0, Math.floor(dv));
       this.audio.hit('crash', dv / 12, h.point[0], h.point[1]);
-      if (this.boarding.vehicle === h.e && this.boarding.driving) this.game.camera.shake(Math.min(0.6, dv * 0.04));
+      if (this.boarding.vehicle === h.e && this.boarding.driving) {
+        this.game.camera.shake(Math.min(0.6, dv * 0.04));
+        rumble(Math.min(1, dv / 9), Math.min(1, dv / 6), 120 + dv * 25);
+        if (dv > 3) this.drift.crash();
+      }
     }
   }
 
@@ -373,6 +379,7 @@ export class VehicleManager {
       r.steer = v.sim.steerAngle;
       r.pitch = v.sim.pitch;
       r.roll = v.sim.roll;
+      r.lean = v.sim.lean;
       r.brake = v.sim.braking && v.driver !== null;
       r.reverse = v.sim.reversing && v.driver !== null;
       r.headlights = v.headlights && v.sim.engineOn;
@@ -446,6 +453,7 @@ export class VehicleManager {
         this.lastHandbrake = v.controls.handbrake;
         this.audio.setHorn(v.horn);
         this.publishHud(v);
+        this.drift.update(dt, v.sim, v.speed);
       }
       if (v.siren) sirens.push({ x: t.x, y: t.y, t: v.lightbarT, yelp: v.yelp, d: listenAt ? Math.hypot(t.x - listenAt.x, t.y - listenAt.y) : 0 });
     }
@@ -465,6 +473,8 @@ export class VehicleManager {
       near.sort((a, b) => a.d - b.d);
       this.audio.setTrafficEngines(near.map((n) => n.s));
     }
+    if (this.wasDriving && !this.boarding.driving) this.drift.reset();
+    this.wasDriving = this.boarding.driving;
     if (!this.boarding.driving) {
       this.audio.setPlayerEngine(null);
       this.audio.setHorn(false);
@@ -479,6 +489,9 @@ export class VehicleManager {
 
   private hudShown = false;
   private lastGear = 1;
+  /** Drift score of the player's car. */
+  readonly drift = new DriftScore();
+  private wasDriving = false;
   private lastHandbrake = false;
 
   /** Engine voice for a car: the idle firing note by class (big engines low, small ones high). */

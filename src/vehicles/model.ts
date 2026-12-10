@@ -67,6 +67,12 @@ export interface Handling {
   relax?: number;
   /** Body sway drawn per g of acceleration (m). */
   roll?: number;
+  /** Share of cornering grip a tyre loses well past its peak slip (0.08 forgiving .. 0.25 snappy). Defaults by class. */
+  falloff?: number;
+  /** How far the front wheels follow a slide on their own, 0..1 (1 = easiest to catch). Defaults by class. */
+  align?: number;
+  /** Sideslip (degrees) past which the spin guard pulls the car back. Defaults by class. */
+  guard?: number;
 }
 
 /** A hinged door: its polygon swings about `hinge` up to `open` radians (signed). */

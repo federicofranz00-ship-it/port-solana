@@ -429,3 +429,14 @@ kbd {
 .outfit-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-weight: bold; }
 .saved { position: absolute; top: 140px; right: 16px; font-size: 12px; color: #9aa0aa; pointer-events: none; }
 .pause .setting button + button { margin-left: 4px; }
+
+/* --- drift score --- */
+.drift { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 6; color: #f2efe6; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85); font-family: system-ui, sans-serif; }
+.drift-label { font-size: 12px; font-weight: 700; letter-spacing: 0.25em; opacity: 0.85; }
+.drift-label .mult { margin-left: 6px; color: #ffd166; letter-spacing: 0.05em; font-size: 15px; }
+.drift-score { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.drift.banked .drift-score { color: #ffd166; animation: driftpop 0.35s ease-out; }
+.drift-meter { width: 140px; height: 4px; margin: 4px auto 0; background: rgba(255, 255, 255, 0.18); border-radius: 2px; overflow: hidden; }
+.drift-meter i { display: block; height: 100%; background: linear-gradient(90deg, #ffd166, #ff7a3d); transition: width 0.1s linear; }
+.drift-label.lost { color: #ff6b5a; font-size: 14px; letter-spacing: 0.1em; }
+@keyframes driftpop { from { transform: scale(1.35); } to { transform: scale(1); } }
