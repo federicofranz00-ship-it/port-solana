@@ -77,10 +77,13 @@ export class VehicleView {
   private indGlow: { s: Sprite; left: boolean }[] = [];
   private barGlow: Sprite[] = [];
   private fallback?: Graphics;
+  /** People inside, seen through the windscreen (head and shoulders, faded by the glass). */
+  private heads = new Graphics();
+  private headsKey = '';
 
   constructor(
     readonly model: VehicleModel,
-    tex: VehicleTextures | null,
+    private tex: VehicleTextures | null,
     public color: number,
   ) {
     const m = model;
@@ -195,6 +198,53 @@ export class VehicleView {
       this.beams.addChild(b);
     }
     this.beams.visible = false;
+    if (!m.bike) {
+      this.sprung.addChild(this.heads);
+      // seen only through the windows
+      if (tex?.glass) {
+        const mask = new Sprite(tex.glass);
+        mask.anchor.set(0.5);
+        mask.scale.set(S);
+        this.sprung.addChild(mask);
+        this.heads.mask = mask;
+      }
+    }
+  }
+
+  /**
+   * Who sits where: local seat points and colours. Drawn a little ahead of the seat, under the
+   * windscreen, where you would see them from above.
+   */
+  /** Head position along the car: just behind the windscreen in front of the seat. */
+  private headX(seat: Vec): number {
+    const t = this.tex;
+    if (!t) return seat[0] + 0.3;
+    const row = Math.round(seat[1] * VPPM + t.h / 2);
+    if (row < 0 || row >= t.h) return seat[0] + 0.3;
+    for (let x = seat[0]; x < seat[0] + 2.2; x += 1 / VPPM) {
+      const col = Math.round(x * VPPM + t.w / 2);
+      if (col >= t.w) break;
+      if (t.glassA[row * t.w + col] > 128) return x + 0.07;
+    }
+    return seat[0] + 0.3;
+  }
+
+  setOccupants(list: { seat: Vec; hair: number; shirt: number }[]): void {
+    const key = list.map((o) => `${o.seat[0]},${o.seat[1]},${o.hair},${o.shirt}`).join(';');
+    if (key === this.headsKey) return;
+    this.headsKey = key;
+    const g = this.heads;
+    g.clear();
+    for (const o of list) {
+      const x = this.headX(o.seat) * 100, y = o.seat[1] * 100;
+      g.ellipse(x - 8, y, 16, 26).fill(o.shirt);
+      g.circle(x + 6, y, 12).fill(0xc99a78);
+      g.circle(x + 2, y, 11.5).fill(o.hair);
+      g.ellipse(x + 30, y + 10, 16, 5).fill(0x3a2a20); // arms on the wheel
+      g.ellipse(x + 30, y - 10, 16, 5).fill(0x3a2a20);
+    }
+    g.scale.set(0.01);
+    g.alpha = 0.7;
   }
 
   private addPart(pt: PartTex, parent: Container): void {

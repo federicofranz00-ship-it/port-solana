@@ -376,20 +376,29 @@ export class Boarding {
       case 'stopping': {
         if (input.pressed('interact')) {
           if (v.speed > BAIL_SPEED) this.eject(false);
-          else this.phase = 'stopping';
+          else if (this.phase === 'driving') (this.phase = 'stopping'), (this.t = 0);
+          // pressing again while pulling up, or the car on fire: dive out now
+          else this.eject(false);
+          if ((this.phase as string) === 'none') break;
         }
         if (this.phase === 'stopping') {
-          if (v.speed < 1.2) {
+          if (v.speed < 1.2 || v.fire > 0) {
             this.phase = 'exitOpen';
+            this.t = 0;
             v.doorGoal[0] = 1;
             this.mgr.audio.hit('door', 0.6, 0, 0);
+          } else if (this.t > 2.5) {
+            // still rolling (a slope, a push, no brakes left): get out anyway
+            this.eject(false);
+            break;
           }
         }
         if (this.phase === 'driving') this.carKeys(v);
         break;
       }
       case 'exitOpen':
-        if (v.rig.doors[0] > 0.85) {
+        // (a door torn off or jammed shut by a crash never opens: don't wait on it)
+        if (v.rig.doors[0] > 0.85 || this.t > 0.7) {
           this.leaveSeat(v, e, p);
           this.phase = 'exitStep';
           this.t = 0;

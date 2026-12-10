@@ -43,6 +43,9 @@ interface Hit {
  * Owns vehicle data and the per-frame vehicle logic: spawning from parking slots, the tyre sim,
  * collision damage, fire and explosions, lights, particles and the player's car sounds.
  */
+const HAIR = [0x1c1410, 0x2e1f14, 0x4a3020, 0x6b4a2a, 0xb08a50, 0x8a8a8a, 0x111111];
+const SHIRT = [0x2a3a5a, 0x6a2a2a, 0x2a5a3a, 0xd8d8d8, 0x3a3a40, 0x8a6a3a, 0x4a4a7a];
+
 export class VehicleManager {
   readonly art: VehicleArt;
   readonly surface: SurfaceMap;
@@ -160,6 +163,42 @@ export class VehicleManager {
     ecs.destroy(e);
   }
 
+  /**
+   * People in a car show through the windscreen; a bike's rider sits on it in plain view
+   * (the player is placed by the boarding code).
+   */
+  private showOccupants(e: Entity, v: Vehicle): void {
+    const { ecs } = this.game;
+    const player = ecs.query('player')[0];
+    if (v.model.bike) {
+      const d = v.driver;
+      if (d === null || d === player) return;
+      const view = ecs.get(d, 'view');
+      const t = ecs.get(d, 'transform');
+      const ct = ecs.get(e, 'transform');
+      if (!view || !t || !ct) return;
+      const seat = toWorld(ct.x, ct.y, ct.angle, v.model.doors[0]?.seat ?? [0, 0]);
+      t.px = t.x = seat[0];
+      t.py = t.y = seat[1];
+      t.angle = ct.angle;
+      const c = ecs.get(d, 'character');
+      if (c) (c.facing = c.prevFacing = ct.angle), (c.moveState = 'idle');
+      view.position.set(seat[0], seat[1]);
+      view.visible = !v.burnt;
+      return;
+    }
+    const list: { seat: Vec; hair: number; shirt: number }[] = [];
+    if (!v.burnt)
+      for (const o of v.occupants) {
+        const i = o === v.driver ? 0 : 1 + (list.length % Math.max(1, v.model.doors.length - 1));
+        const seat = v.model.doors[i]?.seat ?? v.model.doors[0]?.seat;
+        if (!seat) continue;
+        const h = (o * 2654435761) >>> 0;
+        list.push({ seat, hair: HAIR[h % HAIR.length], shirt: SHIRT[(h >>> 8) % SHIRT.length] });
+      }
+    v.view.setOccupants(list);
+  }
+
   // --- fixed step ----------------------------------------------------------------------------
 
   fixed(dt: number): void {
@@ -181,12 +220,13 @@ export class VehicleManager {
         c.handbrake = input.held('handbrake');
         c.keys = key > 0 || input.held('left') || input.held('right');
       } else if (isPlayer) {
-        // getting out: pull up
+        // getting out: pull up (in reverse gear the brake pedal drives backwards, so rolling
+        // backwards it is the handbrake that stops the car)
         c.keys = false;
         c.throttle = 0;
         c.steer = 0;
-        c.brake = 1;
-        c.handbrake = v.speed < 1;
+        c.brake = v.sim.reversing ? 0 : 1;
+        c.handbrake = v.speed < 1 || v.sim.reversing;
       } else if (v.ai && v.driver !== null) {
         // the traffic AI has already set the controls
       } else {
@@ -340,6 +380,7 @@ export class VehicleManager {
       r.lightbar = v.siren ? v.lightbarT : 0;
       r.flash = Math.max(0, r.flash - dt * 4);
       r.burnt = v.burnt;
+      this.showOccupants(e, v);
       v.view.update(r, dt);
       if (!v.view.beams.destroyed) {
         v.view.beams.position.copyFrom(view.position);

@@ -31,6 +31,10 @@ export interface VehicleTextures {
   dents: Texture[];
   /** White silhouette (for flashes and the burnt look). */
   silhouette: Texture;
+  /** The windows: opaque where the body art is dark glass (people inside show through it). */
+  glass: Texture;
+  /** The same as alpha bytes (w × h, at VPPM px per metre, centred), for finding the windscreen. */
+  glassA: Uint8Array;
 }
 
 type Img = CanvasImageSource;
@@ -120,6 +124,7 @@ export class VehicleArt {
       trunkBay: m.trunk ? draw(trunk ?? interior ?? body, m.trunk.poly, []) : undefined,
       dents: [0, 1, 2, 3].map((z) => this.dents(m, body, z)),
       silhouette: this.silhouette(body),
+      ...this.glass(body),
     };
     return out;
   }
@@ -131,6 +136,26 @@ export class VehicleArt {
     g.fillStyle = '#fff';
     g.fillRect(0, 0, body.w, body.h);
     return Texture.from(c);
+  }
+
+  private glass(body: NonNullable<ReturnType<typeof sourceOf>>): { glass: Texture; glassA: Uint8Array } {
+    const [c, g] = canvas(body.w, body.h);
+    g.drawImage(body.img, body.x, body.y, body.w, body.h, 0, 0, body.w, body.h);
+    const im = g.getImageData(0, 0, c.width, c.height);
+    const d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // dark, fairly grey pixels: tinted glass (paint is a separate multiply layer, so the body art is light)
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      const lum = 0.3 * r + 0.59 * gg + 0.11 * b;
+      const sat = Math.max(r, gg, b) - Math.min(r, gg, b);
+      const k = d[i + 3] > 200 && sat < 60 ? Math.max(0, Math.min(1, (95 - lum) / 35)) : 0;
+      d[i] = d[i + 1] = d[i + 2] = 255;
+      d[i + 3] = Math.round(k * 255);
+    }
+    g.putImageData(im, 0, 0);
+    const a = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+    return { glass: Texture.from(c), glassA: a };
   }
 
   /** Crumples, scuffs and scratches for one zone, kept inside the body outline. */
