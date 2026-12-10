@@ -49,9 +49,9 @@ export interface WheelState {
 
 const G = 9.81;
 /** Every car's brakes are this much stronger than its brakeTorque. */
-const BRAKE_TORQUE_K = 2;
-/** Under braking the tyres take this much more force along their length (shorter stops). */
-const BRAKE_GRIP = 1.25;
+const BRAKE_TORQUE_K = 3;
+/** Under braking the tyres take this much more force along their length (short arcade stops). */
+const BRAKE_GRIP = 2;
 /** Extra pull at low speed (fraction of engine torque), fading out by ~120 km/h: arcade punch. */
 const PUNCH = 0.3;
 /** Extra grip along the tyre (driving and braking) at a standstill, fading out by ~110 km/h. */
@@ -371,7 +371,7 @@ export class VehicleSim {
     const rearBias = h.drivetrain === 'AWD' ? (h.rearBias ?? 0.6) : 0;
     const p = body.getPosition();
     const absOn = h.abs || this.assist || !!c.keys;
-    const kx = (1 + TRACTION * Math.max(0, 1 - speed / 30)) * (brakingFwd ? BRAKE_GRIP : 1);
+    const kx = brakingFwd ? BRAKE_GRIP : 1 + TRACTION * Math.max(0, 1 - speed / 30);
     // no traction control: flooring it lights the tyres; after about a second the driver feathers
     // the throttle so it hooks up (until the throttle is lifted). A burnout on the brake is never caught.
     if (throttle < 0.3 || tcs || this.lineLock) this.spinT = 0;
@@ -470,7 +470,8 @@ export class VehicleSim {
       if (locked) {
         // a locked tyre slides against its direction of travel and does not steer
         const sv = Math.hypot(vx, vy);
-        const fr = cap * (hbLocked ? 0.75 + 0.25 * h.handbrakeGrip : 0.8);
+        // (brakes locked without ABS still stop well, just not as short as with it, and without steering)
+        const fr = cap * (hbLocked ? 0.75 + 0.25 * h.handbrakeGrip : BRAKE_GRIP * 0.7);
         fLong = sv > 0.01 ? (-vx / sv) * fr : 0;
         fLat = sv > 0.01 ? (-vy / sv) * fr : 0;
         sliding = true;

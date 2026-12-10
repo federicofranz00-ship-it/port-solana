@@ -139,7 +139,7 @@ for (const id of index.models) {
     c.body.setLinearVelocity({ x: Math.min(110, top * 0.8) / 3.6, y: 0 });
     let br = 0;
     for (let i = 0; i < 300 && (i < 5 || c.sim.speed > 2); i++) {
-      br = Math.min(1, Math.max(0.25, br) + DT * 2.5);
+      br = Math.min(1, Math.max(0.6, br) + DT * 4);
       c.sim.step(c.body, { throttle: 0, brake: br, steer: 1, handbrake: false }, DT);
       c.world.step(DT, 8, 3);
       const v = c.body.getLinearVelocity();

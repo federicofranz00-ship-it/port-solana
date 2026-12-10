@@ -180,7 +180,7 @@
   "mass": 1600,
   "drivetrain": "AWD",
   "rearBias": 0.7,
-  "peakTorque": 720,
+  "peakTorque": 725,
   "peakRpm": 6500,
   "redline": 8700,
   "gears": [

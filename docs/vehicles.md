@@ -79,7 +79,8 @@ waits 0.6 s after the handbrake so handbrake turns play out.
 - **ABS** brakes each tyre as hard as it allows next to its cornering. The rears put cornering
   first, and both sides of an axle brake nearly alike (braking very unevenly as the weight rocks
   across made cars wobble).
-- **Keyboard drivers** always have ABS, and the brake key squeezes on over 0.3 s.
+- **Brakes** are arcade-strong: under braking a tyre takes twice its grip along its length (`BRAKE_GRIP`), so cars stop from 100 km/h in 14–24 m (about 1.3 s). Locked tyres (no ABS) still take 70 % of that, but do not steer.
+- **Keyboard drivers** always have ABS, and the brake key bites at 60 % and is full on 0.1 s later.
 - **AI drivers** (traffic, police) always have the aids plus full stability control (`assist`).
 - **Bikes** also get full stability control; braking takes away up to 60 % of their steering.
 
@@ -135,31 +136,31 @@ Columns:
 | `recover` | max sideslip and settling time after a 0.4 s handbrake flick, hands off |
 | `drift` | seconds a scripted driver holds 15°+ on the throttle out of 4, and the speed kept. Rear-drive cars with power hold 2.5–4 s; front-drive cars only slide with the handbrake |
 
-Current roster (21 models; `public/vehicles/index.json`):
+Current roster (21 models; `public/vehicles/index.json`). Acceleration follows the class: supercar, sports cars, bikes, muscle cars, police and luxury, hot hatch, family cars, utility vehicles, city car, old pickup, van. Each tier is clearly quicker than the next, and `npx tsx tools/balance.ts` prints 0-50, 0-100, 80-120 and stopping distances to check it:
 
 | Model | Class | Drive | 0-100 | Top speed | Brake 100-0 |
 |---|---|---|---|---|---|
-| compact "Pipit" | compact | FWD | 8.9 s | 154 km/h | 26 m |
-| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 6.2 s | 204 km/h | 24 m |
-| sedan "Meridian" | sedan | FWD | 7.2 s | 170 km/h | 24 m |
-| lux "Regent" | sedan | RWD, 8-speed | 4.4 s | 214 km/h | 25 m |
-| taxi "Cab" | taxi | FWD | 7.8 s | 174 km/h | 26 m |
-| muscle "Brawler" | muscle | RWD, no TCS | 4.6 s | 208 km/h | 27 m |
-| stallion "Stallion" | muscle | RWD, no TCS, loose rear | 4.2 s | 237 km/h | 26 m |
-| sports "Vesper" (rear engine) | sports | RWD | 3.1 s | 253 km/h | 21 m |
-| gt "Meridian GT" | sports | RWD | 3.2 s | 271 km/h | 22 m |
-| super "Vortice" (mid engine, frunk) | super | AWD | 2.3 s | 306 km/h | 19 m |
-| crossover "Tundra" | suv | FWD | 9.1 s | 156 km/h | 27 m |
-| suv "Cascade" | suv | AWD | 8.0 s | 160 km/h | 27 m |
-| pickup "Haulmark" | pickup | AWD | 7.4 s | 164 km/h | 28 m |
-| rustler "Rustler" (old, 4-speed) | pickup | RWD, no TCS | 8.3 s | 150 km/h | 30 m |
-| van "Porter" | van | RWD | 10.2 s | 140 km/h | 28 m |
-| boxtruck "Hauler" | truck | RWD | — | 105 km/h | 32 m |
-| bus "Metro Liner" | bus | RWD | — | 98 km/h | 33 m |
-| police "Patrol Interceptor" | police | RWD | 5.3 s | 193 km/h | 24 m |
-| policesuv "Patrol Ranger" | police | AWD | 5.4 s | 188 km/h | 25 m |
-| moto "Strada 600" | moto | RWD | 3.4 s | 191 km/h | 23 m |
-| scooter "Zippa" | scooter | RWD, no ABS | — | 83 km/h | 41 m |
+| compact "Pipit" | compact | FWD | 10.0 s | 145 km/h | 19 m |
+| hatch "Kestrel GTi" (hot hatch) | compact | FWD | 6.8 s | 177 km/h | 18 m |
+| sedan "Meridian" | sedan | FWD | 7.4 s | 171 km/h | 18 m |
+| lux "Regent" | sedan | RWD, 8-speed | 5.1 s | 199 km/h | 18 m |
+| taxi "Cab" | taxi | FWD | 7.8 s | 174 km/h | 19 m |
+| muscle "Brawler" | muscle | RWD, no TCS | 4.6 s | 208 km/h | 20 m |
+| stallion "Stallion" | muscle | RWD, no TCS, loose rear | 4.2 s | 237 km/h | 19 m |
+| sports "Vesper" (rear engine) | sports | RWD | 3.0 s | 252 km/h | 15 m |
+| gt "Meridian GT" | sports | RWD | 3.2 s | 268 km/h | 16 m |
+| super "Vortice" (mid engine, frunk) | super | AWD | 2.3 s | 307 km/h | 14 m |
+| crossover "Tundra" | suv | FWD | 9.4 s | 153 km/h | 20 m |
+| suv "Cascade" | suv | AWD | 8.7 s | 154 km/h | 20 m |
+| pickup "Haulmark" | pickup | AWD | 8.4 s | 155 km/h | 20 m |
+| rustler "Rustler" (old, 4-speed) | pickup | RWD, no TCS | 10.4 s | 133 km/h | 22 m |
+| van "Porter" | van | RWD | 11.1 s | 135 km/h | 20 m |
+| boxtruck "Hauler" | truck | RWD | — | 105 km/h | 24 m |
+| bus "Metro Liner" | bus | RWD | — | 98 km/h | 24 m |
+| police "Patrol Interceptor" | police | RWD | 4.8 s | 203 km/h | 17 m |
+| policesuv "Patrol Ranger" | police | AWD | 5.4 s | 188 km/h | 18 m |
+| moto "Strada 600" | moto | RWD | 3.4 s | 191 km/h | 17 m |
+| scooter "Zippa" | scooter | RWD, no ABS | — | 83 km/h | 19 m (25 m locked) |
 
 **Bikes** (`"bike": true`) have one "door" called `mount` with an empty polygon. The rider stays visible on top, the tyres are drawn on the centre line, and you can get on from either side. Physics still uses four contact points, so `halfTrack` is a small virtual track (0.3 m) and `cgHeight` is low.
 

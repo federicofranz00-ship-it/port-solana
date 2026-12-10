@@ -219,8 +219,8 @@ export class VehicleManager {
           c.throttle = 0;
         }
         if (this.game.crime?.games.busy) c.throttle = 0;
-        // the brake key squeezes on over ~0.3 s (from a 25 % bite) instead of stamping on it
-        const key = input.held('down') ? Math.min(1, Math.max(0.25, c.brake) + dt * 2.5) : 0;
+        // the brake key bites at 60 % and is full on 0.1 s later
+        const key = input.held('down') ? Math.min(1, Math.max(0.6, c.brake) + dt * 4) : 0;
         c.brake = Math.max(key, input.padValue(6));
         c.steer = Math.abs(ax.x) > 0.05 ? ax.x : 0;
         if (input.held('left') || input.held('right')) c.steer = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);

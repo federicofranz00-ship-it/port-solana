@@ -33,7 +33,7 @@ const deg = (r: number) => ((r * 180) / Math.PI).toFixed(1);
 for (let i = 0; i < 300; i++) {
   const t = i / 60;
   let c: Controls;
-  if (mode === 'brake') c = { throttle: 0, brake: Math.min(1, 0.25 + t * 2.5), steer: 1, handbrake: false };
+  if (mode === 'brake') c = { throttle: 0, brake: Math.min(1, 0.6 + t * 4), steer: 1, handbrake: false };
   else if (mode === 'flick') c = { throttle: t < 0.4 ? 0 : 0.4, brake: 0, steer: t < 0.4 ? -1 : 0, handbrake: t < 0.4 };
   else if (mode === 'drift') c = { throttle: t < 0.35 ? 0 : Math.max(0.3, Math.min(1, 1 - (sim.slip - 0.52) * 3)), brake: 0, steer: t < 0.35 ? -1 : Math.max(-1, Math.min(1, -(0.52 - sim.slip) * 3)), handbrake: t < 0.35 };
   else c = { throttle: 0.6, brake: 0, steer: t > 0.5 ? -1 : 0, handbrake: false };

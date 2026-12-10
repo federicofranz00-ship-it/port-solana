@@ -20,7 +20,7 @@
   "exhaust": [-2.5, 0.55],
   "engine": [1.9, 0],
   "handling": {
-    "mass": 2100, "drivetrain": "AWD", "rearBias": 0.55, "peakTorque": 370, "peakRpm": 3500, "idleRpm": 750, "redline": 6000,
+    "mass": 2100, "drivetrain": "AWD", "rearBias": 0.55, "peakTorque": 345, "peakRpm": 3500, "idleRpm": 750, "redline": 6000,
     "gears": [4.2, 2.5, 1.6, 1.2, 1.0, 0.8], "reverse": 3.8, "finalDrive": 3.6, "shiftTime": 0.3,
     "wheelRadius": 0.37, "brakeTorque": 8200, "brakeBias": 0.66, "abs": true,
     "grip": 1.0, "rearGrip": 1.0, "cornering": 9, "steerLock": 0.6, "steerSpeed": 2.0,

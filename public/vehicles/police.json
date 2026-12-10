@@ -21,7 +21,7 @@
   "exhaust": [-2.55, 0.5],
   "engine": [1.75, 0],
   "handling": {
-    "mass": 1850, "drivetrain": "RWD", "peakTorque": 470, "peakRpm": 4200, "idleRpm": 750, "redline": 6200,
+    "mass": 1850, "drivetrain": "RWD", "peakTorque": 515, "peakRpm": 4200, "idleRpm": 750, "redline": 6200,
     "gears": [2.9, 1.9, 1.4, 1.1, 0.88, 0.7], "reverse": 3.0, "finalDrive": 3.3, "shiftTime": 0.22,
     "wheelRadius": 0.34, "brakeTorque": 8200, "brakeBias": 0.64, "abs": true,
     "grip": 1.15, "rearGrip": 0.97, "cornering": 11, "steerLock": 0.6, "steerSpeed": 2.8,

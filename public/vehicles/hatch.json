@@ -189,7 +189,7 @@
   "rolling": 0.015,
   "mass": 1250,
   "drivetrain": "FWD",
-  "peakTorque": 330,
+  "peakTorque": 235,
   "peakRpm": 5000,
   "redline": 6900,
   "gears": [
