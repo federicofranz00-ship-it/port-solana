@@ -1,7 +1,7 @@
 # Police and the wanted level (Step 10)
 
 Code: `src/police/police.ts` (everything below), `src/ui/Hud.tsx` (stars, arrest bar, radio),
-`src/game/respawn.ts` (arrest and surrender), `tools/add-police.ts` (the police station).
+`src/game/respawn.ts` (arrest and surrender). Police stations are placed by the city generator (`src/map/gen/city/blocks.ts`).
 
 ## Heat and stars
 

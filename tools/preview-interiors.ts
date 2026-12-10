@@ -10,7 +10,7 @@ import { planInterior, type FloorPlan } from '../src/interior/plan';
 import { spec } from '../src/interior/furniture';
 
 const [out = 'interiors.png', ...ids] = process.argv.slice(2);
-const data = JSON.parse(readFileSync(new URL('../public/maps/district1.json', import.meta.url), 'utf8')) as MapData;
+const data = JSON.parse(readFileSync(new URL('../public/maps/city.json', import.meta.url), 'utf8')) as MapData;
 const byId = new Map(data.buildings.map((b) => [b.id, b]));
 
 const picks: [string, number][] = [];

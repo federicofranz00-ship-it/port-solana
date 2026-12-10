@@ -1,4 +1,6 @@
 import type { Building, Control, MapData, MapNode, Prop, Road, Vec } from './types';
+import { EMBANK_AT, LevelIndex, RAIL_AT, SegHash, type Elevation } from './levels';
+import { waterEdges, type Shoreline } from './water';
 import {
   Polyline,
   add,
@@ -6,6 +8,7 @@ import {
   bbox,
   catmullRom,
   circle,
+  clipRect,
   cubicBezier,
   dist,
   hashStr,
@@ -44,6 +47,8 @@ export interface Shape {
   layer: number;
   mat: string;
   pts: Vec[];
+  /** Drawn on the elevated deck plane (above ground-level cars and people). */
+  deck?: boolean;
 }
 
 export interface RoadGeom {
@@ -99,6 +104,8 @@ export interface Lane {
   speed: number;
   /** Distance before the lane end where vehicles stop (stop line), if controlled. */
   stopBeforeEnd?: number;
+  /** Elevation at the start and end (0 ground, 1 deck); absent on ground lanes. */
+  elev?: [number, number];
 }
 
 export type Turn = 'left' | 'straight' | 'right' | 'uturn' | 'ring' | 'enter' | 'exit';
@@ -143,6 +150,11 @@ export interface MapGeometry {
   lanes: LaneGraph;
   decor: DecorProp[];
   busStops: BusStop[];
+  /** Elevated decks, ramps and their walls. */
+  elev: Elevation;
+  levels: LevelIndex;
+  /** Solid water edges and bridge railings. */
+  shore: Shoreline;
 }
 
 const CROSSWALK = 3.4; // zebra length along the road
@@ -216,24 +228,116 @@ export function buildMap(data: MapData): MapGeometry {
 
   // --- shapes ---------------------------------------------------------------------------
   const B = data.bounds;
-  shapes.push({ layer: LAYER.GROUND, mat: data.ground, pts: [[B.x0, B.y0], [B.x1, B.y0], [B.x1, B.y1], [B.x0, B.y1]] });
-  for (const lot of data.lots) shapes.push({ layer: LAYER.LOT, mat: lot.surface, pts: lot.poly });
+  // big areas are cut into tiles so no shape spans much of the map (chunk index, baking)
+  for (let x = B.x0; x < B.x1; x += TILE)
+    for (let y = B.y0; y < B.y1; y += TILE) {
+      const x1 = Math.min(B.x1, x + TILE), y1 = Math.min(B.y1, y + TILE);
+      shapes.push({ layer: LAYER.GROUND, mat: data.ground, pts: [[x, y], [x1, y], [x1, y1], [x, y1]] });
+    }
+  for (const lot of data.lots) for (const pts of tiled(lot.poly)) shapes.push({ layer: LAYER.LOT, mat: lot.surface, pts });
   for (const lot of data.lots) if (lot.kind === 'parking') shapes.push(...parkingStalls(lot.poly));
+  for (const lot of data.lots) if (lot.kind === 'runway') shapes.push(...runwayPaint(lot.poly));
+  for (const w of data.walls ?? []) wallShapes(w.pts, w.kind, shapes);
 
-  for (const rg of roads.values()) roadShapes(rg, nodes, shapes);
-  for (const ng of nodes.values()) junctionShapes(ng, shapes);
+  const lvl = (id: string) => nodeById.get(id)?.level ?? 0;
+  const deckSink = (s: Shape) => shapes.push({ ...s, deck: true });
+  const groundSink = (s: Shape) => shapes.push(s);
+  for (const rg of roads.values()) {
+    const ea = lvl(rg.road.a), eb = lvl(rg.road.b), L = rg.line.length;
+    if (!ea && !eb) roadShapes(rg, nodes, groundSink);
+    else if (ea && eb) {
+      roadShapes(rg, nodes, deckSink);
+      deckEdges(rg, 0, L, shapes);
+    } else {
+      // ramp: the low third is drawn on the ground, the rest on the deck plane
+      const mid = eb ? L * RAMP_DRAW : L * (1 - RAMP_DRAW);
+      roadShapes(rg, nodes, groundSink, eb ? [0, mid] : [mid, L]);
+      roadShapes(rg, nodes, deckSink, eb ? [mid, L] : [0, mid]);
+      deckEdges(rg, eb ? mid : 0, eb ? L : mid, shapes);
+    }
+  }
+  for (const ng of nodes.values()) {
+    if (ng.node.level) {
+      const tmp: Shape[] = [];
+      junctionShapes(ng, tmp);
+      for (const s of tmp) {
+        shapes.push({ ...s, deck: true });
+        if (s.layer === LAYER.ROAD) shapes.push({ layer: LAYER.SHADOW, mat: 'shadow', pts: s.pts.map(([x, y]) => [x + DECK_SHADOW, y + DECK_SHADOW] as Vec) });
+      }
+    } else junctionShapes(ng, shapes);
+  }
   for (const b of data.buildings) shapes.push(buildingShadow(b));
 
   shapes.forEach((s, i) => ((s as Shape & { i: number }).i = i));
   shapes.sort((a, b) => a.layer - b.layer || (a as Shape & { i: number }).i - (b as Shape & { i: number }).i);
 
   // --- lane graph + decor ---------------------------------------------------------------
-  const lanes = buildLanes(roads, nodes);
+  const lanes = buildLanes(roads, nodes, lvl);
+  const elev = elevation(roads, nodes, lvl);
+  const levels = new LevelIndex(elev);
   for (const ng of nodes.values()) junctionDecor(ng, decor);
   for (const rg of roads.values()) streetDecor(rg, decor);
-  const busStops = placeBusStops(roads, lanes, decor);
+  // nothing generated stands under a deck (poles would draw over it)
+  const clear = decor.filter((d) => !levels.covered([d.x, d.y], 1.5));
+  decor.length = 0;
+  decor.push(...clear);
+  const busStops = placeBusStops(roads, lanes, decor).filter((b) => !levels.covered(b.p, 3));
+  const shore = waterEdges(data, roads);
 
-  return { data, shapes, roads, nodes, lanes, decor, busStops };
+  return { data, shapes, roads, nodes, lanes, decor, busStops, elev, levels, shore };
+}
+
+/** Ramps are drawn on the ground up to this share of their length from the low end. */
+const RAMP_DRAW = 0.3;
+const DECK_SHADOW = 3.5;
+const TILE = 128;
+
+/** A polygon cut into TILE-sized pieces when it is large; small ones pass through. */
+function tiled(poly: Vec[]): Vec[][] {
+  const b = bbox(poly);
+  if (b.x1 - b.x0 <= TILE * 1.25 && b.y1 - b.y0 <= TILE * 1.25) return [poly];
+  const out: Vec[][] = [];
+  for (let x = Math.floor(b.x0 / TILE) * TILE; x < b.x1; x += TILE)
+    for (let y = Math.floor(b.y0 / TILE) * TILE; y < b.y1; y += TILE) {
+      const p = clipRect(poly, x, y, x + TILE, y + TILE);
+      if (p.length >= 3) out.push(p);
+    }
+  return out;
+}
+
+/** Concrete barriers along both edges of a deck stretch, and its shadow on the ground. */
+function deckEdges(rg: RoadGeom, sa: number, sb: number, shapes: Shape[]): void {
+  const s0 = Math.max(sa, rg.trimA - 1), s1 = Math.min(sb, rg.line.length - rg.trimB + 1);
+  if (s1 - s0 < 0.5) return;
+  const { line, hw } = rg;
+  shapes.push({ layer: LAYER.ISLAND, mat: 'barrier', pts: line.strip(hw - 0.05, hw + 0.5, s0, s1, 3), deck: true });
+  shapes.push({ layer: LAYER.ISLAND, mat: 'barrier', pts: line.strip(-hw - 0.5, -hw + 0.05, s0, s1, 3), deck: true });
+  shapes.push({ layer: LAYER.SHADOW, mat: 'shadow', pts: line.strip(-hw - 0.5, hw + 0.5, s0, s1, 3).map(([x, y]) => [x + DECK_SHADOW, y + DECK_SHADOW] as Vec) });
+}
+
+function wallShapes(pts: Vec[], kind: 'fence' | 'wall' | 'barrier', shapes: Shape[]): void {
+  if (pts.length < 2) return;
+  const line = new Polyline(pts);
+  const w = kind === 'fence' ? 0.22 : kind === 'wall' ? 0.4 : 0.6;
+  shapes.push({ layer: LAYER.PAINT, mat: kind === 'barrier' ? 'barrier' : kind, pts: line.strip(-w / 2, w / 2, 0, line.length, 2) });
+}
+
+/** Runway paint on a runway lot (a long rectangle): centre dashes, edge lines, threshold bars. */
+function runwayPaint(poly: Vec[]): Shape[] {
+  if (poly.length !== 4) return [];
+  const out: Shape[] = [];
+  const e0 = dist(poly[0], poly[1]), e1 = dist(poly[1], poly[2]);
+  const [a, b, c, d] = e0 >= e1 ? poly : [poly[1], poly[2], poly[3], poly[0]];
+  const mid0 = mul(add(a, d), 0.5), mid1 = mul(add(b, c), 0.5);
+  const line = new Polyline([mid0, mid1]);
+  const W = dist(a, d) / 2, L = line.length;
+  const push = (lo: number, hi: number, s0: number, s1: number) => out.push({ layer: LAYER.LINES, mat: 'mark_white', pts: line.strip(lo, hi, s0, s1, Math.max(1, s1 - s0)) });
+  for (let s = 60; s < L - 60; s += 50) push(-0.45, 0.45, s, s + 30);
+  push(W - 2, W - 1.1, 5, L - 5);
+  push(-W + 1.1, -W + 2, 5, L - 5);
+  for (const [s0, s1] of [[8, 38], [L - 38, L - 8]])
+    for (let w = -W + 4; w < W - 4; w += 3.2) if (Math.abs(w) > 2.5) push(w, w + 1.8, s0, s1);
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -374,11 +478,13 @@ function dashedArc(c: Vec, r: number, w: number, mat: string, shapes: Shape[]): 
   }
 }
 
-function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, shapes: Shape[]): void {
+function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, sink: (s: Shape) => void, range: [number, number] = [-Infinity, Infinity]): void {
+  const shapes = { push: (...l: Shape[]) => l.forEach(sink) };
   const { line, hw, sw, road: r } = rg;
   const L = line.length;
-  const degA = nodes.get(r.a)!.ends.length, degB = nodes.get(r.b)!.ends.length;
-  const s0 = rg.trimA, s1 = L - rg.trimB;
+  const hasA = range[0] <= rg.trimA, hasB = range[1] >= L - rg.trimB;
+  const degA = hasA ? nodes.get(r.a)!.ends.length : 2, degB = hasB ? nodes.get(r.b)!.ends.length : 2;
+  const s0 = Math.max(rg.trimA, range[0]), s1 = Math.min(L - rg.trimB, range[1]);
   if (s1 - s0 < 0.05) return;
   if (sw > 0) {
     // dead ends: the sidewalk wraps around the end of the road
@@ -396,8 +502,8 @@ function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, shapes: Shape[])
   }
 
   if (r.markings === false || r.kind === 'alley') return;
-  const m0 = s0 + (rg.crossA ? CROSSWALK + 1.4 : 0.5);
-  const m1 = s1 - (rg.crossB ? CROSSWALK + 1.4 : 0.5);
+  const m0 = s0 + (rg.crossA && hasA ? CROSSWALK + 1.4 : hasA ? 0.5 : 0);
+  const m1 = s1 - (rg.crossB && hasB ? CROSSWALK + 1.4 : hasB ? 0.5 : 0);
   const lw = r.laneWidth;
   if (m1 > m0) {
     // centre line
@@ -419,6 +525,7 @@ function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, shapes: Shape[])
   }
   // crosswalks and stop lines at both ends
   for (const atA of [true, false]) {
+    if (!(atA ? hasA : hasB)) continue;
     const ng = nodes.get(atA ? r.a : r.b)!;
     const cross = atA ? rg.crossA : rg.crossB;
     const trim = atA ? rg.trimA : rg.trimB;
@@ -445,11 +552,11 @@ function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, shapes: Shape[])
   }
 }
 
-function solid(line: Polyline, off: number, w: number, s0: number, s1: number, mat: string, shapes: Shape[]): void {
+function solid(line: Polyline, off: number, w: number, s0: number, s1: number, mat: string, shapes: { push: (...s: Shape[]) => void }): void {
   shapes.push({ layer: LAYER.LINES, mat, pts: line.strip(off - w / 2, off + w / 2, s0, s1, 2) });
 }
 
-function dashed(line: Polyline, off: number, w: number, s0: number, s1: number, dash: number, gap: number, mat: string, shapes: Shape[]): void {
+function dashed(line: Polyline, off: number, w: number, s0: number, s1: number, dash: number, gap: number, mat: string, shapes: { push: (...s: Shape[]) => void }): void {
   for (let s = s0; s < s1; s += dash + gap) shapes.push({ layer: LAYER.LINES, mat, pts: line.strip(off - w / 2, off + w / 2, s, Math.min(s + dash, s1), 1) });
 }
 
@@ -497,7 +604,7 @@ function convexHull(pts: Vec[]): Vec[] {
 // ---------------------------------------------------------------------------------------
 // lane graph
 
-function buildLanes(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>): LaneGraph {
+function buildLanes(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>, lvl: (id: string) => number): LaneGraph {
   const lanes = new Map<string, Lane>();
   const byEnd = new Map<string, { inc: Lane[]; out: Lane[] }>(); // per road end key
   const slot = (k: string) => {
@@ -517,6 +624,7 @@ function buildLanes(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>):
         id: `${r.id}>f${k}`, road: r.id, dir: 1, index: k, count: r.lanesF, from: r.a, to: r.b, endKey: `${r.id}:b`,
         line: new Polyline(rg.line.offset(off, s0, s1, 2)), speed,
       };
+      if (lvl(r.a) || lvl(r.b)) lane.elev = [lvl(r.a), lvl(r.b)];
       lanes.set(lane.id, lane);
       slot(`${r.id}:b`).inc.push(lane);
       slot(`${r.id}:a`).out.push(lane);
@@ -527,6 +635,7 @@ function buildLanes(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>):
         id: `${r.id}>b${k}`, road: r.id, dir: -1, index: k, count: r.lanesB, from: r.b, to: r.a, endKey: `${r.id}:a`,
         line: new Polyline(rg.line.offset(off, s0, s1, 2).reverse()), speed,
       };
+      if (lvl(r.a) || lvl(r.b)) lane.elev = [lvl(r.b), lvl(r.a)];
       lanes.set(lane.id, lane);
       slot(`${r.id}:a`).inc.push(lane);
       slot(`${r.id}:b`).out.push(lane);
@@ -623,6 +732,7 @@ function roundaboutLanes(
       id: `ring:${ng.node.id}:${i}`, road: `ring:${ng.node.id}`, dir: 1, index: 0, count: 1,
       from: ng.node.id, to: ng.node.id, endKey: att[(i + 1) % att.length].e.key, line: new Polyline(pts), speed: 25 / 3.6,
     };
+    if (ng.node.level) lane.elev = [1, 1];
     lanes.set(lane.id, lane);
     ring.push(lane);
   }
@@ -693,6 +803,20 @@ export function shapeBox(s: Shape): { x0: number; y0: number; x1: number; y1: nu
 /** Bus stops on the outer lane of longer streets (deterministic per road), shelters on the sidewalk. */
 function placeBusStops(roads: Map<string, RoadGeom>, graph: LaneGraph, decor: DecorProp[]): BusStop[] {
   const out: BusStop[] = [];
+  // street lights and hydrants by 8 m cell, to keep stops clear of them
+  const posts = new Map<number, Vec[]>();
+  const cell = (x: number, y: number) => (Math.floor(x / 8) + 4096) * 8192 + Math.floor(y / 8) + 4096;
+  for (const d of decor)
+    if (d.type === 'streetlight' || d.type === 'hydrant') {
+      const k = cell(d.x, d.y);
+      const l = posts.get(k);
+      if (l) l.push([d.x, d.y]);
+      else posts.set(k, [[d.x, d.y]]);
+    }
+  const nearPost = (q: Vec) => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of posts.get(cell(q[0] + i * 8, q[1] + j * 8)) ?? []) if (dist(p, q) < 3) return true;
+    return false;
+  };
   for (const lane of graph.lanes.values()) {
     if (lane.index !== lane.count - 1 || lane.line.length < 70) continue;
     const rg = roads.get(lane.road);
@@ -703,10 +827,89 @@ function placeBusStops(roads: Map<string, RoadGeom>, graph: LaneGraph, decor: De
     const side = rg.road.laneWidth / 2 + Math.min(rg.sw * 0.55, 2.2);
     const q = add(p, mul(right(t), side));
     // keep clear of street lights and hydrants
-    if (decor.some((d) => (d.type === 'streetlight' || d.type === 'hydrant') && dist([d.x, d.y], q) < 3)) continue;
+    if (nearPost(q)) continue;
     const id = `bus:${lane.id}`;
     decor.push({ id, type: 'bus_stop', x: q[0] - t[0] * 1.5, y: q[1] - t[1] * 1.5, rot: angleOf(t) });
     out.push({ id, lane: lane.id, s, p: q });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------
+// elevated roads: deck corridors, ramps, railings, embankments, pillars
+
+function elevation(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>, lvl: (id: string) => number): Elevation {
+  const elev: Elevation = { decks: [], discs: [], ramps: [], rails: [], embank: [], pillars: [] };
+  const ground = new SegHash(48);
+  const decked: RoadGeom[] = [];
+  for (const rg of roads.values()) {
+    const ea = lvl(rg.road.a), eb = lvl(rg.road.b);
+    const { line, hw } = rg;
+    const L = line.length;
+    if (!ea && !eb) {
+      for (let k = 1; k < line.pts.length; k++) ground.add(line.pts[k - 1], line.pts[k], hw + rg.sw + 1.5);
+      continue;
+    }
+    if (ea && eb) {
+      for (let k = 1; k < line.pts.length; k++) elev.decks.push({ a: line.pts[k - 1], b: line.pts[k], hw: hw + 0.6 });
+      const s0 = rg.trimA, s1 = L - rg.trimB;
+      if (s1 - s0 > 1) elev.rails.push(line.offset(hw + 0.3, s0, s1, 3), line.offset(-hw - 0.3, s0, s1, 3));
+      decked.push(rg);
+      continue;
+    }
+    // a ramp, oriented from its ground end to its deck end
+    const up = eb ? line : line.reversed();
+    const trimHigh = eb ? rg.trimB : rg.trimA;
+    elev.ramps.push({ line: up, hw: hw + 0.6 });
+    const sTop = L - trimHigh;
+    if (sTop > L * RAIL_AT + 1) elev.rails.push(up.offset(hw + 0.3, L * RAIL_AT, sTop, 3), up.offset(-hw - 0.3, L * RAIL_AT, sTop, 3));
+    if (sTop > L * EMBANK_AT + 1) elev.embank.push(up.strip(-hw - 0.3, hw + 0.3, L * EMBANK_AT, sTop, 4));
+  }
+  for (const ng of nodes.values()) {
+    if (!ng.node.level || !ng.ends.length) continue;
+    const c: Vec = [ng.node.x, ng.node.y];
+    if (ng.control === 'roundabout') {
+      const R = ng.node.radius ?? 16;
+      elev.discs.push({ c, r: R + 0.8 });
+      const lanes = Math.max(1, ...ng.ends.map((e) => Math.max(e.rg.road.lanesF, e.rg.road.lanesB)));
+      const island = Math.max(3, R - lanes * 4.5);
+      elev.rails.push([...circle(c, island, 32), circle(c, island, 32)[0]]);
+      // outer railing, open where the roads join
+      const gaps = ng.ends.map((e) => ({ a: e.angle, h: Math.asin(Math.min(1, (e.rg.hw + 0.8) / R)) }));
+      let cur: Vec[] = [];
+      const N = Math.ceil((Math.PI * 2 * R) / 3);
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        if (gaps.some((g) => Math.abs(wrapAngle(a - g.a)) < g.h)) {
+          if (cur.length > 1) elev.rails.push(cur);
+          cur = [];
+          continue;
+        }
+        cur.push([c[0] + Math.cos(a) * (R + 0.3), c[1] + Math.sin(a) * (R + 0.3)]);
+      }
+      if (cur.length > 1) elev.rails.push(cur);
+      continue;
+    }
+    elev.discs.push({ c, r: Math.max(...ng.ends.map((e) => e.trim + e.rg.hw * 0.5), 4) });
+    // railings along the curb fillets between neighbouring ends
+    const n = ng.ends.length;
+    if (n < 2) continue;
+    for (let i = 0; i < n; i++) {
+      const e = ng.ends[i], f = ng.ends[(i + 1) % n];
+      const Lp = endPoint(e, e.trim, e.rg.hw + 0.3), Rn = endPoint(f, f.trim, -(f.rg.hw + 0.3));
+      const x = lineX(Lp.p, Lp.back, Rn.p, Rn.back);
+      if (x && x.t > 0 && x.u > 0 && x.t < 60 && x.u < 60) elev.rails.push(quadBezier(Lp.p, add(Lp.p, mul(Lp.back, x.t)), Rn.p, 10));
+      else elev.rails.push([Lp.p, Rn.p]);
+    }
+  }
+  // pillars down the middle of the decks, clear of the roads underneath
+  for (const rg of decked) {
+    const L = rg.line.length;
+    for (let s = rg.trimA + 12; s < L - rg.trimB - 12; s += 38) {
+      const { p, t } = rg.line.at(s);
+      const q = add(p, mul(right(t), rg.divider));
+      if (!ground.hit(q, 1)) elev.pillars.push(q);
+    }
+  }
+  return elev;
 }

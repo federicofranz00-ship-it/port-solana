@@ -21,6 +21,14 @@ export interface MapData {
   lots: Lot[];
   buildings: Building[];
   props: Prop[];
+  /** Fences, walls and road barriers: solid lines (physics + a drawn line). */
+  walls?: Wall[];
+}
+
+export interface Wall {
+  id: string;
+  kind: 'fence' | 'wall' | 'barrier';
+  pts: Vec[];
 }
 
 /**
@@ -36,6 +44,8 @@ export interface MapNode {
   control?: Control;
   /** Roundabout: outer radius of the circulating roadway (m). */
   radius?: number;
+  /** 1 = on an elevated deck (highways). Roads between a level-1 and a level-0 node are ramps. */
+  level?: 0 | 1;
 }
 
 export type RoadKind = 'street' | 'avenue' | 'alley' | 'coastal' | 'highway';
@@ -71,9 +81,14 @@ export type Surface =
   | 'parking'
   | 'sand'
   | 'water'
-  | 'asphalt';
+  | 'asphalt'
+  | 'marsh';
 
-export type LotKind = 'generic' | 'park' | 'parking' | 'gas_station' | 'beach' | 'sea' | 'plaza' | 'yard';
+/**
+ * `land` lots are dry land on a map whose ground is water (coast, islands); `water` lots are rivers,
+ * canals, lakes and pools drawn over land. Water edges are solid (cars and people stop at them).
+ */
+export type LotKind = 'generic' | 'park' | 'parking' | 'gas_station' | 'beach' | 'sea' | 'plaza' | 'yard' | 'land' | 'water' | 'runway' | 'field' | 'golf' | 'container_yard';
 
 export interface Lot {
   id: string;
@@ -141,7 +156,12 @@ export type PropType =
   | 'gas_pump'
   | 'gas_canopy'
   | 'parked_car'
-  | 'ac_unit';
+  | 'ac_unit'
+  /** Shipping container (w x h footprint, 12.2 x 2.44 by default). */
+  | 'container'
+  | 'road_closed'
+  | 'lifeguard_tower'
+  | 'umbrella';
 
 export interface Prop {
   id: string;

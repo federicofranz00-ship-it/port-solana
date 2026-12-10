@@ -1,26 +1,27 @@
 /**
- * Generates the seeded first district into public/maps/district1.json.
+ * Generates the city into public/maps/city.json.
  *   npm run gen:map            (refuses to overwrite an edited map)
  *   npm run gen:map -- --force (regenerate from scratch)
  */
 import { existsSync, writeFileSync } from 'node:fs';
-import { generateDistrict1 } from '../src/map/gen/district1.ts';
+import { generateCity } from '../src/map/gen/city/index.ts';
 import { buildMap } from '../src/map/build.ts';
 
-const out = 'public/maps/district1.json';
+const out = 'public/maps/city.json';
 if (existsSync(out) && !process.argv.includes('--force')) {
   console.error(`${out} exists (it may have editor changes). Use --force to regenerate.`);
   process.exit(1);
 }
 const t0 = performance.now();
-const map = generateDistrict1();
+const map = generateCity();
 const t1 = performance.now();
 const geo = buildMap(map);
 const t2 = performance.now();
 writeFileSync(out, JSON.stringify(map));
-const count = (k: string) => map.buildings.filter((b) => b.type === k).length;
+const count: Record<string, number> = {};
+for (const b of map.buildings) count[b.type] = (count[b.type] ?? 0) + 1;
 console.log(`nodes ${map.nodes.length}, roads ${map.roads.length}, buildings ${map.buildings.length}, lots ${map.lots.length}, props ${map.props.length}`);
-console.log(`houses ${count('house')}, stores ${count('store')}, warehouses ${count('warehouse')}, key: ${map.buildings.filter((b) => b.key).map((b) => b.name).join(', ')}`);
+console.log('buildings by type', count);
 console.log(`shapes ${geo.shapes.length}, lanes ${geo.lanes.lanes.size}, connectors ${geo.lanes.connectors.length}, decor ${geo.decor.length}`);
 const ctl: Record<string, number> = {};
 for (const n of geo.nodes.values()) ctl[n.control] = (ctl[n.control] ?? 0) + 1;

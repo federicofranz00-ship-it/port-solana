@@ -1,4 +1,5 @@
 import type { Connector, Lane, MapGeometry } from '../map/build';
+import { laneLevel } from '../map/levels';
 import { Polyline, dist } from '../map/geom';
 import type { Vec } from '../map/types';
 
@@ -76,7 +77,7 @@ export class RoadGraph {
    * Nearest lane to a point. With a heading, lanes running the other way are penalised, so a car
    * snaps to its own side of the road.
    */
-  nearest(p: Vec, heading?: number, maxD = 30): { lane: Lane; s: number; d: number } | null {
+  nearest(p: Vec, heading?: number, maxD = 30, level?: 0 | 1): { lane: Lane; s: number; d: number } | null {
     let best: { lane: Lane; s: number; d: number } | null = null;
     let bestScore = Infinity;
     const r = Math.ceil(maxD / this.CELL);
@@ -89,6 +90,7 @@ export class RoadGraph {
           seen.add(l);
           const pr = l.line.project(p);
           if (pr.d > maxD) continue;
+          if (level !== undefined && laneLevel(l, pr.s) !== level) continue;
           let score = pr.d;
           if (heading !== undefined) {
             const t = l.line.at(pr.s).t;
@@ -109,16 +111,18 @@ export class RoadGraph {
     const cost = (l: Lane) => l.line.length / Math.max(4, l.speed);
     const g = new Map<string, number>([[from.lane.id, 0]]);
     const prev = new Map<string, { lane: string; conn?: Connector }>();
-    const open: [number, string][] = [[0, from.lane.id]];
+    const open = new Heap<string>();
+    open.push(0, from.lane.id);
     const goal = to.lane.id;
     const target = to.lane.line.at(to.s).p;
     const h = (l: Lane) => dist(l.line.pts[l.line.pts.length - 1], target) / 20;
     let found = false;
     let guard = 0;
-    while (open.length && guard++ < 20000) {
-      let bi = 0;
-      for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
-      const [, id] = open.splice(bi, 1)[0];
+    const done = new Set<string>();
+    while (open.size && guard++ < 400000) {
+      const id = open.pop()!;
+      if (done.has(id)) continue;
+      done.add(id);
       if (id === goal) {
         found = true;
         break;
@@ -130,7 +134,7 @@ export class RoadGraph {
         if (ng < (g.get(nid) ?? Infinity)) {
           g.set(nid, ng);
           prev.set(nid, { lane: id, conn });
-          open.push([ng + h(this.lane(nid)!), nid]);
+          open.push(ng + h(this.lane(nid)!), nid);
         }
       };
       for (const c of this.geo.lanes.next.get(id) ?? []) relax(c.to, cost(l) + c.line.length / 6, c);
@@ -178,4 +182,48 @@ export function curvature(line: Polyline, s: number): number {
   const a = line.at(s - 1.5).t, b = line.at(s + 1.5).t;
   const d = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
   return Math.abs(d) / 3;
+}
+
+/** Binary min-heap keyed by number. */
+class Heap<T> {
+  private k: number[] = [];
+  private v: T[] = [];
+  get size(): number {
+    return this.k.length;
+  }
+  push(key: number, val: T): void {
+    const { k, v } = this;
+    let i = k.length;
+    k.push(key);
+    v.push(val);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (k[p] <= k[i]) break;
+      [k[p], k[i]] = [k[i], k[p]];
+      [v[p], v[i]] = [v[i], v[p]];
+      i = p;
+    }
+  }
+  pop(): T | undefined {
+    const { k, v } = this;
+    if (!k.length) return undefined;
+    const top = v[0];
+    const lk = k.pop()!, lv = v.pop()!;
+    if (k.length) {
+      k[0] = lk;
+      v[0] = lv;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < k.length && k[l] < k[m]) m = l;
+        if (r < k.length && k[r] < k[m]) m = r;
+        if (m === i) break;
+        [k[m], k[i]] = [k[i], k[m]];
+        [v[m], v[i]] = [v[i], v[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
 }

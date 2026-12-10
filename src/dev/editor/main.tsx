@@ -672,7 +672,7 @@ function Inspector({ model, sel, setSel, mapName }: { model: EditorModel; sel: S
 // --- boot ----------------------------------------------------------------------------------------
 
 async function boot() {
-  const name = new URLSearchParams(location.search).get('map') ?? 'district1';
+  const name = new URLSearchParams(location.search).get('map') ?? 'city';
   const mount = document.getElementById('app')!;
   let data: MapData;
   try {

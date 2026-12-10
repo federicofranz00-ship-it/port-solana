@@ -30,6 +30,7 @@ import { Peds } from '../peds/peds';
 import { Combat } from '../combat/combat';
 import { Police } from '../police/police';
 import { respawn } from './respawn';
+import { Levels } from './levels';
 import { WEAPON_ORDER, WEAPONS } from '../combat/weapons';
 
 /** Owns every engine service and runs the systems in order. */
@@ -62,6 +63,8 @@ export class Game {
   /** The carried inventory (for the console and tests). */
   readonly inventory = inventory;
   readonly interactions = new Interactions();
+  /** Ground or deck, per car and person. */
+  readonly levels: Levels = new Levels(this);
   debugDraw!: PhysicsDebugDraw;
   debug = false;
   paused = false;
@@ -141,6 +144,7 @@ export class Game {
     this.police?.fixed(dt);
     this.vehicles?.fixed(dt);
     this.interiors?.fixed();
+    this.levels.fixed();
     physicsSystem(this, dt);
     this.vehicles?.afterStep();
     impactSystem(this);
@@ -191,6 +195,7 @@ export class Game {
       this.economy?.update(dt);
     }
     this.interactions.update(this.input, dt, !this.paused);
+    this.levels.update();
     renderSyncSystem(this, this.paused ? 1 : alpha);
     cameraSystem(this, dt, this.paused ? 1 : alpha);
     this.map?.update(this);

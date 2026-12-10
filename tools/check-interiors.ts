@@ -1,5 +1,5 @@
 /**
- * npm run check:interiors [-- map=district1] [--verbose]
+ * npm run check:interiors [-- map=city] [--verbose]
  *
  * Generates every floor of every building in the map and fails if any building has no interior,
  * no exterior door, a room nobody can walk into, a floor the stairs don't reach, or furniture
@@ -11,7 +11,7 @@ import { planInterior, type FloorPlan, type R } from '../src/interior/plan';
 import { spec } from '../src/interior/furniture';
 
 const args = process.argv.slice(2);
-const mapName = args.find((a) => a.startsWith('map='))?.slice(4) ?? 'district1';
+const mapName = args.find((a) => a.startsWith('map='))?.slice(4) ?? 'city';
 const verbose = args.includes('--verbose');
 const data = JSON.parse(readFileSync(new URL(`../public/maps/${mapName}.json`, import.meta.url), 'utf8')) as MapData;
 

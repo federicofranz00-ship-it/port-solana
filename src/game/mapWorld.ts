@@ -5,13 +5,20 @@ import { buildMap, type MapGeometry } from '../map/build';
 import { MapArt } from '../map/art';
 import { MapRenderer } from '../map/render';
 import { rectPoly } from '../map/geom';
+import { CAT } from '../engine/physics';
 import type { MapData, Prop } from '../map/types';
 
 /** The loaded map: data + generated geometry + art + renderer. */
 export class MapWorld {
   readonly laneDebug = new Graphics();
-  /** Solid footprint body per building; switched off while its interior is built. */
+  /** Solid footprint body per building (while its cell is loaded). */
   readonly footprints = new Map<string, Body>();
+  /** Buildings whose footprint is off (their interior is built). */
+  private openBuildings = new Set<string>();
+  /** Static colliders by streaming cell: what to build, and what is built. */
+  private cells = new Map<number, (() => Body | null)[]>();
+  private loaded = new Map<number, Body[]>();
+  private centre = '';
   showLanes = false;
 
   private constructor(
@@ -20,7 +27,7 @@ export class MapWorld {
     readonly renderer: MapRenderer,
   ) {}
 
-  static async load(game: Game, name = new URLSearchParams(location.search).get('map') ?? 'district1'): Promise<MapWorld> {
+  static async load(game: Game, name = new URLSearchParams(location.search).get('map') ?? 'city'): Promise<MapWorld> {
     const base = import.meta.env.BASE_URL;
     const [data, art] = await Promise.all([
       fetch(`${base}maps/${name}.json`).then((r) => r.json() as Promise<MapData>),
@@ -31,17 +38,59 @@ export class MapWorld {
     game.groundLayer.addChild(renderer.ground);
     const world = new MapWorld(geo, art, renderer);
     world.addColliders(game);
+    world.stream(game, [data.spawn.x, data.spawn.y]);
     world.laneDebug.visible = false;
     game.debugLayer.addChild(world.laneDebug);
     return world;
   }
 
+  /** Switches a building's footprint off while its interior stands in for it. */
+  setFootprint(id: string, solid: boolean): void {
+    if (solid) this.openBuildings.delete(id);
+    else this.openBuildings.add(id);
+    this.footprints.get(id)?.setActive(solid);
+  }
+
+  /**
+   * Static colliders are streamed: the city has well over 100k of them, and a physics world that
+   * size is slow to step. Each goes in the cell of its centre and is built while that cell is
+   * within STREAM_R of the player (traffic lives within ~160 m of the player, so it never meets
+   * an unbuilt wall).
+   */
   private addColliders(game: Game): void {
     const { data } = this.geo;
     const P = game.physics;
-    for (const b of data.buildings) this.footprints.set(b.id, P.staticPolygon(b.poly, { kind: 'building', id: b.id }));
-    for (const lot of data.lots) if (lot.surface === 'water') P.staticPolygon(lot.poly, { kind: 'water' });
-    for (const p of [...data.props, ...this.geo.decor]) addPropCollider(game, p);
+    const put = (x: number, y: number, make: () => Body | null) => {
+      const k = cellKey(Math.floor(x / STREAM_CELL), Math.floor(y / STREAM_CELL));
+      const l = this.cells.get(k);
+      if (l) l.push(make);
+      else this.cells.set(k, [make]);
+    };
+    const putLine = (pts: [number, number][], make: (piece: [number, number][]) => Body | null) => {
+      for (const piece of splitLine(pts, STREAM_CELL / 2)) {
+        const m = piece[Math.floor(piece.length / 2)];
+        put(m[0], m[1], () => make(piece));
+      }
+    };
+    for (const b of data.buildings) {
+      const [cx, cy] = mid(b.poly);
+      put(cx, cy, () => {
+        const body = P.staticPolygon(b.poly, { kind: 'building', id: b.id });
+        if (this.openBuildings.has(b.id)) body.setActive(false);
+        this.footprints.set(b.id, body);
+        return body;
+      });
+    }
+    // water: solid shore lines (bridges get railings instead), walls and fences
+    for (const e of this.geo.shore.edges) putLine(e, (p) => P.staticChain(p, false, CAT.STATIC, 0xffff, { kind: 'water' }));
+    for (const r of this.geo.shore.rails) putLine(r, (p) => P.staticChain(p, false, CAT.STATIC, 0xffff, { kind: 'rail' }));
+    for (const w of data.walls ?? []) putLine(w.pts, (p) => P.staticChain(p, false, CAT.STATIC, 0xffff, { kind: 'wall', id: w.id }));
+    // elevated roads: deck railings (upper level only), ramp embankments and pillars (ground)
+    const { elev } = this.geo;
+    for (const r of elev.rails) putLine(r, (p) => P.staticChain(p, false, CAT.RAIL, CAT.UP, { kind: 'rail' }));
+    for (const e of elev.embank) put(mid(e)[0], mid(e)[1], () => P.staticPolygon(e, { kind: 'ramp' }));
+    for (const p of elev.pillars) put(p[0], p[1], () => P.staticCircle(p[0], p[1], 0.9, { kind: 'pillar' }));
+    for (const p of [...data.props, ...this.geo.decor]) if (hasCollider(p)) put(p.x, p.y, () => addPropCollider(game, p));
     const { x0, y0, x1, y1 } = data.bounds;
     const t = 4;
     P.staticBox((x0 + x1) / 2, y0 - t / 2, x1 - x0 + 2 * t, t);
@@ -50,7 +99,49 @@ export class MapWorld {
     P.staticBox(x1 + t / 2, (y0 + y1) / 2, t, y1 - y0);
   }
 
+  /** Builds the cells around `at` and drops the ones left far behind. */
+  stream(game: Game, at: [number, number]): void {
+    const cx = Math.floor(at[0] / STREAM_CELL), cy = Math.floor(at[1] / STREAM_CELL);
+    const key = `${cx},${cy}`;
+    if (key === this.centre) return;
+    this.centre = key;
+    const R = STREAM_R;
+    for (let i = -R; i <= R; i++)
+      for (let j = -R; j <= R; j++) {
+        const k = cellKey(cx + i, cy + j);
+        if (this.loaded.has(k)) continue;
+        const bodies: Body[] = [];
+        for (const make of this.cells.get(k) ?? []) {
+          const b = make();
+          if (b) bodies.push(b);
+        }
+        this.loaded.set(k, bodies);
+      }
+    for (const [k, bodies] of this.loaded) {
+      const x = Math.floor(k / 65536) - 32768, y = (k % 65536) - 32768;
+      if (Math.abs(x - cx) <= R + 1 && Math.abs(y - cy) <= R + 1) continue;
+      for (const b of bodies) {
+        const u = b.getUserData() as { kind?: string; id?: string } | null;
+        if (u?.kind === 'building' && u.id && this.footprints.get(u.id) === b) this.footprints.delete(u.id);
+        game.physics.remove(b);
+      }
+      this.loaded.delete(k);
+    }
+  }
+
   update(game: Game): void {
+    const pl = game.ecs.query('player', 'transform')[0];
+    if (pl !== undefined) {
+      const t = game.ecs.req(pl, 'transform');
+      this.stream(game, [t.x, t.y]);
+    }
+    // see through the deck when the player is on the ground under it
+    if (pl !== undefined && this.geo.levels.any) {
+      const t = game.ecs.req(pl, 'transform');
+      const under = game.levels.of(pl) === 0 && this.geo.levels.covered([t.x, t.y], 2.5);
+      const deck = this.renderer.deck;
+      deck.alpha += ((under ? 0.4 : 1) - deck.alpha) * 0.15;
+    }
     const view = game.camera.viewRect();
     this.renderer.update(view, game.camera.scale * game.app.renderer.resolution);
     if (this.showLanes) this.drawLanes(view, game.camera.scale);
@@ -104,15 +195,55 @@ const RADIUS: Partial<Record<Prop['type'], number>> = {
   bin: 0.32,
 };
 
-function addPropCollider(game: Game, p: Prop): void {
+const BOXED = new Set<Prop['type']>(['bench', 'gas_pump', 'bus_stop', 'container', 'lifeguard_tower', 'road_closed']);
+const hasCollider = (p: Prop) => !!RADIUS[p.type] || BOXED.has(p.type);
+
+function addPropCollider(game: Game, p: Prop): Body | null {
   const r = RADIUS[p.type];
-  if (r) {
-    game.physics.staticCircle(p.x, p.y, r, { kind: 'prop', id: p.id });
-    return;
-  }
+  if (r) return game.physics.staticCircle(p.x, p.y, r, { kind: 'prop', id: p.id });
   const box = (w: number, h: number) => game.physics.staticPolygon(rectPoly([p.x, p.y], w, h, p.rot ?? 0), { kind: 'prop', id: p.id });
-  if (p.type === 'bench') box(1.7, 0.5);
-  else if (p.type === 'gas_pump') box(2.4, 0.9);
-  else if (p.type === 'bus_stop') box(4.2, 1.5);
+  if (p.type === 'bench') return box(1.7, 0.5);
+  if (p.type === 'gas_pump') return box(2.4, 0.9);
+  if (p.type === 'bus_stop') return box(4.2, 1.5);
+  if (p.type === 'container') return box(p.w ?? 12.2, p.h ?? 2.44);
+  if (p.type === 'lifeguard_tower') return box(3.2, 3.2);
+  if (p.type === 'road_closed') return box(p.w ?? 8, 0.7);
   // parked cars are real vehicles, spawned by the vehicle manager
+  return null;
+}
+
+/** Streaming cells (m) and how many cells out from the player's cell are built. */
+const STREAM_CELL = 128;
+const STREAM_R = 3;
+const cellKey = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
+
+function mid(poly: [number, number][]): [number, number] {
+  let x = 0, y = 0;
+  for (const p of poly) (x += p[0]), (y += p[1]);
+  return [x / poly.length, y / poly.length];
+}
+
+/** Splits a polyline into pieces no longer than `max` (sharing their end points). */
+function splitLine(src: [number, number][], max: number): [number, number][][] {
+  // long straight segments get points in between first
+  const pts: [number, number][] = [src[0]];
+  for (let i = 1; i < src.length; i++) {
+    const a = src[i - 1], b = src[i];
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / max);
+    for (let k = 1; k <= n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  const out: [number, number][][] = [];
+  let cur: [number, number][] = [pts[0]];
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    cur.push(pts[i]);
+    if (len >= max && i < pts.length - 1) {
+      out.push(cur);
+      cur = [pts[i]];
+      len = 0;
+    }
+  }
+  if (cur.length > 1) out.push(cur);
+  return out;
 }

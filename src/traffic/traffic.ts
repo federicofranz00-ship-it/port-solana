@@ -1,4 +1,5 @@
 import type { Game } from '../game/Game';
+import { Levels } from '../game/levels';
 import type { Entity } from '../engine/ecs';
 import type { BusStop, Connector, Lane, NodeGeom } from '../map/build';
 import { Polyline, dist, hashStr, lineX, rng } from '../map/geom';
@@ -197,6 +198,7 @@ export class Traffic {
     const { p } = lane.line.at(s);
     const angle = Math.atan2(t[1], t[0]);
     const e = spawnVehicle(game, model, p[0], p[1], angle, { engineOn: true });
+    game.levels.set(e, Levels.ofLane(lane, s));
     const v = game.ecs.req(e, 'vehicle');
     v.ai = true;
     v.storage = makeStorage(model, rng(hashStr(`tr${e}`)));
@@ -414,7 +416,7 @@ export class Traffic {
 
   /** Re-attaches a car that was knocked off its path to the nearest lane going its way. */
   private snap(a: Agent, p: Vec, angle: number): boolean {
-    const n = this.graph.nearest(p, angle, 9);
+    const n = this.graph.nearest(p, angle, 9, this.game.levels.of(a.e));
     if (!n) return false;
     const t = n.lane.line.at(n.s).t;
     if (Math.cos(angle) * t[0] + Math.sin(angle) * t[1] < 0.2) return false;
@@ -757,8 +759,9 @@ export class Traffic {
         }
       }
     };
+    const myLevel = this.game.levels.of(a.e);
     for (const e of ecs.query('vehicle', 'transform', 'body')) {
-      if (e === a.e) continue;
+      if (e === a.e || this.game.levels.of(e) !== myLevel) continue;
       const t = ecs.req(e, 'transform');
       const ov = ecs.req(e, 'vehicle');
       if (Math.hypot(t.x - me[0], t.y - me[1]) > R + ov.model.length) continue;
@@ -772,11 +775,12 @@ export class Traffic {
       consider(discs, ov.model.width / 2, ecs.req(e, 'body').getLinearVelocity(), { e, ped: false, player: e === pv, agent: this.agents.has(e) });
     }
     // people: the player on foot and pedestrians
-    if (pv === null && Math.hypot(pp[0] - me[0], pp[1] - me[1]) < R + 2) {
-      const pl = ecs.query('player', 'body')[0];
+    const pl0 = ecs.query('player', 'body')[0];
+    if (pv === null && pl0 !== undefined && this.game.levels.of(pl0) === myLevel && Math.hypot(pp[0] - me[0], pp[1] - me[1]) < R + 2) {
+      const pl = pl0;
       consider([pp], 0.45, ecs.req(pl, 'body').getLinearVelocity(), { e: pl, ped: true, player: true, agent: false });
     }
-    for (const n of ecs.query('npc', 'transform', 'body')) {
+    for (const n of myLevel ? [] : ecs.query('npc', 'transform', 'body')) {
       if (ecs.req(n, 'npc').mode === 'seated') continue;
       const t = ecs.req(n, 'transform');
       if (Math.hypot(t.x - me[0], t.y - me[1]) > R + 2) continue;

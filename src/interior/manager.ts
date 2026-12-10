@@ -192,14 +192,14 @@ export class InteriorManager {
     const game = this.game;
     const inst = new InteriorInstance(b, game.physics, game.map!.art, this.state(b.id), game.objectLayer, 0, false);
     game.objectLayer.addChild(inst.view);
-    game.map!.footprints.get(b.id)?.setActive(false);
+    game.map!.setFootprint(b.id, false);
     this.live.set(b.id, inst);
   }
 
   private despawn(id: string, inst: InteriorInstance): void {
     if (this.shown === inst) this.shown = null;
     inst.destroy();
-    this.game.map!.footprints.get(id)?.setActive(true);
+    this.game.map!.setFootprint(id, true);
     this.live.delete(id);
   }
 

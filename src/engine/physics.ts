@@ -1,4 +1,4 @@
-import { World, Box, Circle, Polygon, type Body, type Fixture } from 'planck';
+import { World, Box, Chain, Circle, Polygon, type Body, type Fixture } from 'planck';
 import earcut from 'earcut';
 import { Graphics } from 'pixi.js';
 
@@ -11,7 +11,27 @@ export const CAT = {
   SENSOR: 0x0010,
   /** Door leaves: hit everything except the static walls they hang in. */
   DOOR: 0x0020,
+  /** Deck and ramp railings: only bodies on the upper level hit them. */
+  RAIL: 0x0040,
+  /** Any body on the upper level (elevated decks); hits only RAIL and other UP bodies. */
+  UP: 0x0080,
 } as const;
+
+const levelFilter = new WeakMap<Fixture, [number, number]>();
+
+/**
+ * Moves a dynamic body between the ground (0) and the deck (1). On the deck it collides only with
+ * railings and other deck bodies; back on the ground its own filter is restored.
+ */
+export function setBodyLevel(b: Body, level: 0 | 1): void {
+  for (let f = b.getFixtureList(); f; f = f.getNext()) {
+    let orig = levelFilter.get(f);
+    if (!orig) levelFilter.set(f, (orig = [f.getFilterCategoryBits(), f.getFilterMaskBits()]));
+    if (f.isSensor()) continue;
+    const [cat, mask] = level ? [CAT.UP, CAT.UP | CAT.RAIL] : orig;
+    if (f.getFilterCategoryBits() !== cat || f.getFilterMaskBits() !== mask) f.setFilterData({ groupIndex: f.getFilterGroupIndex(), categoryBits: cat, maskBits: mask });
+  }
+}
 
 export interface BodyOpts {
   x: number;
@@ -72,6 +92,32 @@ export class Physics {
         if (Math.abs(polyArea2(tri)) > 1e-3) fix(tri);
       }
     }
+    return b;
+  }
+
+  /**
+   * Static polyline (or closed loop) wall. Railings pass CAT.RAIL with mask CAT.UP so only deck
+   * bodies hit them; ground walls use the defaults.
+   */
+  staticChain(pts: [number, number][], loop = false, category: number = CAT.STATIC, mask = 0xffff, userData?: unknown): Body | null {
+    const clean: [number, number][] = [];
+    for (const p of pts) {
+      const q = clean[clean.length - 1];
+      if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.08) clean.push(p);
+    }
+    if (loop && clean.length > 2) {
+      const a = clean[0], z = clean[clean.length - 1];
+      if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.08) clean.pop();
+    }
+    if (clean.length < (loop ? 3 : 2)) return null;
+    const [cx, cy] = clean[0];
+    const b = this.world.createBody({ type: 'static', position: { x: cx, y: cy }, userData });
+    b.createFixture({
+      shape: new Chain(clean.map(([x, y]) => ({ x: x - cx, y: y - cy })), loop),
+      friction: 0.5,
+      filterCategoryBits: category,
+      filterMaskBits: mask,
+    });
     return b;
   }
 

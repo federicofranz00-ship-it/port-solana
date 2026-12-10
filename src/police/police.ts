@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { Levels } from '../game/levels';
 import type { Body } from 'planck';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
@@ -466,6 +467,7 @@ export class Police {
       if (vm.vehicleNear(p[0], p[1], 9).length) continue;
       const modelId = swat ? (vm.models.has('van') ? 'van' : 'policesuv') : Math.random() < 0.35 && vm.models.has('policesuv') ? 'policesuv' : 'police';
       const u = this.makeUnit(modelId, p, Math.atan2(t[1], t[0]), swat, swat ? 4 : this.stars >= 3 || Math.random() < 0.6 ? 2 : 1);
+      game.levels.set(u.car, Levels.ofLane(lane, s));
       game.ecs.req(u.car, 'body').setLinearVelocity({ x: t[0] * 12, y: t[1] * 12 });
       return u;
     }
@@ -695,7 +697,7 @@ export class Police {
     u.routeT = 2.5;
     u.routeGoal = goal;
     u.routeI = 0;
-    const from = g.nearest(P, ang, 25);
+    const from = g.nearest(P, ang, 25, this.game.levels.of(u.car));
     const to = g.nearest(goal, undefined, 60);
     if (!from || !to) {
       u.route = null;

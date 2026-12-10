@@ -279,16 +279,25 @@ export class PedGraph {
       if (pointInPoly(add(at, mul(nrm, 0.5)), b.poly)) nrm = mul(nrm, -1);
       const o = add(at, mul(nrm, 0.7));
       // nearest sidewalk node reachable in a straight line
+      // (nearest first: the first one not blocked wins)
+      // (a small search first: most doors are a few metres from the sidewalk)
       let best = -1;
-      let bd = Infinity;
-      for (const id of this.around(o, 40)) {
-        const nd = this.nodes[id];
-        if (!nd.road) continue;
-        const d = dist(nd.p, o);
-        if (d >= bd) continue;
-        if (this.blocked(add(o, mul(nrm, 0.05)), nd.p)) continue;
-        bd = d;
-        best = id;
+      const from = add(o, mul(nrm, 0.05));
+      for (const r of [12, 40]) {
+        const cands: [number, number][] = [];
+        for (const id of this.around(o, r)) {
+          const nd = this.nodes[id];
+          if (!nd.road) continue;
+          const d = dist(nd.p, o);
+          if (r === 40 || d <= r) cands.push([d, id]);
+        }
+        cands.sort((x, y) => x[0] - y[0]);
+        for (const [, id] of cands)
+          if (!this.blocked(from, this.nodes[id].p)) {
+            best = id;
+            break;
+          }
+        if (best >= 0) break;
       }
       if (best < 0) continue;
       const id = this.addNode(o);

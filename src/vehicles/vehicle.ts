@@ -117,7 +117,8 @@ export function spawnVehicle(game: Game, model: VehicleModel, x: number, y: numb
   });
   const e = game.ecs.create();
   body.setUserData({ kind: 'vehicle', entity: e });
-  veh.sim.surfaceAt = (px, py) => game.vehicles!.surface.grip(px, py);
+  // up on a deck the road is all there is under the tyres
+  veh.sim.surfaceAt = (px, py) => (game.levels.of(e) ? 1 : game.vehicles!.surface.grip(px, py));
 
   const root = new Container();
   root.addChild(view.root);

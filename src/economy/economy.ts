@@ -48,6 +48,8 @@ interface Slot {
 export interface SaveData {
   v: 1;
   at: number;
+  /** Map the position belongs to (saves from before the city have none: they start at the spawn). */
+  map?: string;
   player: { x: number; y: number; hp: number; armor: number; weapon: string };
   clock: number;
   bank: number;
@@ -435,7 +437,7 @@ export class Economy {
     const t = ecs.req(e, 'transform');
     const h = ecs.get(e, 'health');
     return {
-      v: 1, at: Date.now(),
+      v: 1, at: Date.now(), map: this.game.map?.geo.data.name,
       player: { x: t.x, y: t.y, hp: h?.hp ?? 100, armor: h?.armor ?? 0, weapon: this.game.combat?.arms.get(e)?.weapon ?? 'fists' },
       clock: this.game.peds?.clock.minutes ?? 570,
       bank: this.bank,
@@ -474,13 +476,17 @@ export class Economy {
     const e = this.playerE();
     if (e === undefined) return false;
     if (this.game.vehicles?.boarding.driving) this.game.vehicles.boarding.eject(false);
-    const b = ecs.req(e, 'body');
-    const t = ecs.req(e, 'transform');
-    b.setPosition({ x: d.player.x, y: d.player.y });
-    b.setLinearVelocity({ x: 0, y: 0 });
-    t.x = t.px = d.player.x;
-    t.y = t.py = d.player.y;
-    this.game.camera.snapTo(d.player.x, d.player.y);
+    // a save from another map keeps money, things and garage cars, but not the position
+    const sameMap = d.map === this.game.map?.geo.data.name;
+    if (sameMap) {
+      const b = ecs.req(e, 'body');
+      const t = ecs.req(e, 'transform');
+      b.setPosition({ x: d.player.x, y: d.player.y });
+      b.setLinearVelocity({ x: 0, y: 0 });
+      t.x = t.px = d.player.x;
+      t.y = t.py = d.player.y;
+      this.game.camera.snapTo(d.player.x, d.player.y);
+    }
     const h = ecs.get(e, 'health');
     if (h) {
       h.hp = Math.max(1, d.player.hp);

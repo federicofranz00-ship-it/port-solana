@@ -1,6 +1,7 @@
 import type { Game } from './Game';
 import type { MapGeometry } from '../map/build';
-import { LAYER } from '../map/build';
+import { LAYER, shapeBox } from '../map/build';
+import { bbox } from '../map/geom';
 import type { Building, Vec } from '../map/types';
 import type { RoadGraph } from '../traffic/graph';
 import { uiStore } from '../ui/store';
@@ -17,6 +18,8 @@ const COLORS: Record<string, string> = {
   asphalt: '#2b2b30',
   alley: '#3a3735',
   sidewalk: '#9d978b',
+  marsh: '#4f6a3f',
+  barrier: '#8f8a80',
 };
 
 const BUILDING: Partial<Record<Building['type'], string>> = {
@@ -28,7 +31,10 @@ const BUILDING: Partial<Record<Building['type'], string>> = {
 };
 
 /** Overview pixels per meter (the whole map is pre-rendered once). */
-const MAP_PPM = 0.75;
+const MAP_PPM = 0.32;
+/** The sharper local map around the player: size (m) and resolution. */
+const LOCAL_M = 1000;
+const LOCAL_PPM = 1.4;
 /** On-screen meters shown across the minimap diameter. */
 const VIEW_M = 260;
 /** CSS size of the minimap. */
@@ -54,6 +60,17 @@ export class Minimap {
   private big = document.createElement('canvas');
   bigOpen = false;
   private player: Vec = [0, 0];
+  private index: ShapeGrid;
+  private local: { cv: HTMLCanvasElement; x0: number; y0: number } | null = null;
+
+  /** A sharper map of the area around the player, redrawn when they get near its edge. */
+  private localAround(x: number, y: number): { cv: HTMLCanvasElement; x0: number; y0: number } | null {
+    const L = this.local;
+    if (L && Math.abs(x - (L.x0 + LOCAL_M / 2)) < LOCAL_M / 2 - VIEW_M && Math.abs(y - (L.y0 + LOCAL_M / 2)) < LOCAL_M / 2 - VIEW_M) return L;
+    const x0 = x - LOCAL_M / 2, y0 = y - LOCAL_M / 2;
+    this.local = { cv: renderArea(this.geo, this.index, x0, y0, x0 + LOCAL_M, y0 + LOCAL_M, LOCAL_PPM, L?.cv), x0, y0 };
+    return this.local;
+  }
   /** Police search circle and police car positions (from game.police), for both maps. */
   private cops: { zone: { c: Vec; r: number } | null; lostK: number; cars: Vec[]; heli: Vec | null } = { zone: null, lostK: 0, cars: [], heli: null };
   private facing = 0;
@@ -68,7 +85,8 @@ export class Minimap {
     this.canvas.style.width = this.canvas.style.height = `${SIZE}px`;
     mount.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
-    this.overview = renderOverview(geo);
+    this.index = new ShapeGrid(geo);
+    this.overview = renderOverview(geo, this.index);
     this.big.className = 'bigmap';
     this.big.style.display = 'none';
     mount.appendChild(this.big);
@@ -265,10 +283,16 @@ export class Minimap {
     ctx.clip();
     ctx.fillStyle = '#1d3f52';
     ctx.fillRect(0, 0, px, px);
-    // Copy the overview window centred on the player.
-    const k = scale / MAP_PPM;
+    // Copy the detailed local window (redrawn as the player moves on), else the overview.
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.overview, px / 2 - (t.x - x0) * MAP_PPM * k, px / 2 - (t.y - y0) * MAP_PPM * k, this.overview.width * k, this.overview.height * k);
+    const loc = this.localAround(t.x, t.y);
+    if (loc) {
+      const k = scale / LOCAL_PPM;
+      ctx.drawImage(loc.cv, px / 2 - (t.x - loc.x0) * scale, px / 2 - (t.y - loc.y0) * scale, loc.cv.width * k, loc.cv.height * k);
+    } else {
+      const k = scale / MAP_PPM;
+      ctx.drawImage(this.overview, px / 2 - (t.x - x0) * MAP_PPM * k, px / 2 - (t.y - y0) * MAP_PPM * k, this.overview.width * k, this.overview.height * k);
+    }
     // GPS route and waypoint.
     ctx.save();
     ctx.translate(px / 2, px / 2);
@@ -359,13 +383,49 @@ function drawArrow(ctx: CanvasRenderingContext2D, [x, y]: Vec, rot: number, a: n
 }
 
 /** Draws ground, lots, roads and buildings of the whole map into one canvas. */
-function renderOverview(geo: MapGeometry): HTMLCanvasElement {
+function renderOverview(geo: MapGeometry, index: ShapeGrid): HTMLCanvasElement {
   const { x0, y0, x1, y1 } = geo.data.bounds;
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil((x1 - x0) * MAP_PPM);
-  cv.height = Math.ceil((y1 - y0) * MAP_PPM);
+  return renderArea(geo, index, x0, y0, x1, y1, MAP_PPM);
+}
+
+/** Shapes and buildings bucketed in coarse cells, for drawing parts of the map. */
+class ShapeGrid {
+  static CELL = 256;
+  shapes = new Map<string, number[]>();
+  buildings = new Map<string, number[]>();
+  constructor(geo: MapGeometry) {
+    const C = ShapeGrid.CELL;
+    const put = (m: Map<string, number[]>, i: number, b: { x0: number; y0: number; x1: number; y1: number }) => {
+      for (let x = Math.floor(b.x0 / C); x <= Math.floor(b.x1 / C); x++)
+        for (let y = Math.floor(b.y0 / C); y <= Math.floor(b.y1 / C); y++) {
+          const k = `${x},${y}`;
+          const l = m.get(k);
+          if (!l) m.set(k, [i]);
+          else l.push(i);
+        }
+    };
+    geo.shapes.forEach((s, i) => {
+      if (s.layer > LAYER.ISLAND || s.layer === LAYER.CURB || !COLORS[s.mat]) return;
+      put(this.shapes, i, shapeBox(s));
+    });
+    geo.data.buildings.forEach((b, i) => put(this.buildings, i, bbox(b.poly)));
+  }
+  /** Indices in draw order (a shape spanning several cells appears once). */
+  query(m: Map<string, number[]>, x0: number, y0: number, x1: number, y1: number): number[] {
+    const C = ShapeGrid.CELL;
+    const out = new Set<number>();
+    for (let x = Math.floor(x0 / C); x <= Math.floor(x1 / C); x++)
+      for (let y = Math.floor(y0 / C); y <= Math.floor(y1 / C); y++) for (const i of m.get(`${x},${y}`) ?? []) out.add(i);
+    return [...out].sort((a, b) => a - b);
+  }
+}
+
+function renderArea(geo: MapGeometry, index: ShapeGrid, x0: number, y0: number, x1: number, y1: number, ppm: number, reuse?: HTMLCanvasElement): HTMLCanvasElement {
+  const cv = reuse ?? document.createElement('canvas');
+  cv.width = Math.ceil((x1 - x0) * ppm);
+  cv.height = Math.ceil((y1 - y0) * ppm);
   const ctx = cv.getContext('2d')!;
-  ctx.setTransform(MAP_PPM, 0, 0, MAP_PPM, -x0 * MAP_PPM, -y0 * MAP_PPM);
+  ctx.setTransform(ppm, 0, 0, ppm, -x0 * ppm, -y0 * ppm);
   ctx.fillStyle = COLORS[geo.data.ground] ?? COLORS.grass;
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   const poly = (pts: [number, number][]) => {
@@ -373,21 +433,21 @@ function renderOverview(geo: MapGeometry): HTMLCanvasElement {
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
   };
-  for (const s of geo.shapes) {
-    if (s.layer > LAYER.ISLAND || s.layer === LAYER.CURB) continue;
-    const col = COLORS[s.mat];
-    if (!col) continue;
+  for (const i of index.query(index.shapes, x0, y0, x1, y1)) {
+    const s = geo.shapes[i];
+    if (s.layer === LAYER.GROUND && s.mat === geo.data.ground) continue;
     poly(s.pts);
-    ctx.fillStyle = col;
+    ctx.fillStyle = COLORS[s.mat];
     ctx.fill();
   }
-  for (const b of geo.data.buildings) {
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.lineWidth = 0.8;
+  for (const i of index.query(index.buildings, x0, y0, x1, y1)) {
+    const b = geo.data.buildings[i];
     poly(b.poly);
     ctx.fillStyle = BUILDING[b.type] ?? '#b9b2a6';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
+    if (ppm > 0.6) ctx.stroke();
   }
   return cv;
 }

@@ -1,5 +1,5 @@
 {
-  "pack": "district1",
+  "pack": "city",
   "notes": "Step 3: ground, roof and prop art for the first district. Textures tile in world meters (post.tileMeters); sprites are scaled to 64 px/m (post.widthMeters).",
   "assets": [
     {

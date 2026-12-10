@@ -466,7 +466,7 @@
       }
     },
     "tex_concrete": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -500,7 +500,7 @@
       }
     },
     "tex_dirt": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -534,7 +534,7 @@
       }
     },
     "tex_grass": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -568,7 +568,7 @@
       }
     },
     "tex_plaza": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -602,7 +602,7 @@
       }
     },
     "tex_roof_gravel": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -636,7 +636,7 @@
       }
     },
     "tex_roof_membrane": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -670,7 +670,7 @@
       }
     },
     "tex_roof_metal": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -692,7 +692,7 @@
       }
     },
     "tex_roof_tar": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -726,7 +726,7 @@
       }
     },
     "tex_roof_terracotta": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -760,7 +760,7 @@
       }
     },
     "tex_sand": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -794,7 +794,7 @@
       }
     },
     "tex_water": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "texture",
       "variants": [
         {
@@ -828,7 +828,7 @@
       }
     },
     "veg_tree": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -860,7 +860,7 @@
       }
     },
     "veg_bush": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -892,7 +892,7 @@
       }
     },
     "prop_bench": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -924,7 +924,7 @@
       }
     },
     "prop_bin": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -956,7 +956,7 @@
       }
     },
     "prop_hydrant": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -988,7 +988,7 @@
       }
     },
     "prop_ac_unit": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -1020,7 +1020,7 @@
       }
     },
     "prop_gas_pump": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {
@@ -1052,7 +1052,7 @@
       }
     },
     "bld_gas_canopy": {
-      "pack": "district1",
+      "pack": "city",
       "kind": "sprite",
       "variants": [
         {

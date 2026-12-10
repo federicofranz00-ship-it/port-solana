@@ -328,9 +328,52 @@ export function propView(p: Prop, art: MapArt): Container {
       g.rect(-0.65, -0.5, 1.3, 1).fill(0xc9ced4);
       g.circle(0, 0, 0.32).fill(0x5d636b);
       break;
+    case 'container': {
+      // corrugated steel box seen from above; stacks read as one tall block
+      c.zIndex = Z.BUILDING;
+      const w = p.w ?? 12.2, h = p.h ?? 2.44;
+      const col = CONTAINER_PAINTS[Math.floor(rand() * CONTAINER_PAINTS.length)];
+      g.rect(-w / 2 + 0.7, -h / 2 + 0.7, w, h).fill({ color: 0x0b0d14, alpha: 0.28 });
+      g.rect(-w / 2, -h / 2, w, h).fill(col).stroke({ width: 0.08, color: tint(col, 0.6), alignment: 1 });
+      for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.55) g.rect(x, -h / 2 + 0.12, 0.08, h - 0.24).fill({ color: tint(col, 0.75), alpha: 0.8 });
+      g.rect(-w / 2 + 0.15, -h / 2 + 0.15, 0.5, h - 0.3).fill({ color: tint(col, 1.18), alpha: 0.7 });
+      break;
+    }
+    case 'road_closed': {
+      // striped barrier board with a sign
+      c.zIndex = Z.POLE;
+      const w = p.w ?? 8;
+      g.rect(-w / 2, -0.35, w, 0.7).fill(0xf4f4f1).stroke({ width: 0.06, color: 0x333333 });
+      for (let x = -w / 2; x < w / 2 - 0.2; x += 1) g.poly([x, -0.35, x + 0.5, -0.35, x + 0.8, 0.35, x + 0.3, 0.35]).fill(0xd6332a);
+      g.roundRect(-1.3, 0.5, 2.6, 0.9, 0.08).fill(0xd6332a).stroke({ width: 0.06, color: 0xffffff });
+      g.rect(-1, 0.88, 2, 0.14).fill(0xffffff);
+      break;
+    }
+    case 'lifeguard_tower':
+      c.zIndex = Z.CANOPY;
+      g.rect(-1.6 + 0.5, -1.6 + 0.5, 3.2, 3.2).fill({ color: 0x0b0d14, alpha: 0.22 });
+      g.rect(-1.6, -1.6, 3.2, 3.2).fill(LIFEGUARD[Math.floor(rand() * LIFEGUARD.length)]).stroke({ width: 0.12, color: 0xffffff });
+      g.poly([-1.6, -1.6, 0, -0.3, 1.6, -1.6]).fill({ color: 0xffffff, alpha: 0.35 });
+      g.rect(-0.5, 1.6, 1, 2.2).fill(0xc9b48a);
+      break;
+    case 'umbrella': {
+      c.zIndex = Z.CANOPY;
+      const col = UMBRELLA[Math.floor(rand() * UMBRELLA.length)];
+      g.circle(0.4, 0.4, 1.3).fill({ color: 0x0b0d14, alpha: 0.18 });
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k / 8) * Math.PI * 2, a1 = ((k + 1) / 8) * Math.PI * 2;
+        g.poly([0, 0, Math.cos(a0) * 1.3, Math.sin(a0) * 1.3, Math.cos(a1) * 1.3, Math.sin(a1) * 1.3]).fill(k % 2 ? col : 0xf6f1e6);
+      }
+      if (rand() < 0.7) g.roundRect(1.2, -0.4, 1.9, 0.8, 0.2).fill(UMBRELLA[Math.floor(rand() * UMBRELLA.length)]);
+      break;
+    }
   }
   return c;
 }
+
+const CONTAINER_PAINTS = [0xb5452f, 0x2f5f8a, 0x3f7a4a, 0xc78a2a, 0x8a8f96, 0x6d3a6e, 0x1f7f86, 0xa8322d, 0x2b3f6b];
+const LIFEGUARD = [0xe86a92, 0x5bc0c8, 0xf2c14e, 0x8bd17c, 0xf08a4b];
+const UMBRELLA = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a];
 
 export const CAR_PAINTS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0];
 

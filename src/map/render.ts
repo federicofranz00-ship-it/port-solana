@@ -32,6 +32,10 @@ export const MATS: Record<string, Mat> = {
   mark_white: { color: 0xf3f1ea, alpha: 0.9 },
   mark_yellow: { color: 0xf1c33c, alpha: 0.9 },
   shadow: { color: 0x0b0d14, alpha: 0.3 },
+  barrier: { color: 0xc9c4b8 },
+  fence: { color: 0x55595f, alpha: 0.9 },
+  wall: { color: 0xa59c8c },
+  marsh: { color: 0x5f7448, tex: 'tex_grass', tile: 7, texAlpha: 0.35, tint: 0xb8c49a },
 };
 
 /** Bake chunks are CHUNK meters square, rendered at one of these pixel-per-meter levels. */
@@ -39,46 +43,88 @@ const CHUNK = 16;
 const LEVELS = [16, 32, 64];
 const MAX_CACHED = 64;
 const BAKES_PER_FRAME = 3;
+/** Shapes are indexed in coarse cells (a multiple of CHUNK) and filtered by bbox when baking. */
+const INDEX = 128;
 
 interface GroundChunk {
   key: string;
-  sprite: Sprite;
-  rt: RenderTexture;
+  sprite: Sprite | null;
+  rt: RenderTexture | null;
   level: number;
   used: number;
 }
 
+/** Draw order of the elevated deck plane among the objects (above ground cars and people). */
+export const Z_DECK = 22;
+
 /**
  * Bakes the map's ground shapes (roads, sidewalks, markings, lots, shadows) into chunk textures
- * around the camera and streams buildings and props in and out by cell.
+ * around the camera, and the elevated decks into a second set drawn above ground-level objects;
+ * streams buildings and props in and out by cell.
  */
 export class MapRenderer {
   readonly ground = new Container();
+  /** The deck plane (lives in the object layer). */
+  readonly deck = new Container();
+  private planes: ChunkPlane[];
+  private objects: ObjectStreamer;
+
+  constructor(renderer: Renderer, geo: MapGeometry, art: MapArt, objectLayer: Container) {
+    this.planes = [
+      new ChunkPlane(renderer, geo.shapes.filter((s) => !s.deck), art, this.ground, false),
+      new ChunkPlane(renderer, geo.shapes.filter((s) => s.deck), art, this.deck, true),
+    ];
+    this.deck.zIndex = Z_DECK;
+    this.deck.label = 'deck';
+    objectLayer.addChild(this.deck);
+    this.objects = new ObjectStreamer(geo, art, objectLayer);
+  }
+
+  /** Call every frame with the visible rectangle (m) and the on-screen pixels per meter. */
+  update(view: { x0: number; y0: number; x1: number; y1: number }, screenPPM: number): void {
+    for (const p of this.planes) p.update(view, screenPPM);
+    this.objects.update(view);
+  }
+
+  /** The live roof view of a building, if it is streamed in. */
+  buildingView(id: string): Container | undefined {
+    return this.objects.buildingViews.get(id);
+  }
+
+  get stats(): { chunks: number; objects: number } {
+    return { chunks: this.planes.reduce((n, p) => n + p.size, 0), objects: this.objects.live };
+  }
+}
+
+class ChunkPlane {
   private index = new Map<string, number[]>();
   private chunks = new Map<string, GroundChunk>();
   private frame = 0;
-  private objects: ObjectStreamer;
 
   constructor(
     private renderer: Renderer,
-    private geo: MapGeometry,
+    private shapes: Shape[],
     private art: MapArt,
-    objectLayer: Container,
+    private layer: Container,
+    /** Skip chunks with nothing in them (the deck covers little of the map). */
+    private sparse: boolean,
   ) {
-    geo.shapes.forEach((s, i) => {
+    shapes.forEach((s, i) => {
       const b = shapeBox(s);
-      for (let cx = Math.floor(b.x0 / CHUNK); cx <= Math.floor(b.x1 / CHUNK); cx++)
-        for (let cy = Math.floor(b.y0 / CHUNK); cy <= Math.floor(b.y1 / CHUNK); cy++) {
+      for (let cx = Math.floor(b.x0 / INDEX); cx <= Math.floor(b.x1 / INDEX); cx++)
+        for (let cy = Math.floor(b.y0 / INDEX); cy <= Math.floor(b.y1 / INDEX); cy++) {
           const k = `${cx},${cy}`;
           let l = this.index.get(k);
           if (!l) this.index.set(k, (l = []));
           l.push(i);
         }
     });
-    this.objects = new ObjectStreamer(geo, art, objectLayer);
   }
 
-  /** Call every frame with the visible rectangle (m) and the on-screen pixels per meter. */
+  get size(): number {
+    return this.chunks.size;
+  }
+
   update(view: { x0: number; y0: number; x1: number; y1: number }, screenPPM: number): void {
     this.frame++;
     const level = LEVELS.find((l) => l >= screenPPM * 0.85) ?? LEVELS[LEVELS.length - 1];
@@ -93,8 +139,8 @@ export class MapRenderer {
         const visible = cx > cx0 && cx < cx1 && cy > cy0 && cy < cy1;
         if (c) {
           c.used = this.frame;
-          c.sprite.visible = true;
-          if (c.level === level) continue;
+          if (c.sprite) c.sprite.visible = true;
+          if (c.level === level || !c.sprite) continue;
         }
         todo.push({ k, cx, cy, d: Math.hypot(cx + 0.5 - ccx, cy + 0.5 - ccy), visible });
       }
@@ -104,28 +150,36 @@ export class MapRenderer {
     for (const t of todo) {
       const missing = !this.chunks.has(t.k);
       if (budget <= 0 && !(missing && t.visible)) break;
-      this.bake(t.k, t.cx, t.cy, level);
-      budget--;
+      if (this.bake(t.k, t.cx, t.cy, level)) budget--;
     }
-    for (const c of this.chunks.values()) if (c.used !== this.frame) c.sprite.visible = false;
-    if (this.chunks.size > MAX_CACHED) {
+    for (const c of this.chunks.values()) if (c.used !== this.frame && c.sprite) c.sprite.visible = false;
+    if (this.chunks.size > MAX_CACHED * (this.sparse ? 4 : 1)) {
       const old = [...this.chunks.values()].filter((c) => c.used !== this.frame).sort((a, b) => a.used - b.used);
       for (const c of old.slice(0, this.chunks.size - MAX_CACHED)) this.drop(c);
     }
-    this.objects.update(view);
   }
 
-  private bake(k: string, cx: number, cy: number, level: number): void {
+  /** Bakes one chunk; false if it was empty (nothing to draw, no texture made). */
+  private bake(k: string, cx: number, cy: number, level: number): boolean {
     const x0 = cx * CHUNK, y0 = cy * CHUNK;
-    const px = CHUNK * level;
+    const pad = 1 / level;
+    const bx0 = x0 - pad, by0 = y0 - pad, bx1 = x0 + CHUNK + pad, by1 = y0 + CHUNK + pad;
+    const list = (this.index.get(`${Math.floor(x0 / INDEX)},${Math.floor(y0 / INDEX)}`) ?? []).filter((i) => {
+      const b = shapeBox(this.shapes[i]);
+      return b.x1 > bx0 && b.x0 < bx1 && b.y1 > by0 && b.y0 < by1;
+    });
     let c = this.chunks.get(k);
-    if (c && c.rt.width !== px) {
+    if (!list.length && this.sparse) {
+      if (!c) this.chunks.set(k, { key: k, sprite: null, rt: null, level, used: this.frame });
+      return false;
+    }
+    const px = CHUNK * level;
+    if (c && c.rt && c.rt.width !== px) {
       this.drop(c);
       c = undefined;
     }
     const g = new Graphics();
-    const pad = 1 / level;
-    for (const i of this.index.get(k) ?? []) this.drawShape(g, this.geo.shapes[i], x0 - pad, y0 - pad, x0 + CHUNK + pad, y0 + CHUNK + pad);
+    for (const i of list) this.drawShape(g, this.shapes[i], bx0, by0, bx1, by1);
     const rt = c?.rt ?? RenderTexture.create({ width: px, height: px, antialias: true });
     this.renderer.render({
       container: g,
@@ -135,17 +189,18 @@ export class MapRenderer {
       transform: new Matrix(level, 0, 0, level, -x0 * level, -y0 * level),
     });
     g.destroy({ context: true });
-    if (!c) {
+    if (!c || !c.sprite) {
       const sprite = new Sprite(rt);
       sprite.position.set(x0, y0);
       sprite.scale.set(1 / level);
-      this.ground.addChild(sprite);
+      this.layer.addChild(sprite);
       c = { key: k, sprite, rt, level, used: this.frame };
       this.chunks.set(k, c);
     }
     c.level = level;
     c.used = this.frame;
-    c.sprite.visible = true;
+    c.sprite!.visible = true;
+    return true;
   }
 
   private drawShape(g: Graphics, s: Shape, x0: number, y0: number, x1: number, y1: number): void {
@@ -172,18 +227,9 @@ export class MapRenderer {
   }
 
   private drop(c: GroundChunk): void {
-    c.sprite.destroy();
-    c.rt.destroy(true);
+    c.sprite?.destroy();
+    c.rt?.destroy(true);
     this.chunks.delete(c.key);
-  }
-
-  /** The live roof view of a building, if it is streamed in. */
-  buildingView(id: string): Container | undefined {
-    return this.objects.buildingViews.get(id);
-  }
-
-  get stats(): { chunks: number; objects: number } {
-    return { chunks: this.chunks.size, objects: this.objects.live };
   }
 }
 

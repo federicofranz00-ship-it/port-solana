@@ -1,6 +1,6 @@
 /**
  * Renders a map (or a region of it) to PNG through SVG, for checking geometry without the game.
- *   npx tsx tools/preview-map.ts <out.png> [x0 y0 x1 y1] [pxPerMeter] [--lanes]
+ *   npx tsx tools/preview-map.ts <out.png> [x0 y0 x1 y1] [pxPerMeter] [--lanes] [--map file.json]
  */
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
@@ -8,20 +8,23 @@ import { buildMap } from '../src/map/build.ts';
 import type { MapData } from '../src/map/types.ts';
 
 const args = process.argv.slice(2);
+const mapArg = args.indexOf('--map');
+const mapFile = mapArg >= 0 ? args.splice(mapArg, 2)[1] : 'public/maps/city.json';
 const out = args[0];
 const nums = args.slice(1).filter((a) => !a.startsWith('--')).map(Number);
-const map = JSON.parse(readFileSync('public/maps/district1.json', 'utf8')) as MapData;
+const map = JSON.parse(readFileSync(mapFile, 'utf8')) as MapData;
 const geo = buildMap(map);
 const [x0, y0, x1, y1] = nums.length >= 4 ? nums : [map.bounds.x0, map.bounds.y0, map.bounds.x1, map.bounds.y1];
 const ppm = nums[4] ?? Math.min(4, 2000 / (x1 - x0));
 const COL: Record<string, string> = {
-  grass: '#6b8f42', dirt: '#8f7a58', concrete: '#b3ada2', plaza: '#cdbfa6', parking: '#4a4a4e', sand: '#e2cf9c', water: '#2b86a8',
+  grass: '#6b8f42', dirt: '#8f7a58', concrete: '#b3ada2', plaza: '#cdbfa6', parking: '#4a4a4e', sand: '#e2cf9c', water: '#2b86a8', marsh: '#5e7446', barrier: '#c9c4b8', fence: '#55595f', wall: '#a59c8c',
   asphalt: '#38383d', alley: '#4a4542', sidewalk: '#c8c2b5', curb: '#e8e4da', mark_white: '#f3f1ea', mark_yellow: '#f1c33c', shadow: 'rgba(10,12,20,0.3)',
 };
 const P = (pts: [number, number][]) => pts.map(([x, y]) => `${((x - x0) * ppm).toFixed(1)},${((y - y0) * ppm).toFixed(1)}`).join(' ');
 const inView = (pts: [number, number][]) => pts.some(([x, y]) => x > x0 - 60 && x < x1 + 60 && y > y0 - 60 && y < y1 + 60);
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round((x1 - x0) * ppm)}" height="${Math.round((y1 - y0) * ppm)}">`;
-for (const s of geo.shapes) if (inView(s.pts)) svg += `<polygon points="${P(s.pts)}" fill="${COL[s.mat] ?? '#f0f'}"/>`;
+const tiny = ppm < 0.5 ? (s: { mat: string }) => s.mat.startsWith('mark') || s.mat === 'curb' : () => false;
+for (const s of geo.shapes) if (!tiny(s) && inView(s.pts)) svg += `<polygon points="${P(s.pts)}" fill="${COL[s.mat] ?? '#f0f'}"/>`;
 for (const b of map.buildings) if (inView(b.poly)) {
   const c = b.key ? '#e85d5d' : b.type === 'house' ? '#c0673f' : b.type === 'warehouse' ? '#9aa4ad' : '#e2e0d9';
   svg += `<polygon points="${P(b.poly)}" fill="${c}" stroke="#222" stroke-width="1"/>`;
