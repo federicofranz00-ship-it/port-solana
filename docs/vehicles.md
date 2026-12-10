@@ -79,7 +79,7 @@ waits 0.6 s after the handbrake so handbrake turns play out.
 - **ABS** brakes each tyre as hard as it allows next to its cornering. The rears put cornering
   first, and both sides of an axle brake nearly alike (braking very unevenly as the weight rocks
   across made cars wobble).
-- **Brakes** are arcade-strong: under braking a tyre takes twice its grip along its length (`BRAKE_GRIP`), so cars stop from 100 km/h in 14–24 m (about 1.3 s). Locked tyres (no ABS) still take 70 % of that, but do not steer.
+- **Brakes** are arcade-strong: under braking a tyre takes twice its grip along its length (`BRAKE_GRIP`), so cars stop from 100 km/h in 14–24 m (about 1.3 s). Locked tyres (no ABS) still take 70 % of that, but do not steer. Braking and cornering still share a tyre's grip, but under braking the limit is squarer than a circle (`BRAKE_P` 3): braking with full lock from 100 km/h stops a sedan in 23 m (it took 27 m) while the car keeps turning.
 - **Keyboard drivers** always have ABS, and the brake key bites at 60 % and is full on 0.1 s later.
 - **AI drivers** (traffic, police) always have the aids plus full stability control (`assist`).
 - **Bikes** also get full stability control; braking takes away up to 60 % of their steering.
@@ -136,7 +136,7 @@ Columns:
 | `recover` | max sideslip and settling time after a 0.4 s handbrake flick, hands off |
 | `drift` | seconds a scripted driver holds 15°+ on the throttle out of 4, and the speed kept. Rear-drive cars with power hold 2.5–4 s; front-drive cars only slide with the handbrake |
 
-Current roster (21 models; `public/vehicles/index.json`). Acceleration follows the class: supercar, sports cars, bikes, muscle cars, police and luxury, hot hatch, family cars, utility vehicles, city car, old pickup, van. Each tier is clearly quicker than the next, and `npx tsx tools/balance.ts` prints 0-50, 0-100, 80-120 and stopping distances to check it:
+Current roster (21 models; `public/vehicles/index.json`). Acceleration follows the class: supercar, sports cars, bikes, muscle cars, police and luxury, hot hatch, family cars, utility vehicles, city car, old pickup, van. Each tier is clearly quicker than the next, and `npx tsx tools/balance.ts` prints 0-50, 0-100, 80-120 and stopping distances (straight, and with full lock held) to check it:
 
 | Model | Class | Drive | 0-100 | Top speed | Brake 100-0 |
 |---|---|---|---|---|---|

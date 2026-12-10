@@ -5,7 +5,8 @@
  *   npx tsx tools/balance.ts
  *
  * Columns: power-to-weight (kW/t at peak torque), 0-50, 0-100 and 80-120 km/h (s), 100-0 and
- * 50-0 stopping distance (m), and the 100-0 time (s).
+ * 50-0 stopping distance (m), the 100-0 time (s), and the 100-0 distance travelled with full lock
+ * held (braking while turning), its largest sideslip above 25 km/h and how far the car turned.
  */
 import { readFileSync } from 'node:fs';
 import { World, Polygon } from 'planck';
@@ -45,29 +46,35 @@ function accel(m: VehicleModel, a: number, b: number): number {
 }
 
 /** Stopping distance (m) and time (s) from a speed, the brake key held (its squeeze included). */
-function stop(m: VehicleModel, kmh: number): [number, number] {
+function stop(m: VehicleModel, kmh: number, steer = 0): [number, number, number, number] {
   const c = make(m, kmh);
-  let br = 0, t = 0;
-  while (c.body.getLinearVelocity().x > 0.3 && t < 20) {
+  let br = 0, t = 0, d = 0, slip = 0;
+  const sp = () => { const v = c.body.getLinearVelocity(); return Math.hypot(v.x, v.y); };
+  while (sp() > 0.3 && t < 20) {
     br = Math.min(1, Math.max(KEY0, br) + DT * KEYRATE);
-    c.sim.step(c.body, { throttle: 0, brake: br, steer: 0, handbrake: false, keys: true }, DT);
+    c.sim.step(c.body, { throttle: 0, brake: br, steer, handbrake: false, keys: true }, DT);
     c.world.step(DT, 8, 3);
+    d += sp() * DT;
+    if (sp() > 7) slip = Math.max(slip, Math.abs(c.sim.slip));
     t += DT;
   }
-  return [c.body.getPosition().x, t];
+  return [d, t, (slip * 180) / Math.PI, (c.body.getAngle() * 180) / Math.PI];
 }
 const KEY0 = +(process.env.KEY0 ?? 0.6);
+/** Steering held while braking for the turning stop (1 = full lock, as a keyboard does). */
+const STEER = +(process.env.STEER ?? 1);
 const KEYRATE = +(process.env.KEYRATE ?? 4);
 
 const f = (x: number, w = 5) => (isNaN(x) ? '-' : x.toFixed(1)).padStart(w);
-console.log('model      class    kW/t   0-50  0-100  80-120  100-0 m  s    50-0 m');
+console.log('model      class    kW/t   0-50  0-100  80-120  100-0 m  s    50-0 m  turning 100-0 m  slip°  turned°');
 for (const id of index.models) {
   const m = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as VehicleModel;
   const h = m.handling;
   const kw = (h.peakTorque * h.peakRpm * 2 * Math.PI) / 60 / 1000;
   const [d100, t100] = stop(m, 100);
   const [d50] = stop(m, 50);
+  const [dt, , st, turn] = stop(m, 100, STEER);
   console.log(
-    `${id.padEnd(10)} ${m.class.padEnd(8)} ${f(kw / (h.mass / 1000), 5)} ${f(accel(m, 0, 50))} ${f(accel(m, 0, 100))} ${f(accel(m, 80, 120), 7)} ${f(d100, 8)} ${f(t100, 4)} ${f(d50, 8)}`,
+    `${id.padEnd(10)} ${m.class.padEnd(8)} ${f(kw / (h.mass / 1000), 5)} ${f(accel(m, 0, 50))} ${f(accel(m, 0, 100))} ${f(accel(m, 80, 120), 7)} ${f(d100, 8)} ${f(t100, 4)} ${f(d50, 8)} ${f(dt, 16)} ${f(st, 6)} ${f(Math.abs(turn), 6)}`,
   );
 }

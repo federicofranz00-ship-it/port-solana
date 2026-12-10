@@ -52,6 +52,8 @@ const G = 9.81;
 const BRAKE_TORQUE_K = 3;
 /** Under braking the tyres take this much more force along their length (short arcade stops). */
 const BRAKE_GRIP = 2;
+/** Shape of a braking tyre's grip limit: 2 = circle (braking takes cornering grip one for one), more = squarer. */
+const BRAKE_P = 3;
 /** Extra pull at low speed (fraction of engine torque), fading out by ~120 km/h: arcade punch. */
 const PUNCH = 0.3;
 /** Extra grip along the tyre (driving and braking) at a standstill, fading out by ~110 km/h. */
@@ -424,8 +426,10 @@ export class VehicleSim {
         const Fbr = Math.abs(vx) > 0.05 ? -Math.sign(vx) * Math.min(Fb, stopF) : 0;
         let F = Fd + Fbr;
         const capX = cap * kx;
-        // grip left along the tyre once it corners (cornering comes first with the aids on)
-        const room = kx * Math.sqrt(Math.max(0, cap * cap - fLat * fLat));
+        // grip left along the tyre once it corners (cornering comes first with the aids on). Under
+        // braking the limit is squarer than a circle (BRAKE_P): a turning car still brakes well.
+        const pw = brakingFwd ? BRAKE_P : 2;
+        const room = kx * cap * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(fLat) / Math.max(1, cap)), pw)), 1 / pw);
         this.room[i] = room;
         this.capX[i] = capX;
         if (Fb > 0 && absOn && Math.abs(vx) > 2) {
@@ -444,7 +448,7 @@ export class VehicleSim {
           if (Math.abs(F) > lim) F = Math.sign(F) * lim;
         }
         fLong = F;
-        const e = Math.hypot(fLong / kx, fLat) / Math.max(1, cap);
+        const e = Math.pow(Math.pow(Math.abs(fLong / kx), pw) + Math.pow(Math.abs(fLat), pw), 1 / pw) / Math.max(1, cap);
         if (e > 1) {
           // past the friction limit: a driven tyre spins, a braked one (no ABS) locks
           if (Fb > 0 && !absOn && Math.abs(F) >= Math.abs(Fd) && Math.abs(vx) > 0.3) locked = true;
