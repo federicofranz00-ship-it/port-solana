@@ -1,0 +1,96 @@
+{
+  "pack": "ground",
+  "notes": "Photo-real ground textures (2026-12-10): aerial drone photos, tiled in world meters.",
+  "assets": [
+    {
+      "id": "tex_grass",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "An 8 m by 8 m patch of well-kept Florida St. Augustine lawn grass: dense broad-bladed grass in natural mid greens, gentle lighter and darker mowing patches, a few dry yellowish blades, even coverage with no paths, objects or bare spots.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "tex_dirt",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "An 8 m by 8 m patch of dry packed sandy dirt: light tan and grey-brown soil with small pebbles, faint tyre-flattened areas and a few sparse dry weeds, even coverage.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "tex_concrete",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 6 m by 6 m area of plain light grey poured concrete paving, as in a back lot or loading yard: broom-finished surface, two straight saw-cut joints crossing it, faint oil stains and light weathering.",
+      "post": {
+        "tileMeters": 6
+      }
+    },
+    {
+      "id": "tex_plaza",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 4 m by 4 m area of warm beige stone pavers in a running bond pattern: rectangular pavers about 40 by 20 cm with thin grout lines, slight colour variation between pavers, gentle wear.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "tex_sand",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "An 8 m by 8 m patch of dry pale golden beach sand: soft wind ripples, scattered footprint dimples and tiny shell fragments, even coverage, no water or seaweed.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "tex_marsh",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 10 m by 10 m patch of subtropical freshwater marsh: dense sawgrass and sedge clumps in olive, khaki and muted green, with small patches of dark still water and wet mud between them, even coverage.",
+      "post": {
+        "tileMeters": 10
+      }
+    },
+    {
+      "id": "tex_asphalt",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 6 m by 6 m patch of slightly worn dark grey road asphalt: fine aggregate texture, a few hairline cracks and faint lighter patched areas, no road markings, no lines, no manholes.",
+      "post": {
+        "tileMeters": 6
+      }
+    },
+    {
+      "id": "tex_sidewalk",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 4 m by 4 m area of light grey concrete sidewalk made of square slabs about 1.3 m wide with straight joints between them, light weathering and faint stains, no curb, no grass.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "tex_crops",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 10 m by 10 m patch of a vegetable field seen from above: straight parallel rows of low leafy green crops on light brown soil, rows about 1 m apart running across the frame, even coverage.",
+      "post": {
+        "tileMeters": 10
+      }
+    }
+  ]
+}

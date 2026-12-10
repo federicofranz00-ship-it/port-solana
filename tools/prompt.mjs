@@ -8,6 +8,11 @@ export const STYLE_PREFIX =
   'no perspective, no side faces visible. Painterly-realistic premium hand-painted game art, crisp clean ' +
   'silhouette, rich material detail, warm subtropical midday light from the top-left, soft form shading, ' +
   'no cast shadow on the ground.';
+/** Ground photos (asset.photo): a real aerial photograph rather than painted art. */
+export const PHOTO_PREFIX =
+  'Photorealistic aerial drone photograph looking straight down at the ground (exactly 90 degrees, orthographic), ' +
+  'flat even soft daylight with no cast shadows, no perspective, nothing standing up out of the ground, ' +
+  'sharp natural detail, true-to-life colors.';
 export const BG_SPRITE =
   'Isolated on a perfectly flat solid pure magenta (#FF00FF) background, nothing else in the image.';
 export const BG_TEXTURE =
@@ -24,7 +29,7 @@ export function buildPrompt(asset) {
   if (asset.kind === 'reference') return `${asset.prompt} No text, no logos, no watermark.`;
   if (asset.editOf) return `${asset.prompt} Keep the flat pure magenta (#FF00FF) background. ${NEGATIVE}`;
   const bg = asset.kind === 'texture' ? BG_TEXTURE : BG_SPRITE;
-  return `${STYLE_PREFIX} ${asset.prompt} ${bg} ${NEGATIVE}`;
+  return `${asset.photo ? PHOTO_PREFIX : STYLE_PREFIX} ${asset.prompt} ${bg} ${NEGATIVE}`;
 }
 
 if (process.argv[1]?.endsWith('prompt.mjs')) {

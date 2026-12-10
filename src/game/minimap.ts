@@ -41,8 +41,11 @@ const MAP_PPM = 0.32;
 /** The sharper local map around the player: size (m) and resolution. */
 const LOCAL_M = 1000;
 const LOCAL_PPM = 1.4;
-/** On-screen meters shown across the minimap diameter. */
+/** On-screen meters shown across the minimap diameter (the wheel over the minimap zooms it). */
 const VIEW_M = 260;
+const VIEW_MIN = 110, VIEW_MAX = 1800;
+/** Past this, the minimap draws from the overview instead of the sharper local map. */
+const LOCAL_VIEW_MAX = 560;
 /** CSS size of the minimap. */
 const SIZE = 190;
 
@@ -51,7 +54,8 @@ const ROUTE = '#c77dff';
 /**
  * North-up circular minimap in the bottom-right corner. The whole district is drawn once into an
  * offscreen canvas; each frame copies the window around the player and draws a facing arrow.
- * M opens the full map, where a click sets a GPS waypoint; the route is drawn on both.
+ * M opens the full map, where a click sets a GPS waypoint; the route is drawn on both. The wheel
+ * zooms either map; the full map also pans by dragging.
  */
 export class Minimap {
   private canvas = document.createElement('canvas');
@@ -68,11 +72,20 @@ export class Minimap {
   private player: Vec = [0, 0];
   private index: ShapeGrid;
   private local: { cv: HTMLCanvasElement; x0: number; y0: number } | null = null;
+  /** Meters across the minimap. */
+  private viewM = VIEW_M;
+  /** Full map: zoom over the fitted view, and the world point at the window centre. */
+  private bigZoom = 1;
+  private bigCenter: Vec | null = null;
+  private drag: { x: number; y: number; c: Vec; moved: boolean } | null = null;
+  private detail: { cv: HTMLCanvasElement; x0: number; y0: number; x1: number; y1: number; ppm: number } | null = null;
+  private detailTimer = 0;
 
   /** A sharper map of the area around the player, redrawn when they get near its edge. */
   private localAround(x: number, y: number): { cv: HTMLCanvasElement; x0: number; y0: number } | null {
     const L = this.local;
-    if (L && Math.abs(x - (L.x0 + LOCAL_M / 2)) < LOCAL_M / 2 - VIEW_M && Math.abs(y - (L.y0 + LOCAL_M / 2)) < LOCAL_M / 2 - VIEW_M) return L;
+    const margin = Math.max(VIEW_M, this.viewM * 0.6);
+    if (L && Math.abs(x - (L.x0 + LOCAL_M / 2)) < LOCAL_M / 2 - margin && Math.abs(y - (L.y0 + LOCAL_M / 2)) < LOCAL_M / 2 - margin) return L;
     const x0 = x - LOCAL_M / 2, y0 = y - LOCAL_M / 2;
     this.local = { cv: renderArea(this.geo, this.index, x0, y0, x0 + LOCAL_M, y0 + LOCAL_M, LOCAL_PPM, L?.cv), x0, y0 };
     return this.local;
@@ -98,11 +111,60 @@ export class Minimap {
     mount.appendChild(this.big);
     this.big.addEventListener('contextmenu', (e) => e.preventDefault());
     this.big.addEventListener('mousedown', (e) => {
+      if (e.button === 2) {
+        this.setWaypoint(null);
+        this.drawBig();
+        return;
+      }
+      // left button: a click sets the waypoint, a drag pans the map
+      this.drag = { x: e.clientX, y: e.clientY, c: this.bigCentre(), moved: false };
+    });
+    window.addEventListener('mousemove', (e) => {
+      const d = this.drag;
+      if (!d || !this.bigOpen) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 5) return;
+      d.moved = true;
+      const k = this.bigFit().k / this.dpr;
+      this.bigCenter = [d.c[0] - dx / k, d.c[1] - dy / k];
+      this.drawBig();
+    });
+    window.addEventListener('mouseup', (e) => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d || d.moved || !this.bigOpen || e.button !== 0) return;
       const w = this.fromBig(e.offsetX * this.dpr, e.offsetY * this.dpr);
-      if (e.button === 2 || (this.waypoint && Math.hypot(w[0] - this.waypoint[0], w[1] - this.waypoint[1]) < 12)) this.setWaypoint(null);
+      if (e.target !== this.big) return;
+      if (this.waypoint && Math.hypot(w[0] - this.waypoint[0], w[1] - this.waypoint[1]) < 12 / Math.sqrt(this.bigZoom)) this.setWaypoint(null);
       else this.setWaypoint(w);
       this.drawBig();
     });
+    this.big.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        // zoom about the point under the cursor
+        const sx = e.offsetX * this.dpr, sy = e.offsetY * this.dpr;
+        const before = this.fromBig(sx, sy);
+        this.bigCenter = this.bigCentre();
+        this.bigZoom = Math.min(24, Math.max(1, this.bigZoom * Math.pow(1.25, -Math.sign(e.deltaY))));
+        const after = this.fromBig(sx, sy);
+        this.bigCenter = [this.bigCenter[0] + before[0] - after[0], this.bigCenter[1] + before[1] - after[1]];
+        this.drawBig();
+      },
+      { passive: false },
+    );
+    this.canvas.title = 'Scroll to zoom the minimap';
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.viewM = Math.min(VIEW_MAX, Math.max(VIEW_MIN, this.viewM * Math.pow(1.2, Math.sign(e.deltaY))));
+        this.timer = 1;
+      },
+      { passive: false },
+    );
   }
 
   setWaypoint(p: Vec | null): void {
@@ -114,6 +176,8 @@ export class Minimap {
 
   toggleBig(open = !this.bigOpen): void {
     this.bigOpen = open;
+    // (it opens on the player, at the zoom it was left at)
+    if (open && this.bigZoom > 1) this.bigCenter = [...this.player];
     this.big.style.display = open ? 'block' : 'none';
     if (open) this.drawBig();
   }
@@ -130,8 +194,17 @@ export class Minimap {
   private bigFit(): { k: number; ox: number; oy: number } {
     const { x0, y0, x1, y1 } = this.geo.data.bounds;
     const W = this.big.width, H = this.big.height;
-    const k = Math.min(W / (x1 - x0), (H - 40 * this.dpr) / (y1 - y0)) * 0.94;
-    return { k, ox: (W - (x1 - x0) * k) / 2 - x0 * k, oy: (H - (y1 - y0) * k) / 2 - y0 * k };
+    const k = Math.min(W / (x1 - x0), (H - 40 * this.dpr) / (y1 - y0)) * 0.94 * this.bigZoom;
+    const c = this.bigCentre();
+    return { k, ox: W / 2 - c[0] * k, oy: (H - 40 * this.dpr) / 2 - c[1] * k };
+  }
+
+  /** The world point at the full map's centre (the whole map's centre until zoomed or dragged). */
+  private bigCentre(): Vec {
+    const { x0, y0, x1, y1 } = this.geo.data.bounds;
+    if (this.bigZoom <= 1.001) return [(x0 + x1) / 2, (y0 + y1) / 2];
+    const c = this.bigCenter ?? [(x0 + x1) / 2, (y0 + y1) / 2];
+    return [Math.min(x1, Math.max(x0, c[0])), Math.min(y1, Math.max(y0, c[1]))];
   }
 
   private fromBig(x: number, y: number): Vec {
@@ -150,6 +223,23 @@ export class Minimap {
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.overview, f.ox + x0 * f.k, f.oy + y0 * f.k, (x1 - x0) * f.k, (y1 - y0) * f.k);
+    // zoomed in: a sharper drawing of what is on screen, made once the view settles
+    if (f.k > MAP_PPM * 1.4) {
+      const vx0 = -f.ox / f.k, vy0 = -f.oy / f.k, vx1 = (cv.width - f.ox) / f.k, vy1 = (cv.height - f.oy) / f.k;
+      const D = this.detail;
+      if (D && D.x0 <= vx0 && D.y0 <= vy0 && D.x1 >= vx1 && D.y1 >= vy1 && D.ppm >= Math.min(f.k, 2.5) * 0.7)
+        ctx.drawImage(D.cv, f.ox + D.x0 * f.k, f.oy + D.y0 * f.k, (D.x1 - D.x0) * f.k, (D.y1 - D.y0) * f.k);
+      else {
+        if (D) ctx.drawImage(D.cv, f.ox + D.x0 * f.k, f.oy + D.y0 * f.k, (D.x1 - D.x0) * f.k, (D.y1 - D.y0) * f.k);
+        clearTimeout(this.detailTimer);
+        this.detailTimer = window.setTimeout(() => {
+          const pad = 0.25 * (vx1 - vx0), ppm = Math.min(f.k, 2.5);
+          const bx0 = Math.max(x0, vx0 - pad), by0 = Math.max(y0, vy0 - pad), bx1 = Math.min(x1, vx1 + pad), by1 = Math.min(y1, vy1 + pad);
+          this.detail = { cv: renderArea(this.geo, this.index, bx0, by0, bx1, by1, ppm, this.detail?.cv), x0: bx0, y0: by0, x1: bx1, y1: by1, ppm };
+          if (this.bigOpen) this.drawBig();
+        }, 150);
+      }
+    }
     ctx.save();
     ctx.setTransform(f.k, 0, 0, f.k, f.ox, f.oy);
     this.drawRoute(ctx, 5 * this.dpr / f.k);
@@ -162,7 +252,7 @@ export class Minimap {
     ctx.font = `${13 * this.dpr}px system-ui, sans-serif`;
     ctx.fillStyle = '#c8ccd4';
     ctx.textAlign = 'center';
-    ctx.fillText('Click to set a waypoint  ·  right-click or click the pin to clear  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
+    ctx.fillText('Click to set a waypoint  ·  right-click or click the pin to clear  ·  scroll to zoom, drag to move  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
   }
 
   /**
@@ -280,7 +370,7 @@ export class Minimap {
     }
     const ctx = this.ctx;
     const px = this.canvas.width;
-    const scale = px / VIEW_M; // canvas px per meter
+    const scale = px / this.viewM; // canvas px per meter
     const { x0, y0 } = this.geo.data.bounds;
     ctx.save();
     ctx.clearRect(0, 0, px, px);
@@ -291,7 +381,7 @@ export class Minimap {
     ctx.fillRect(0, 0, px, px);
     // Copy the detailed local window (redrawn as the player moves on), else the overview.
     ctx.imageSmoothingEnabled = true;
-    const loc = this.localAround(t.x, t.y);
+    const loc = this.viewM <= LOCAL_VIEW_MAX ? this.localAround(t.x, t.y) : null;
     if (loc) {
       const k = scale / LOCAL_PPM;
       ctx.drawImage(loc.cv, px / 2 - (t.x - loc.x0) * scale, px / 2 - (t.y - loc.y0) * scale, loc.cv.width * k, loc.cv.height * k);

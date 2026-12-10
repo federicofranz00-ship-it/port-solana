@@ -13,7 +13,7 @@ export class Camera {
   zoom = 1.6;
   /** Zoom the player picked with the wheel / keys. */
   userZoom = 1.6;
-  minZoom = 0.35;
+  minZoom = 0.32; // (0.35 / 1.1: 10% further out)
   maxZoom = 2.5;
   /** How strongly speed pulls the zoom out. */
   speedZoomFactor = 0.012;

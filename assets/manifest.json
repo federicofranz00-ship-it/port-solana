@@ -218,9 +218,45 @@
             256,
             256
           ]
+        },
+        {
+          "n": 5,
+          "raw": "tex_asphalt_1.jpg",
+          "files": {
+            "main": "variants/tex_asphalt/v5.png",
+            "tiled": "variants/tex_asphalt/v5_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 6,
+          "raw": "tex_asphalt_2.jpg",
+          "files": {
+            "main": "variants/tex_asphalt/v6.png",
+            "tiled": "variants/tex_asphalt/v6_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 7,
+          "raw": "tex_asphalt_1_clean.jpg",
+          "files": {
+            "main": "variants/tex_asphalt/v7.png",
+            "tiled": "variants/tex_asphalt/v7_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
         }
       ],
-      "chosen": 2,
+      "chosen": 7,
       "published": {
         "main": "sprites/tex_asphalt.png"
       }
@@ -276,9 +312,33 @@
             256,
             256
           ]
+        },
+        {
+          "n": 5,
+          "raw": "tex_sidewalk_1.jpg",
+          "files": {
+            "main": "variants/tex_sidewalk/v5.png",
+            "tiled": "variants/tex_sidewalk/v5_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 6,
+          "raw": "tex_sidewalk_2.jpg",
+          "files": {
+            "main": "variants/tex_sidewalk/v6.png",
+            "tiled": "variants/tex_sidewalk/v6_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
         }
       ],
-      "chosen": 2,
+      "chosen": 6,
       "published": {
         "main": "sprites/tex_sidewalk.png"
       }
@@ -492,9 +552,33 @@
             256,
             256
           ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_concrete_1.jpg",
+          "files": {
+            "main": "variants/tex_concrete/v3.png",
+            "tiled": "variants/tex_concrete/v3_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "tex_concrete_2.jpg",
+          "files": {
+            "main": "variants/tex_concrete/v4.png",
+            "tiled": "variants/tex_concrete/v4_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 4,
       "published": {
         "main": "sprites/tex_concrete.png"
       }
@@ -526,9 +610,33 @@
             384,
             384
           ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_dirt_1.jpg",
+          "files": {
+            "main": "variants/tex_dirt/v3.png",
+            "tiled": "variants/tex_dirt/v3_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "tex_dirt_2.jpg",
+          "files": {
+            "main": "variants/tex_dirt/v4.png",
+            "tiled": "variants/tex_dirt/v4_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
         }
       ],
-      "chosen": 2,
+      "chosen": 3,
       "published": {
         "main": "sprites/tex_dirt.png"
       }
@@ -560,9 +668,33 @@
             384,
             384
           ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_grass_1.jpg",
+          "files": {
+            "main": "variants/tex_grass/v3.png",
+            "tiled": "variants/tex_grass/v3_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "tex_grass_2.jpg",
+          "files": {
+            "main": "variants/tex_grass/v4.png",
+            "tiled": "variants/tex_grass/v4_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 3,
       "published": {
         "main": "sprites/tex_grass.png"
       }
@@ -594,9 +726,33 @@
             256,
             256
           ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_plaza_1.jpg",
+          "files": {
+            "main": "variants/tex_plaza/v3.png",
+            "tiled": "variants/tex_plaza/v3_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "tex_plaza_2.jpg",
+          "files": {
+            "main": "variants/tex_plaza/v4.png",
+            "tiled": "variants/tex_plaza/v4_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 4,
       "published": {
         "main": "sprites/tex_plaza.png"
       }
@@ -786,9 +942,33 @@
             384,
             384
           ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_sand_1.jpg",
+          "files": {
+            "main": "variants/tex_sand/v3.png",
+            "tiled": "variants/tex_sand/v3_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "tex_sand_2.jpg",
+          "files": {
+            "main": "variants/tex_sand/v4.png",
+            "tiled": "variants/tex_sand/v4_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 3,
       "published": {
         "main": "sprites/tex_sand.png"
       }
@@ -5655,9 +5835,33 @@
             512,
             512
           ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_marsh_1.jpg",
+          "files": {
+            "main": "variants/tex_marsh/v2.png",
+            "tiled": "variants/tex_marsh/v2_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        },
+        {
+          "n": 3,
+          "raw": "tex_marsh_2.jpg",
+          "files": {
+            "main": "variants/tex_marsh/v3.png",
+            "tiled": "variants/tex_marsh/v3_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
         }
       ],
-      "chosen": 1,
+      "chosen": 2,
       "published": {
         "main": "sprites/tex_marsh.png"
       }
@@ -5810,6 +6014,40 @@
       "chosen": 1,
       "published": {
         "main": "sprites/prop_lifeguard_tower.png"
+      }
+    },
+    "tex_crops": {
+      "pack": "ground",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_crops_1.jpg",
+          "files": {
+            "main": "variants/tex_crops/v1.png",
+            "tiled": "variants/tex_crops/v1_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_crops_2.jpg",
+          "files": {
+            "main": "variants/tex_crops/v2.png",
+            "tiled": "variants/tex_crops/v2_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_crops.png"
       }
     }
   }

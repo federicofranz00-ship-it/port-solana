@@ -62,6 +62,8 @@ interface Agent {
   honkT: number;
   stuckT: number;
   revT: number;
+  /** Back-ups in a row that did not free the car (it gives up after a few). */
+  revN: number;
   thinkT: number;
   vT: number;
   leader: Leader | null;
@@ -218,7 +220,7 @@ export class Traffic {
     const a: Agent = {
       e, v, path: [{ line: lane.line, lane }], s, dev: 0, next: null, mood: 'drive', moodT: 0, aggr,
       cruise: 0.88 + Math.random() * 0.17 + aggr * 0.1, committed: false, stopDone: false, waitT: 0, honkT: 0, stuckT: 0,
-      revT: 0, thinkT: Math.random() * 0.1, vT: sp, leader: null, blockedT: 0, off: 0, offGoal: 0, passT: 0, changeT: 0,
+      revT: 0, revN: 0, thinkT: Math.random() * 0.1, vT: sp, leader: null, blockedT: 0, off: 0, offGoal: 0, passT: 0, changeT: 0,
       changeCool: 0, swerveT: 0, swerving: false, rageNear: 0, honkReq: false, lastS: s,
     };
     this.plan(a);
@@ -518,7 +520,7 @@ export class Traffic {
         const d = Math.hypot(t.x - pp[0], t.y - pp[1]);
         const seen = t.x > view.x0 && t.x < view.x1 && t.y > view.y0 && t.y < view.y1;
         if (seen) continue;
-        if (d > DESPAWN_R || (a.stuckT > 25 && d > 35) || this.agents.size > Math.round(BASE_CARS * this.density) + 4) this.despawn(a);
+        if (d > DESPAWN_R || ((a.stuckT > 25 || a.revN > 3) && d > 35) || this.agents.size > Math.round(BASE_CARS * this.density) + 4) this.despawn(a);
       }
       for (const n of [...this.peds]) {
         const t = ecs.get(n, 'transform');
@@ -717,7 +719,12 @@ export class Traffic {
     // stuck (wedged against a wall after a crash): back up a little
     if (a.vT > 2 && v < 0.4 && !(L && L.gap < 6)) a.stuckT += 0.1;
     else a.stuckT = Math.max(0, a.stuckT - 0.2);
-    if (a.stuckT > 4 && a.revT <= 0 && a.stuckT < 12) a.revT = 1.4;
+    if (v > 3) a.revN = 0;
+    if (a.stuckT > 4 && a.revT <= 0 && a.stuckT < 12) {
+      // wedged for good after a few tries: wait with the hazards on, to be removed out of sight
+      if (++a.revN > 3) (a.mood = 'stunned'), (a.moodT = 1e9);
+      else a.revT = 1.4;
+    }
 
     a.vT = Math.max(0, vT);
   }
@@ -1021,6 +1028,12 @@ export class Traffic {
         c.brake = -err > 0.4 ? Math.min(1, -err * 0.28) : 0;
       }
       c.handbrake = c.brake > 0 && v < 0.8;
+    }
+    // In reverse gear (left over from backing out of a wedge) the brake pedal drives backwards:
+    // stop with the handbrake instead, until the throttle puts it back in a forward gear.
+    if (a.v.sim.reversing && c.brake > 0) {
+      c.brake = 0;
+      c.handbrake = true;
     }
     if (a.mood === 'stunned') a.v.indicator = 'hazard';
   }
