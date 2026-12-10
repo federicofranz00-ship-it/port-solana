@@ -1,5 +1,6 @@
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
+import { modal } from '../crime/minigames';
 import type { Vec } from '../map/types';
 import { lerpAngle } from '../engine/units';
 import { unseatNpc } from '../game/npc';
@@ -96,7 +97,6 @@ export class Boarding {
             label: `Pick the lock (${picks} pick${picks > 1 ? 's' : ''})`,
             button: 'interact',
             dist: bd,
-            hold: 2.6,
             run: () => this.pickLock(e, best),
           });
           this.game.interactions.offer({
@@ -217,15 +217,12 @@ export class Boarding {
   private pickLock(e: Entity, door: number): void {
     const v = this.game.ecs.get(e, 'vehicle');
     if (!v) return;
-    if (Math.random() < 0.3) {
-      inventory.use('lockpick');
-      inventory.changed();
-      this.game.interactions.toast('The pick snapped');
-      return;
-    }
-    v.locked = false;
-    this.mgr.audio.hit('door', 0.3, 0, 0);
-    this.start(e, door);
+    const hard = v.model.class === 'super' || v.model.class === 'sports' ? 0.8 : v.model.bike ? 0.1 : 0.4;
+    this.game.crime?.pickLock(v.model.bike ? 1 : 2, hard, `Pick the ${v.model.name}'s lock`, () => {
+      v.locked = false;
+      this.mgr.audio.hit('door', 0.3, 0, 0);
+      this.start(e, door);
+    });
   }
 
   private breakIn(e: Entity, door: number): void {
@@ -300,7 +297,7 @@ export class Boarding {
     const { ecs, input } = this.game;
     this.cargoUpdate(dt);
     if (this.phase === 'none') {
-      if (!inventory.visible) this.offers();
+      if (!inventory.visible && !modal.open) this.offers();
       return;
     }
     const p = this.player;
@@ -355,7 +352,11 @@ export class Boarding {
           v.occupants.add(p);
           for (const o of ecs.query('vehicle')) ecs.req(o, 'vehicle').keep = false;
           v.keep = true;
-          v.sim.engineOn = !v.burnt;
+          // keys in it (engine running, or the player's own car): it starts; otherwise hotwire it
+          if (v.sim.engineOn || v.owned) v.hotwired = true;
+          v.hotwire = !v.hotwired;
+          v.sim.engineOn = !v.burnt && !v.hotwire;
+          if (v.hotwire) this.game.interactions.toast('No keys. Press W to hotwire it.');
           v.alarm = 0;
           ecs.remove(p, 'cameraTarget');
           ecs.add(e, 'cameraTarget', true);

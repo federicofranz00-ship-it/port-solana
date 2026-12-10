@@ -26,6 +26,7 @@ const def = (d: Omit<ItemDef, 'icon'> & { icon?: string }): ItemDef => ({ icon: 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
   [
     // money
+    def({ id: 'cash', name: 'Cash', kind: 'cash', w: 1, h: 1, weight: 0.001, value: 1, stack: 20000, desc: 'Loose notes. Every dollar counts.' }),
     def({ id: 'cash_stack', name: 'Cash stack', kind: 'cash', w: 1, h: 1, weight: 0.1, value: 500, stack: 10, desc: 'A banded stack of twenties.' }),
     def({ id: 'wallet', name: 'Wallet', kind: 'cash', w: 1, h: 1, weight: 0.15, value: 85, stack: 5, desc: "Somebody's wallet: a few notes and cards that will be cancelled by tonight." }),
     def({ id: 'cash_bag', name: 'Bag of cash', kind: 'cash', w: 2, h: 2, weight: 4, value: 6000, desc: 'A canvas bank bag stuffed with notes.' }),
@@ -59,6 +60,8 @@ export const ITEMS: Record<string, ItemDef> = Object.fromEntries(
     def({ id: 'bolt_cutters', name: 'Bolt cutters', kind: 'tool', w: 3, h: 1, weight: 2.6, value: 60, desc: 'Chains and padlocks.' }),
     def({ id: 'gas_can', name: 'Jerry can', kind: 'tool', w: 2, h: 2, weight: 10, value: 30, desc: 'Twenty litres of petrol.' }),
     def({ id: 'toolbox', name: 'Toolbox', kind: 'tool', w: 3, h: 2, weight: 6, value: 120, desc: 'Fixes what you broke.' }),
+    def({ id: 'skimmer', name: 'ATM skimmer', kind: 'tool', w: 1, h: 1, weight: 0.2, value: 450, desc: 'Fits over an ATM card slot and copies every card. Collect it later.' }),
+    def({ id: 'card_data', name: 'Cloned cards', kind: 'valuable', w: 1, h: 1, weight: 0.01, value: 70, stack: 50, desc: 'Card data from a skimmer. Only a fence will touch these.' }),
     def({ id: 'armor_vest', name: 'Body armour', kind: 'consumable', w: 2, h: 2, weight: 3.2, value: 350, desc: 'A soft vest with trauma plates. Double-click to put it on.' }),
     // consumables
     def({ id: 'medkit', name: 'First aid kit', kind: 'consumable', w: 2, h: 1, weight: 0.8, value: 70, stack: 2, desc: 'Patches you up (+50 health). Double-click to use.' }),

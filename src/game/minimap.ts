@@ -129,6 +129,7 @@ export class Minimap {
     ctx.save();
     ctx.setTransform(f.k, 0, 0, f.k, f.ox, f.oy);
     this.drawRoute(ctx, 5 * this.dpr / f.k);
+    this.drawMarkers(ctx, f.k, true);
     this.drawPolice(ctx, f.k, performance.now() / 1000);
     ctx.restore();
     const toS = (p: Vec): Vec => [f.ox + p[0] * f.k, f.oy + p[1] * f.k];
@@ -144,6 +145,32 @@ export class Minimap {
    * The police search area: a circle flashing red and blue (it fades as the police are about to
    * give up), and a blip for every police car. Drawn in world coordinates; `k` is px per metre.
    */
+  private markers: { p: Vec; glyph: string; color: string; big?: boolean }[] = [];
+
+  /** Map icons: pawn shops, the fence, ATMs (`big`: full map only). */
+  setMarkers(m: { p: Vec; glyph: string; color: string; big?: boolean }[]): void {
+    this.markers = m;
+  }
+
+  private drawMarkers(ctx: CanvasRenderingContext2D, k: number, big: boolean): void {
+    const r = ((big ? 6.5 : 5.5) * this.dpr) / k;
+    ctx.font = `bold ${(big ? 9 : 8) * this.dpr / k}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const m of this.markers) {
+      if (m.big && !big) continue;
+      ctx.beginPath();
+      ctx.arc(m.p[0], m.p[1], m.big ? r * 0.75 : r, 0, Math.PI * 2);
+      ctx.fillStyle = m.color;
+      ctx.fill();
+      ctx.lineWidth = (1.2 * this.dpr) / k;
+      ctx.strokeStyle = '#0b0d12';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(m.glyph, m.p[0], m.p[1] + 0.3 / k);
+    }
+  }
+
   private drawPolice(ctx: CanvasRenderingContext2D, k: number, time: number): void {
     const { zone, lostK, cars, heli } = this.cops;
     const red = Math.floor(time * 2.5) % 2 === 0;
@@ -248,6 +275,7 @@ export class Minimap {
     ctx.scale(scale, scale);
     ctx.translate(-t.x, -t.y);
     this.drawRoute(ctx, 4.5 * this.dpr / scale);
+    this.drawMarkers(ctx, scale, false);
     this.drawPolice(ctx, scale, performance.now() / 1000);
     ctx.restore();
     if (this.waypoint) {

@@ -11,8 +11,11 @@ Crimes count only when the police find out:
   or the helicopter's searchlight. Counts 1.2×.
 - **A witness phones it in.** Pedestrians who saw it call (Step 8); the report arrives when the
   call ends. The police get the crime's position, not the player's.
-- **A store camera records it.** Crimes inside stores, mini-markets, gas station stores, gun
-  shops, bars, restaurants, hotels and clinics are reported 6 s later.
+- **A store camera records it.** Crimes inside stores, mini-markets, gas station stores and gun
+  shops are reported 6 s later if one of the store's working cameras sees them (cameras can be shot
+  out; see `docs/robbery.md`). In bars, restaurants, hotels and clinics anything inside is on
+  camera.
+- **A silent alarm.** A clerk being robbed may press it: the police hear 18–30 s later.
 
 | Crime | Heat | | Crime | Heat |
 |---|---|---|---|---|
@@ -22,6 +25,7 @@ Crimes count only when the police find out:
 | Assault | 7 | | Shooting an officer | 55 |
 | Gunfire | 10 | | Killing an officer | 100 |
 | Hit-and-run | 12 | | Carjacking | 14 |
+| Armed robbery | 30 | | Tampering with an ATM | 4 |
 
 Stars: 1★ from any heat, 2★ at 60, 3★ at 180, 4★ at 400, 5★ at 800. Getting more stars is
 deliberately slow:

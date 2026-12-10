@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
+import { CasingBar, MinigameView, ShopView } from './Crime';
 import { BannerView, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
 
 export function App() {
@@ -17,6 +18,9 @@ export function App() {
       </div>
       {s.debug && s.stats && <DebugOverlay s={s.stats} />}
       {s.location && <div class="location">{s.location}</div>}
+      {s.casing !== null && <CasingBar k={s.casing} />}
+      {s.minigame && <MinigameView m={s.minigame} />}
+      {s.shop && <ShopView s={s.shop} />}
       {s.clock && <div class="clock">{s.clock}</div>}
       {s.prompts.length > 0 && (
         <div class="prompts">
@@ -147,6 +151,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>C</kbd> crouch (cover) · <kbd>X</kbd> hands up</div>
       <div>Double-click a medkit or armour in the inventory to use it</div>
       <div><kbd>Right mouse</kbd> at someone: threaten · <kbd>E</kbd> take wallet</div>
+      <div>Gun on a store clerk: hold-up · <kbd>E</kbd> register, safe · <kbd>Q</kbd> at an ATM: skimmer · <kbd>W</kbd> in a parked car: hotwire</div>
       <div>Wanted: break line of sight and leave the search zone, or respray at a garage (<kbd>Q</kbd>)</div>
       <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> weapons, <kbd>F8</kbd>/<kbd>F9</kbd> wanted)</div>
       <div class="muted">Gamepad supported</div>

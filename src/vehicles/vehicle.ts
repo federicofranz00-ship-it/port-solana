@@ -54,6 +54,12 @@ export class Vehicle {
   /** Horn sounding this frame. */
   horn = false;
   windowBroken = false;
+  /** No keys in it: the player has to hotwire it before the engine starts. */
+  hotwire = false;
+  /** Hotwired (or had its keys) once: starts from now on. */
+  hotwired = false;
+  /** The player's own car (safehouse garage). */
+  owned = false;
   /** Cargo space (trunk, frunk, bed...), filled on spawn. */
   storage?: Grid;
 

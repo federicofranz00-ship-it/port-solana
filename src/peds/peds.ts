@@ -12,6 +12,7 @@ import { uiStore } from '../ui/store';
 import { PedGraph, type Crossing, type Door, type StopSpot } from './navgraph';
 import { Clock } from './clock';
 import { InteriorLife } from './interiorLife';
+import { modal } from '../crime/minigames';
 import type { HitInfo } from '../combat/combat';
 import type { WeaponId } from '../combat/weapons';
 import { fightStep as gunStep, makeFighter, type Fighter } from '../combat/ai';
@@ -149,6 +150,8 @@ export class Peds {
   onPoliceCalled: ((p: Vec, kind: string) => void) | null = null;
   /** Every crime the player commits (the police check whether an officer or a camera saw it). */
   onCrime: ((kind: string, p: Vec, sev: number) => void) | null = null;
+  /** The player aims at someone: the robbery module takes over clerks (returns true). */
+  onHoldUp: ((pd: Ped, from: Vec, armed: boolean) => boolean) | null = null;
   time = 0;
   private spawnT = 0;
   private siteT = 0;
@@ -183,6 +186,19 @@ export class Peds {
   }
 
   // --- helpers ------------------------------------------------------------------------------------
+
+  posOf(e: Entity): Vec {
+    return this.pos(e);
+  }
+
+  /** A clerk reaches under the counter and fights back. */
+  fightBack(pd: Ped, gun: WeaponId): void {
+    pd.gun = gun;
+    pd.threatened = true;
+    const b = this.game.ecs.get(pd.e, 'body');
+    if (b && !b.isActive()) b.setActive(true);
+    this.startFight(pd);
+  }
 
   private pos(e: Entity): Vec {
     const t = this.game.ecs.get(e, 'transform');
@@ -974,7 +990,7 @@ export class Peds {
 
   private mugging(pl: { e: Entity; p: Vec; facing: number; driving: boolean }): void {
     const { ecs, input } = this.game;
-    if (pl.driving || this.game.paused || inventory.visible) return;
+    if (pl.driving || this.game.paused || inventory.visible || modal.open) return;
     const prig = ecs.get(pl.e, 'rig');
     const aiming = input.held('aim') && !prig?.fallen;
     if (aiming) {
@@ -1037,6 +1053,7 @@ export class Peds {
   }
 
   private threaten(pd: Ped, from: Vec): void {
+    if (this.onHoldUp?.(pd, from, this.armed())) return;
     if (pd.act === 'hands') {
       pd.handsT = Math.max(pd.handsT, 4);
       return;

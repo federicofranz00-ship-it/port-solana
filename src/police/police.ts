@@ -27,10 +27,10 @@ import { uiStore } from '../ui/store';
 
 const POINTS: Record<string, number> = {
   gunfire: 10, shooting: 22, assault: 7, murder: 40, hit_ped: 12, threat: 3, car_theft: 6, carjack: 14, break_in: 4,
-  cop_assault: 35, cop_shot: 55, cop_killed: 100, witness: 5,
+  cop_assault: 35, cop_shot: 55, cop_killed: 100, witness: 5, robbery: 30, tampering: 4,
 };
 const CALLS: Record<string, string> = {
-  gunfire: 'shots fired', shooting: 'a shooting', assault: 'an assault', murder: 'a homicide', hit_ped: 'a hit-and-run', threat: 'a disturbance',
+  robbery: 'an armed robbery', tampering: 'somebody tampering with an ATM', gunfire: 'shots fired', shooting: 'a shooting', assault: 'an assault', murder: 'a homicide', hit_ped: 'a hit-and-run', threat: 'a disturbance',
   car_theft: 'a vehicle theft', carjack: 'a carjacking', break_in: 'a vehicle break-in', cop_assault: 'an officer assaulted',
   cop_shot: 'an officer shot', cop_killed: 'an officer down', witness: 'a disturbance',
 };
@@ -165,7 +165,9 @@ export class Police {
   /** Officers the player has already shot or hit (only the first hit on each counts). */
   private hitCops = new Set<Entity>();
   private nextId = 1;
-  private pending: { t: number; kind: string; p: Vec }[] = [];
+  private pending: { t: number; kind: string; p: Vec; alarm?: boolean }[] = [];
+  /** Store cameras (robbery module): does a working camera see this spot? null = not one of those stores. */
+  cameraCheck: ((p: Vec) => boolean | null) | null = null;
   private radio: RadioLine[] = [];
   private radioN = 0;
   private hudKey = '';
@@ -217,10 +219,16 @@ export class Police {
 
   // --- crimes and reports ---------------------------------------------------------------------------
 
+  /** A silent alarm: the police hear of it after `delay` seconds, whoever saw what. */
+  alarm(kind: string, p: Vec, delay: number): void {
+    this.pending.push({ t: delay, kind, p, alarm: true });
+  }
+
   private onCrime(kind: string, p: Vec): void {
     const pts = POINTS[kind] ?? POINTS.witness;
     if (this.officerSees(p)) return this.report(kind, p, pts * OFFICER_K, 'officer');
-    if (this.cameras.some((c) => p[0] > c.x0 && p[0] < c.x1 && p[1] > c.y0 && p[1] < c.y1 && inPoly(p, c.poly))) {
+    const cam = this.cameraCheck?.(p) ?? null;
+    if (cam === true || (cam === null && this.cameras.some((c) => p[0] > c.x0 && p[0] < c.x1 && p[1] > c.y0 && p[1] < c.y1 && inPoly(p, c.poly)))) {
       this.pending.push({ t: 6, kind, p });
     }
     // otherwise only if a witness phones it in (peds.onPoliceCalled)
@@ -311,7 +319,11 @@ export class Police {
     this.time += dt;
     const tg = this.target();
     for (const q of this.pending) q.t -= dt;
-    for (const q of this.pending.filter((q) => q.t <= 0)) this.report(q.kind, q.p, POINTS[q.kind] ?? POINTS.witness, 'camera');
+    for (const q of this.pending.filter((q) => q.t <= 0)) {
+      // cameras shot out before the footage went out report nothing
+      if (!q.alarm && this.cameraCheck?.(q.p) === false) continue;
+      this.report(q.kind, q.p, POINTS[q.kind] ?? POINTS.witness, 'camera');
+    }
     this.pending = this.pending.filter((q) => q.t > 0);
     this.copShotT += dt;
 

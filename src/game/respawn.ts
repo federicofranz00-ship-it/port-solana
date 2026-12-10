@@ -12,7 +12,7 @@ import { isWeapon } from '../combat/weapons';
  */
 export type RespawnKind = 'hospital' | 'arrest' | 'surrender';
 
-/** Pays from the cash items the player carries (smallest first; the change is not given back). */
+/** Pays from the cash items the player carries (smallest first; change comes back as loose notes). */
 export function payCash(amount: number): number {
   let paid = 0;
   const stacks = [...inventory.pockets.items, ...inventory.bag.items].filter((s) => item(s.id).kind === 'cash').sort((a, b) => item(a.id).value - item(b.id).value);
@@ -23,8 +23,10 @@ export function payCash(amount: number): number {
     }
     if (paid >= amount) break;
   }
+  // change, in notes
+  if (paid > amount) inventory.give('cash', paid - amount);
   inventory.changed();
-  return paid;
+  return Math.min(paid, amount);
 }
 
 /** Total value of the cash items carried. */

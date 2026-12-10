@@ -3,6 +3,7 @@ import { add, dist, dot, hashStr, mul, norm, pointInPoly, right, rng, sub } from
 import { ITEMS, type ItemType } from './furniture';
 import { handmadePlan } from './handmade';
 import { defaultRoof } from '../map/roof';
+import { robbable, storeKind } from '../crime/stores';
 
 /**
  * Procedural floor plans. Everything is generated in the building's local frame: u runs along the
@@ -725,8 +726,11 @@ class Placer {
     if (!floor) this.placed.push(r);
     return r;
   }
-  /** Against a wall, back to the wall; tries the preferred sides in order, centre-out along each. */
-  wall(type: ItemType, room: Room, sides: Side[] = ['top', 'right', 'bottom', 'left'], at = 0.5): boolean {
+  /**
+   * Against a wall, back to the wall; tries the preferred sides in order, centre-out along each.
+   * `gap` leaves that much space behind it (a counter with room for the clerk) and keeps it clear.
+   */
+  wall(type: ItemType, room: Room, sides: Side[] = ['top', 'right', 'bottom', 'left'], at = 0.5, gap = 0): boolean {
     const ir = this.inner(room);
     for (const side of sides) {
       const rot = ROT[side];
@@ -741,10 +745,14 @@ class Placer {
       for (const x of cands) {
         if (x < lo - EPS || x > hi + EPS) continue;
         const c: Vec =
-          side === 'top' ? [x, ir[1] + fd / 2] : side === 'bottom' ? [x, ir[3] - fd / 2] : side === 'left' ? [ir[0] + fw / 2, x] : [ir[2] - fw / 2, x];
+          side === 'top' ? [x, ir[1] + fd / 2 + gap] : side === 'bottom' ? [x, ir[3] - fd / 2 - gap] : side === 'left' ? [ir[0] + fw / 2 + gap, x] : [ir[2] - fw / 2 - gap, x];
         const r: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
-        if (this.free(r, room)) {
+        // the item and the space behind it
+        const rb: R =
+          side === 'top' ? [r[0], r[1] - gap, r[2], r[3]] : side === 'bottom' ? [r[0], r[1], r[2], r[3] + gap] : side === 'left' ? [r[0] - gap, r[1], r[2], r[3]] : [r[0], r[1], r[2] + gap, r[3]];
+        if (this.free(rb, room)) {
           this.put(type, room, c, rot);
+          if (gap > 0) this.placed.push(rb);
           return true;
         }
       }
@@ -831,18 +839,27 @@ function furnish(ctx: Ctx): void {
       case 'office':
         P.wall('desk_set', room, ['top', 'bottom', 'left', 'right']);
         P.wall('filing_cabinet', room, ['right', 'left', 'top'], 0.1);
-        if (ctx.b.type !== 'house' && rnd() < 0.4) P.wall('safe', room, ['left', 'right', 'bottom'], 0.9);
+        // stores that can be held up always keep a safe in the back
+        if (robbable(ctx.b) ? !ctx.items.some((i) => i.type === 'safe') : ctx.b.type !== 'house' && rnd() < 0.4) P.wall('safe', room, ['left', 'right', 'bottom'], 0.9);
         P.wall('plant', room, ['left', 'bottom'], 0.9);
         break;
       case 'storage':
         P.wall('wall_shelf', room, ['top', 'bottom', 'left', 'right'], 0.2);
         P.wall('wall_shelf', room, ['bottom', 'top', 'right', 'left'], 0.8);
         if (area(room) > 10) P.center('boxes', room, rnd() < 0.5 ? 0 : 1);
+        if (robbable(ctx.b) && !ctx.items.some((i) => i.type === 'safe')) P.wall('safe', room, ['left', 'right', 'bottom', 'top'], 0.9);
         break;
       case 'sales': {
         const shop = ctx.b.type;
-        P.wall('store_counter', room, ['top', 'left', 'right'], entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15);
-        if (shop === 'gunshop') {
+        // off the wall, so the clerk stands behind it
+        P.wall('store_counter', room, ['top', 'left', 'right'], entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15, 0.95);
+        if (storeKind(ctx.b) === 'pawn') {
+          // pawn shop: glass cases of jewellery and watches, shelves of electronics, a gun rack
+          P.grid('gun_case', room, 0, 1.6, 1.6, 1.6, 4);
+          P.wall('wall_shelf', room, ['left', 'right'], 0.5);
+          P.wall('wall_shelf', room, ['right', 'left'], 0.5);
+          P.wall('gun_rack', room, ['bottom', 'left', 'right']);
+        } else if (shop === 'gunshop') {
           P.grid('gun_case', room, 0, 1.6, 1.6, 1.6, 4);
           P.wall('gun_rack', room, ['bottom', 'left', 'right']);
           P.wall('gun_rack', room, ['left', 'right', 'bottom']);

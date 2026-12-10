@@ -1,3 +1,4 @@
+import type { MgHud } from '../crime/minigames';
 /** Tiny observable store shared by the game (writer) and the Preact UI (reader). */
 export interface Stats {
   fps: number;
@@ -79,6 +80,31 @@ export interface Banner {
   tone: 'red' | 'blue';
 }
 
+export interface ShopLine {
+  id: string;
+  name: string;
+  qty: number;
+  price: number;
+  desc: string;
+}
+
+export interface ShopHud {
+  title: string;
+  sub: string;
+  tab: 'sell' | 'buy';
+  sell: ShopLine[];
+  buy: ShopLine[];
+  cash: number;
+}
+
+/** What the shop screen's buttons do (the game installs these). */
+export const shopActions = {
+  sell: (_id: string, _all: boolean): void => {},
+  buy: (_id: string): void => {},
+  tab: (_t: 'sell' | 'buy'): void => {},
+  close: (): void => {},
+};
+
 export interface UIState {
   debug: boolean;
   paused: boolean;
@@ -97,6 +123,10 @@ export interface UIState {
   banner: Banner | null;
   wanted: WantedHud | null;
   radio: RadioHud[];
+  minigame: MgHud | null;
+  shop: ShopHud | null;
+  /** Casing a store, 0..1 (null when not). */
+  casing: number | null;
 }
 
 /** Settings the pause menu can change; the game installs the handlers. */
@@ -107,7 +137,7 @@ export const settings = {
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [] };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

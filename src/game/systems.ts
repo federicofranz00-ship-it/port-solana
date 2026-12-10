@@ -1,5 +1,6 @@
 import type { Game } from './Game';
 import { inventory } from '../inventory/inventory';
+import { modal } from '../crime/minigames';
 import { lerp, lerpAngle } from '../engine/units';
 import type { Body } from 'planck';
 
@@ -44,7 +45,7 @@ export function playerControlSystem(game: Game, dt: number): void {
 
     const rig = ecs.get(e, 'rig');
     const fallen = rig?.fallen ?? false;
-    const move = fallen || inventory.visible ? { x: 0, y: 0 } : input.moveAxis();
+    const move = fallen || inventory.visible || modal.open ? { x: 0, y: 0 } : input.moveAxis();
     const mag = Math.hypot(move.x, move.y);
     let speed = c.runSpeed;
     if (input.held('walk')) speed = c.walkSpeed;
@@ -105,7 +106,7 @@ export function renderSyncSystem(game: Game, alpha: number): void {
 export function cameraSystem(game: Game, dt: number, alpha: number): void {
   const { ecs, camera, input } = game;
   const zoomSteps =
-    (input.held('aim') ? 0 : input.wheelDelta()) + (input.held('zoomOut') ? dt * 8 : 0) - (input.held('zoomIn') ? dt * 8 : 0);
+    (input.held('aim') || modal.open ? 0 : input.wheelDelta()) + (input.held('zoomOut') ? dt * 8 : 0) - (input.held('zoomIn') ? dt * 8 : 0);
   if (zoomSteps) camera.zoomBy(zoomSteps);
 
   const target = ecs.query('cameraTarget', 'transform')[0];
@@ -155,7 +156,7 @@ export function playerActionSystem(game: Game, dt: number): void {
     const t = ecs.req(e, 'transform');
     const b = ecs.get(e, 'body');
     const isPlayer = ecs.has(e, 'player');
-    if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy && !inventory.visible) {
+    if (isPlayer && !rig.fallen && !game.paused && !game.vehicles?.boarding.busy && !inventory.visible && !modal.open) {
       c.crouch = input.held('crouch');
       if (input.pressed('handsUp')) c.handsUp = !c.handsUp;
       if (input.pressed('attack') && !input.held('aim') && !c.handsUp && (game.combat?.weaponOf(e).id ?? 'fists') === 'fists') rig.punch();

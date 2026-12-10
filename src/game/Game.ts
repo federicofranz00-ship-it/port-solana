@@ -1,5 +1,7 @@
 import { Application, Container } from 'pixi.js';
 import { inventory } from '../inventory/inventory';
+import { Crime } from '../crime/crime';
+import { modal } from '../crime/minigames';
 import { ECS } from '../engine/ecs';
 import { GameLoop } from '../engine/loop';
 import { Input } from '../engine/input';
@@ -54,6 +56,9 @@ export class Game {
   peds?: Peds;
   combat?: Combat;
   police?: Police;
+  crime?: Crime;
+  /** The carried inventory (for the console and tests). */
+  readonly inventory = inventory;
   readonly interactions = new Interactions();
   debugDraw!: PhysicsDebugDraw;
   debug = false;
@@ -111,6 +116,7 @@ export class Game {
     this.peds = new Peds(this);
     this.police = new Police(this);
     this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
+    this.crime = new Crime(this);
 
     this.loop = new GameLoop({
       fixedUpdate: (dt) => this.fixedUpdate(dt),
@@ -145,17 +151,19 @@ export class Game {
       uiStore.set({ debug: this.debug });
     }
     if (this.input.pressed('lanes')) this.map?.toggleLanes();
-    if (this.input.pressed('map') && !this.paused && !inventory.visible) this.minimap?.toggleBig();
+    if (this.input.pressed('map') && !this.paused && !inventory.visible && !modal.open) this.minimap?.toggleBig();
     if (this.input.pressed('pause')) {
       // Esc closes the inventory (or the map) first
-      if (inventory.visible) inventory.close();
+      if (this.crime?.escape()) {
+        // closed a shop or stopped a minigame
+      } else if (inventory.visible) inventory.close();
       else if (this.minimap?.bigOpen) this.minimap.toggleBig(false);
       else {
         this.paused = !this.paused;
         uiStore.set({ paused: this.paused });
       }
     }
-    if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy) inventory.toggle();
+    if (this.input.pressed('inventory') && !this.paused && !this.vehicles?.boarding.busy && !modal.open) inventory.toggle();
     if (this.debug && this.input.pressed('wantedUp')) this.police?.setWanted(Math.min(5, this.police.stars + 1));
     if (this.debug && this.input.pressed('wantedDown')) this.police?.setWanted(0);
     if (this.debug && this.input.pressed('giveWeapons')) {
@@ -173,6 +181,7 @@ export class Game {
       this.interiors?.update(dt);
       this.peds?.update(dt);
       this.vehicles?.update(dt);
+      this.crime?.update(dt);
     }
     this.interactions.update(this.input, dt, !this.paused);
     renderSyncSystem(this, this.paused ? 1 : alpha);

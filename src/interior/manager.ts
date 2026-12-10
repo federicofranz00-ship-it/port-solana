@@ -5,6 +5,9 @@ import { bbox, dist, pointInPoly } from '../map/geom';
 import { InteriorInstance, type InteriorState } from './instance';
 import { Z_CHARACTER } from '../game/player';
 import { uiStore } from '../ui/store';
+import { storeName } from '../crime/stores';
+import { inventory } from '../inventory/inventory';
+import { robbable } from '../crime/stores';
 
 /**
  * Walk-in interiors for every building, in place: buildings near the player get an
@@ -169,7 +172,7 @@ export class InteriorManager {
     // --- interactions -----------------------------------------------------------------------------
     for (const inst of this.live.values()) this.offerActions(inst, x, y);
 
-    const loc = cur ? `${cur.b.name ?? TYPE_LABEL[cur.b.type]} · ${floorName(cur.level, cur.levels)}` : '';
+    const loc = cur ? `${storeName(cur.b) ?? TYPE_LABEL[cur.b.type]} · ${floorName(cur.level, cur.levels)}` : '';
     if (loc !== this.lastLocation) {
       this.lastLocation = loc;
       uiStore.set({ location: loc });
@@ -218,7 +221,22 @@ export class InteriorManager {
       const p = leaf.body.getPosition();
       const d = Math.hypot(p.x - x, p.y - y);
       if (d > 1.25) continue;
-      I.offer({ id: leaf.door.id, label: 'Pick the lock', button: 'interact', dist: d, hold: 2.5, run: () => inst.unlock(leaf) });
+      // a lockpick (the minigame), or a crowbar (quick and loud)
+      const picks = inventory.count('lockpick');
+      const hard = robbable(inst.b) ? 0.7 : inst.b.type === 'house' || inst.b.type === 'apartment' ? 0.3 : 0.5;
+      if (picks > 0)
+        I.offer({ id: leaf.door.id, label: `Pick the lock (${picks} pick${picks > 1 ? 's' : ''})`, button: 'interact', dist: d, run: () => this.game.crime?.pickLock(hard > 0.6 ? 3 : 2, hard, 'Pick the lock', () => inst.unlock(leaf)) });
+      if (inventory.count('crowbar') > 0)
+        I.offer({
+          id: `pry-${leaf.door.id}`, label: 'Pry the door open (crowbar)', button: picks > 0 ? 'interact2' : 'interact', dist: d, hold: 2,
+          run: () => {
+            inst.unlock(leaf);
+            this.game.vehicles?.audio.hit('door', 0.8, p.x, p.y);
+            this.game.peds?.crime('break_in', [p.x, p.y], 1.5);
+          },
+        });
+      if (picks <= 0 && inventory.count('crowbar') <= 0)
+        I.offer({ id: leaf.door.id, label: 'Locked', button: 'interact', dist: d, run: () => I.toast('Locked. A lockpick or a crowbar would open it.') });
     }
     for (const g of inst.garages) {
       const d = dist(g.c, [x, y]);

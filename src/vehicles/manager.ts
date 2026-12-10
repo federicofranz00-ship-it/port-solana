@@ -212,6 +212,11 @@ export class VehicleManager {
       if (isPlayer && !this.game.paused && this.boarding.phase === 'driving') {
         const ax = input.moveAxis();
         c.throttle = Math.max(input.held('up') ? 1 : 0, input.padValue(7));
+        if (v.hotwire) {
+          if (input.pressed('up') || input.padValue(7) > 0.5) this.game.crime?.hotwire(e);
+          c.throttle = 0;
+        }
+        if (this.game.crime?.games.busy) c.throttle = 0;
         // the brake key squeezes on over ~0.3 s (from a 25 % bite) instead of stamping on it
         const key = input.held('down') ? Math.min(1, Math.max(0.25, c.brake) + dt * 2.5) : 0;
         c.brake = Math.max(key, input.padValue(6));

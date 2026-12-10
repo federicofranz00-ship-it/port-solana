@@ -1,5 +1,6 @@
 import { Graphics } from 'pixi.js';
 import type { Body } from 'planck';
+import { modal } from '../crime/minigames';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
@@ -60,6 +61,8 @@ interface Tracer {
 const DRIVEBY_FRONT = 0.6; // no shooting through the windscreen: ±0.6 rad of the nose
 
 export class Combat {
+  /** Every bullet's path (from, where it stopped): store cameras listen. */
+  readonly bullets: ((a: Vec, b: Vec) => void)[] = [];
   readonly arms = new Map<Entity, Arms>();
   /** Someone was hurt (after armour); `died` when it killed them. */
   readonly hurt: ((victim: Entity, info: HitInfo, died: boolean) => void)[] = [];
@@ -390,6 +393,7 @@ export class Combat {
     }
     const to: Vec = hit ? hit.point : end;
     this.tracers.push({ a: muzzle, b: to, t: 0, color: def.tracer });
+    for (const f of this.bullets) f(from, to);
     if (!hit) return;
     const ud = hit.body.getUserData() as { kind?: string; entity?: Entity } | undefined;
     const d = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -600,7 +604,7 @@ export class Combat {
     const bd = this.game.vehicles!.boarding;
     const driving = bd.driving && bd.phase === 'driving';
     const rig = ecs.req(p, 'rig');
-    const blocked = this.game.paused || inventory.visible || (bd.busy && !driving) || rig.fallen;
+    const blocked = this.game.paused || inventory.visible || modal.open || (bd.busy && !driving) || rig.fallen;
 
     // weapon wheel (hold F / LB): the game slows right down while it is open
     const owned = this.owned();
