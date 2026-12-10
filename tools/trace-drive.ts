@@ -1,11 +1,11 @@
 /**
  * Step-by-step trace of one manoeuvre, for tuning the handling:
  *
- *   npx tsx tools/trace-drive.ts <model> <km/h> <hold|brake|flick|drift>
+ *   npx tsx tools/trace-drive.ts <model> <km/h> <hold|lift|brake|flick|drift>
  *
  * hold: full lock after 0.5 s on 60 % throttle. brake: keyboard-style brake squeeze with full lock.
  * flick: handbrake and full lock for 0.4 s, then hands off. drift: flick, then full throttle and
- * a scripted driver holding 30°.
+ * a scripted driver holding 30°. lift: as hold, then the throttle lifted at 1.5 s.
  */
 import { readFileSync } from 'node:fs';
 import { World, Polygon } from 'planck';
@@ -36,6 +36,7 @@ for (let i = 0; i < 300; i++) {
   if (mode === 'brake') c = { throttle: 0, brake: Math.min(1, 0.6 + t * 4), steer: 1, handbrake: false };
   else if (mode === 'flick') c = { throttle: t < 0.4 ? 0 : 0.4, brake: 0, steer: t < 0.4 ? -1 : 0, handbrake: t < 0.4 };
   else if (mode === 'drift') c = { throttle: t < 0.35 ? 0 : Math.max(0.3, Math.min(1, 1 - (sim.slip - 0.52) * 3)), brake: 0, steer: t < 0.35 ? -1 : Math.max(-1, Math.min(1, -(0.52 - sim.slip) * 3)), handbrake: t < 0.35 };
+  else if (mode === 'lift') c = { throttle: t < 1.5 ? 0.6 : 0, brake: 0, steer: t > 0.5 ? -1 : 0, handbrake: false };
   else c = { throttle: 0.6, brake: 0, steer: t > 0.5 ? -1 : 0, handbrake: false };
   sim.step(body, c, DT);
   world.step(DT, 8, 3);

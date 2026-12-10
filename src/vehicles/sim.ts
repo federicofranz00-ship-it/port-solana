@@ -54,6 +54,10 @@ const BRAKE_TORQUE_K = 3;
 const BRAKE_GRIP = 2;
 /** Shape of a braking tyre's grip limit: 2 = circle (braking takes cornering grip one for one), more = squarer. */
 const BRAKE_P = 3;
+/** Engine braking with no pedal pressed, in g (at about half the rev range). */
+const ENGINE_BRAKE = 0.16;
+/** Share of the engine braking that goes through the driven tyres. */
+const LIFT_SHARE = 0.2;
 /** Extra pull at low speed (fraction of engine torque), fading out by ~120 km/h: arcade punch. */
 const PUNCH = 0.3;
 /** Extra grip along the tyre (driving and braking) at a standstill, fading out by ~110 km/h. */
@@ -325,8 +329,14 @@ export class VehicleSim {
     }
     const punch = 1 + PUNCH * Math.max(0, 1 - speed / 33);
     let driveF = (engineT * gr * 0.88 * punch * dir) / r; // total at the driven wheels, N
+    let coastF = 0;
     if (this.engineOn && throttle < 0.05 && !this.clutchSlip && Math.abs(this.vLong) > 0.5)
-      driveF -= (Math.sign(this.vLong) * h.peakTorque * 0.05 * (0.4 + this.rpm / h.redline) * gr) / r;
+      // engine braking off the pedals: about the same for every car (ENGINE_BRAKE g, more at high
+      // revs), fading out at walking pace. Only a share goes through the driven tyres (a hint of
+      // lift-off rotation); the rest slows the whole car, so lifting mid-corner never spins it.
+      coastF = m * G * ENGINE_BRAKE * (0.5 + 0.7 * Math.min(1, this.rpm / h.redline)) * Math.min(1, speed / 3);
+      driveF -= Math.sign(this.vLong) * coastF * LIFT_SHARE;
+      coastF *= 1 - LIFT_SHARE;
 
     // --- steering -------------------------------------------------------------------------------
     // the lock shrinks with speed, and past ~50 km/h to what the tyres can use; the driver's
@@ -440,7 +450,11 @@ export class VehicleSim {
           const j = i ^ 1;
           const axRoom = room * 0.75 + this.room[j] * 0.25, axCap = (capX + this.capX[j]) / 2;
           const lim = isRear ? axRoom * 0.9 : Math.max(axRoom * 0.95, axCap * 0.33);
-          if (Math.abs(F) > lim) F = Math.sign(F) * lim;
+          // ...but never past what this tyre itself can take, so the light inside wheel of a turn
+          // does not lock up
+          const own = Math.max(room, capX * 0.1);
+          const limW = Math.min(lim, own);
+          if (Math.abs(F) > limW) F = Math.sign(F) * limW;
         }
         // (traction control backs off once the car is clearly drifting: the throttle holds the angle)
         if (Fd !== 0 && Fb <= 0 && (tcs || feather) && !c.handbrake && !(drifting && !this.assist)) {
@@ -525,6 +539,8 @@ export class VehicleSim {
 
     // aerodynamic drag
     if (speed > 0.01) body.applyForceToCenter({ x: -h.drag * v.x * speed, y: -h.drag * v.y * speed }, true);
+    // (and the engine braking that does not go through the tyres)
+    if (coastF > 0 && speed > 0.01) body.applyForceToCenter({ x: (-v.x / speed) * coastF, y: (-v.y / speed) * coastF }, true);
     // parked and nobody pressing anything: settle completely
     body.setLinearDamping(speed < 0.4 && throttle < 0.05 ? 4 : 0.02);
     body.setAngularDamping(speed < 0.4 ? 6 : 0.4);
