@@ -80,8 +80,24 @@ interface Atm {
   skim: { at: number; cards: number } | null;
 }
 
-const PAWN_BUY: [string, number][] = [['lockpick', 60], ['crowbar', 45], ['bolt_cutters', 70], ['drill', 320], ['toolbox', 150], ['gas_can', 40], ['medkit', 90]];
-const FENCE_BUY: [string, number][] = [['skimmer', 450], ['lockpick', 50], ['drill', 260], ['crowbar', 40]];
+type ShopKind = 'pawn' | 'fence' | 'gun' | 'store';
+/** What each shop sells: item, price, how many for that price. */
+const BUY: Record<ShopKind, [string, number, number][]> = {
+  pawn: [['lockpick', 60, 1], ['crowbar', 45, 1], ['bolt_cutters', 70, 1], ['drill', 320, 1], ['toolbox', 150, 1], ['gas_can', 40, 1], ['medkit', 90, 1]],
+  fence: [['skimmer', 450, 1], ['lockpick', 50, 1], ['drill', 260, 1], ['crowbar', 40, 1]],
+  gun: [
+    ['pistol', 650, 1], ['smg', 1900, 1], ['shotgun', 1100, 1], ['rifle', 2600, 1], ['knife', 60, 1], ['bat', 40, 1],
+    ['ammo_9mm', 45, 30], ['ammo_shells', 40, 12], ['ammo_rifle', 90, 30], ['armor_vest', 350, 1], ['medkit', 90, 1],
+  ],
+  store: [['snack', 3, 1], ['soda', 2, 1], ['medkit', 90, 1]],
+};
+const SHOP_TITLE: Record<ShopKind, string> = { pawn: 'Pawn shop', fence: 'The fence', gun: 'Gun shop', store: 'Store' };
+const SHOP_SUB: Record<ShopKind, string> = {
+  pawn: 'Pays 40 % for jewellery and electronics, less for guns and tools. No questions… mostly.',
+  fence: 'Pays 60 % for anything, and buys cloned cards. Cash only, no receipts.',
+  gun: 'Handguns, shotguns, rifles, ammunition and body armour. Cash only.',
+  store: 'Snacks, drinks and first aid.',
+};
 
 export class Crime {
   readonly games = new Minigames();
@@ -91,7 +107,9 @@ export class Crime {
   private atmView = new Graphics();
   private fence: { p: Vec; face: number; pd: Ped | null } | null = null;
   private gfx = new Map<InteriorInstance, { g: Graphics; key: string }>();
-  private shop: { kind: 'pawn' | 'fence'; at: Vec; tab: 'sell' | 'buy'; rev: number } | null = null;
+  private shop: { kind: ShopKind; at: Vec; tab: 'sell' | 'buy'; rev: number } | null = null;
+  /** Someone uses an ATM (the economy opens the bank screen). */
+  readonly atmUse: ((p: Vec) => void)[] = [];
   private casingShown = -1;
   private dyeT = 0;
   private dyeCash = 0;
@@ -140,7 +158,6 @@ export class Crime {
     this.drawAtms();
     game.combat?.bullets.push((a, b) => this.shot(a, b));
     if (game.police) game.police.cameraCheck = (p) => this.cameraSees(p);
-    game.minimap?.setMarkers(this.markers());
     shopActions.sell = (id, all) => this.sell(id, all);
     shopActions.buy = (id) => this.buy(id);
     shopActions.tab = (t) => {
@@ -422,6 +439,13 @@ export class Crime {
 
   private storeOffers(st: Store, p: Vec): void {
     const I = this.game.interactions;
+    // an ordinary customer: the clerk sells
+    if (st.counter && !st.hold && st.register !== 'open' && this.clerkAt(st)) {
+      const d = Math.hypot(p[0] - st.counter[0], p[1] - st.counter[1]);
+      const kind: ShopKind = st.kind === 'gun' ? 'gun' : 'store';
+      if (d < 2.2 && !this.game.input.held('aim'))
+        I.offer({ id: `buy-${st.b.id}`, label: kind === 'gun' ? 'Gun shop: buy weapons and ammo' : 'Buy snacks and first aid', button: 'interact', dist: d, run: () => this.openShop(kind, st.counter!) });
+    }
     if (st.counter && st.register !== 'empty') {
       const d = Math.hypot(p[0] - st.counter[0], p[1] - st.counter[1]);
       if (d < 2) {
@@ -619,6 +643,7 @@ export class Crime {
     if (!a) return;
     const d = Math.hypot(a.p[0] - p[0], a.p[1] - p[1]);
     const I = this.game.interactions;
+    I.offer({ id: `atm-${a.b.id}`, label: 'Use the ATM', button: 'interact', dist: d, run: () => this.atmUse.forEach((f) => f(a.p)) });
     if (a.skim) {
       I.offer({ id: `skim-${a.b.id}`, label: `Take the skimmer back (${Math.floor(a.skim.cards)} card${Math.floor(a.skim.cards) === 1 ? '' : 's'} so far)`, button: 'interact2', dist: d, run: () => this.collectSkimmer(a) });
     } else if (inventory.count('skimmer') > 0) {
@@ -694,7 +719,7 @@ export class Crime {
     this.game.interactions.offer({ id: 'fence', label: 'Talk to the fence', button: 'interact', dist: d, run: () => this.openShop('fence', at) });
   }
 
-  private markers(): { p: Vec; glyph: string; color: string; big?: boolean }[] {
+  markers(): { p: Vec; glyph: string; color: string; big?: boolean }[] {
     const out: { p: Vec; glyph: string; color: string; big?: boolean }[] = [];
     for (const st of this.stores.values()) {
       if (st.kind !== 'pawn') continue;
@@ -706,7 +731,8 @@ export class Crime {
     return out;
   }
 
-  private rate(kind: 'pawn' | 'fence', id: string): number {
+  private rate(kind: ShopKind, id: string): number {
+    if (kind === 'gun' || kind === 'store') return 0;
     const d = item(id);
     if (id === 'card_data') return kind === 'fence' ? 1 : 0;
     if (d.kind === 'valuable' || d.kind === 'electronics') return kind === 'pawn' ? 0.4 : 0.6;
@@ -715,12 +741,13 @@ export class Crime {
     return 0;
   }
 
-  private openShop(kind: 'pawn' | 'fence', at: Vec): void {
-    if (kind === 'pawn' && (this.game.police?.stars ?? 0) > 0) {
+  private openShop(kind: ShopKind, at: Vec): void {
+    if ((kind === 'pawn' || kind === 'gun') && (this.game.police?.stars ?? 0) > 0) {
       this.toast('"Not with the police on you. Come back when it\'s quiet."');
       return;
     }
-    this.shop = { kind, at, tab: 'sell', rev: -1 };
+    if (modal.open) return;
+    this.shop = { kind, at, tab: kind === 'gun' || kind === 'store' ? 'buy' : 'sell', rev: -1 };
     modal.open = true;
   }
 
@@ -762,12 +789,11 @@ export class Crime {
       const d = item(st.id);
       sell.push({ id: st.id, name: d.name, qty: inventory.count(st.id), price: Math.max(1, Math.round(d.value * r)), desc: d.desc });
     }
-    const list = s.kind === 'pawn' ? PAWN_BUY : FENCE_BUY;
-    const buy: ShopLine[] = list.map(([id, price]) => ({ id, name: item(id).name, qty: inventory.count(id), price, desc: item(id).desc }));
+    const buy: ShopLine[] = BUY[s.kind].map(([id, price, n]) => ({ id, name: n > 1 ? `${item(id).name} ×${n}` : item(id).name, qty: inventory.count(id), price, desc: item(id).desc }));
+    const selling = s.kind === 'pawn' || s.kind === 'fence';
     const hud: ShopHud = {
-      title: s.kind === 'pawn' ? 'Pawn shop' : 'The fence',
-      sub: s.kind === 'pawn' ? 'Pays 40 % for jewellery and electronics, less for guns and tools. No questions… mostly.' : 'Pays 60 % for anything, and buys cloned cards. Cash only, no receipts.',
-      tab: s.tab, sell, buy, cash: cashCarried(),
+      title: SHOP_TITLE[s.kind], sub: SHOP_SUB[s.kind],
+      tab: s.tab, tabs: selling ? ['sell', 'buy'] : ['buy'], sell, buy, cash: cashCarried(),
     };
     uiStore.set({ shop: hud });
   }
@@ -787,10 +813,13 @@ export class Crime {
   private buy(id: string): void {
     const s = this.shop;
     if (!s) return;
-    const line = (s.kind === 'pawn' ? PAWN_BUY : FENCE_BUY).find((l) => l[0] === id);
+    const line = BUY[s.kind].find((l) => l[0] === id);
     if (!line) return;
-    if (cashCarried() < line[1]) return this.toast(`That's $${line[1]}. You don't have it.`);
-    if (inventory.give(id) > 0) return this.toast('No room to carry it.');
+    if (cashCarried() < line[1]) return this.toast(`That's ${line[1]}. You don't have it.`);
+    const left = inventory.give(id, line[2]);
+    if (left >= line[2]) return this.toast('No room to carry it.');
+    if (left > 0) inventory.use(id, line[2] - left); // all or nothing
+    if (left > 0) return this.toast('No room to carry it.');
     payCash(line[1]);
     tone(660, 0.08, 0.06, 'triangle', 1.2);
   }

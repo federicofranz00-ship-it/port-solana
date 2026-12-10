@@ -4,6 +4,7 @@ import type { Building, Vec } from '../map/types';
 import { bbox, dist, pointInPoly } from '../map/geom';
 import { InteriorInstance, type InteriorState } from './instance';
 import { Z_CHARACTER } from '../game/player';
+import { Z_VEHICLE } from '../vehicles/vehicle';
 import { uiStore } from '../ui/store';
 import { storeName } from '../crime/stores';
 import { inventory } from '../inventory/inventory';
@@ -164,6 +165,14 @@ export class InteriorManager {
     this.dim.visible = this.k > 0.005;
     this.dim.alpha = 0.62 * this.k;
     if (view) view.zIndex = cur ? Z_INTERIOR_PLAYER : Z_CHARACTER;
+    // cars standing inside the building you are in (a garage) are drawn above its floor
+    for (const e of game.ecs.query('vehicle', 'transform')) {
+      const t = game.ecs.req(e, 'transform');
+      const root = game.ecs.req(e, 'vehicle').view.root.parent;
+      if (!root) continue;
+      const z = cur && pointInPoly([t.x, t.y], cur.b.poly) ? Z_INTERIOR_PLAYER - 1 : Z_VEHICLE;
+      if (root.zIndex !== z) root.zIndex = z;
+    }
     // level-change blink
     this.flash = Math.max(0, this.flash - dt * 4);
     this.flashG.visible = this.flash > 0;

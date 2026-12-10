@@ -92,10 +92,29 @@ export interface ShopHud {
   title: string;
   sub: string;
   tab: 'sell' | 'buy';
+  tabs: ('sell' | 'buy')[];
   sell: ShopLine[];
   buy: ShopLine[];
   cash: number;
 }
+
+export interface OutfitHud {
+  rows: { key: 'top' | 'head' | 'feet' | 'pants'; label: string; value: string; price: number; changed: boolean }[];
+  total: number;
+  cash: number;
+}
+
+export const atmActions = {
+  deposit: (_n: number): void => {},
+  withdraw: (_n: number): void => {},
+  close: (): void => {},
+};
+
+export const outfitActions = {
+  cycle: (_k: 'top' | 'head' | 'feet' | 'pants', _dir: number): void => {},
+  buy: (): void => {},
+  close: (): void => {},
+};
 
 /** What the shop screen's buttons do (the game installs these). */
 export const shopActions = {
@@ -127,17 +146,25 @@ export interface UIState {
   shop: ShopHud | null;
   /** Casing a store, 0..1 (null when not). */
   casing: number | null;
+  money: { cash: number; bank: number } | null;
+  atm: { bank: number; cash: number } | null;
+  outfit: OutfitHud | null;
+  /** Time of the last autosave (the HUD shows a small "Saved"). */
+  saved: number;
 }
 
 /** Settings the pause menu can change; the game installs the handlers. */
 export const settings = {
   setDensity: (_d: number): void => {},
+  save: (): void => {},
+  load: (): void => {},
+  newGame: (): void => {},
 };
 
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null, money: null, atm: null, outfit: null, saved: 0 };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

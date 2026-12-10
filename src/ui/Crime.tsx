@@ -173,14 +173,16 @@ export function ShopView({ s }: { s: ShopHud }) {
         </button>
       </div>
       <p>{s.sub}</p>
-      <div class="shop-tabs">
-        <button class={s.tab === 'sell' ? 'on' : ''} onClick={() => shopActions.tab('sell')}>
-          Sell
-        </button>
-        <button class={s.tab === 'buy' ? 'on' : ''} onClick={() => shopActions.tab('buy')}>
-          Buy
-        </button>
-      </div>
+      {s.tabs.length > 1 && (
+        <div class="shop-tabs">
+          <button class={s.tab === 'sell' ? 'on' : ''} onClick={() => shopActions.tab('sell')}>
+            Sell
+          </button>
+          <button class={s.tab === 'buy' ? 'on' : ''} onClick={() => shopActions.tab('buy')}>
+            Buy
+          </button>
+        </div>
+      )}
       <div class="shop-list">
         {list.length === 0 && <div class="shop-empty">{s.tab === 'sell' ? 'Nothing they want.' : 'Nothing for sale.'}</div>}
         {list.map((l) => (

@@ -60,7 +60,7 @@ export class InteriorLife {
     let total = this.count;
     for (const inst of live) {
       if (this.pops.has(inst) || total >= MAX_ALL) continue;
-      const ents = inst.onRoof ? [] : this.populate(inst);
+      const ents = inst.onRoof || inst.b.id === this.game.economy?.homeId ? [] : this.populate(inst);
       this.pops.set(inst, { plan: inst.plan, hour, ents });
       total += ents.length;
     }

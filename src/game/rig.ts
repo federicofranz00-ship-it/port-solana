@@ -125,6 +125,25 @@ export class CharacterRig {
     this.art = art;
   }
 
+  /** Clothes: the torso and arms, head and feet from any look's part set, and the trouser colour. */
+  setOutfit(o: { top: string; head: string; feet: string; pants: number }): void {
+    const swap = (name: PartName, id: string) => {
+      const tex = this.art?.sprite(`chr_${id}_parts__${name}`);
+      const p = this.parts[name];
+      if (!tex || !(p.node instanceof Sprite)) return;
+      p.node.texture = tex;
+      p.w = tex.width / PPM;
+      p.h = tex.height / PPM;
+    };
+    swap('torso', o.top);
+    swap('arm_l', o.top);
+    swap('arm_r', o.top);
+    swap('head', o.head);
+    swap('foot_l', o.feet);
+    swap('foot_r', o.feet);
+    this.pants = o.pants;
+  }
+
   /** The weapon in hand (null: empty-handed). */
   setWeapon(id: string | null, hold: HoldStyle | null): void {
     if (id === this.weaponId) return;

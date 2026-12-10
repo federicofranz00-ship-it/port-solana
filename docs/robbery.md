@@ -90,7 +90,7 @@ All five run in the game loop; the player stands still and cannot shoot while on
 ## ATMs, pawn shops and the fence
 
 ATMs stand on the front wall of about half the corner, liquor and gas station stores (`$` on the
-full map). Step 12 adds banking at them.
+full map). `E` opens the bank (see `docs/economy.md`).
 
 **Pawn shops** (`P` on the map): talk at the counter while the clerk is in (7:00–23:00). They pay
 40 % of an item's value for jewellery and electronics, 25 % for guns, 30 % for tools, and sell

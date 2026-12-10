@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { settings, uiStore, type UIState, type VehicleHud } from './store';
 import { InventoryScreen } from './Inventory';
 import { CasingBar, MinigameView, ShopView } from './Crime';
+import { AtmView, Money, OutfitView, SavedMark } from './Economy';
 import { BannerView, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
 
 export function App() {
@@ -21,6 +22,10 @@ export function App() {
       {s.casing !== null && <CasingBar k={s.casing} />}
       {s.minigame && <MinigameView m={s.minigame} />}
       {s.shop && <ShopView s={s.shop} />}
+      {s.money && <Money m={s.money} />}
+      {s.atm && <AtmView a={s.atm} />}
+      {s.outfit && <OutfitView o={s.outfit} />}
+      <SavedMark at={s.saved} />
       {s.clock && <div class="clock">{s.clock}</div>}
       {s.prompts.length > 0 && (
         <div class="prompts">
@@ -47,6 +52,12 @@ export function App() {
         <div class="pause">
           <h1>Paused</h1>
           <p>Press Esc or P to resume</p>
+          <div class="setting">
+            <span>Game</span>
+            <button onClick={() => settings.save()}>Save</button>
+            <button onClick={() => settings.load()}>Load</button>
+            <button onClick={() => confirm('Start a new game? Your save will be deleted.') && settings.newGame()}>New game</button>
+          </div>
           <div class="setting">
             <span>Traffic</span>
             {[
@@ -152,6 +163,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div>Double-click a medkit or armour in the inventory to use it</div>
       <div><kbd>Right mouse</kbd> at someone: threaten · <kbd>E</kbd> take wallet</div>
       <div>Gun on a store clerk: hold-up · <kbd>E</kbd> register, safe · <kbd>Q</kbd> at an ATM: skimmer · <kbd>W</kbd> in a parked car: hotwire</div>
+      <div><kbd>E</kbd> at an ATM: bank · at a store counter: buy, try on clothes · safehouse (H): sleep to save, park cars in its garage</div>
       <div>Wanted: break line of sight and leave the search zone, or respray at a garage (<kbd>Q</kbd>)</div>
       <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> weapons, <kbd>F8</kbd>/<kbd>F9</kbd> wanted)</div>
       <div class="muted">Gamepad supported</div>

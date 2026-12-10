@@ -1136,6 +1136,7 @@ export class Police {
     const doors = game.peds?.graph.doors ?? [];
     for (const d of doors) {
       if (d.b.type !== 'garage' && d.b.type !== 'workshop') continue;
+      if (d.b.id === game.economy?.homeId) continue;
       const dd = Math.hypot(d.out[0] - t.x, d.out[1] - t.y);
       if (dd > 8) continue;
       const car = bd.vehicle;
@@ -1156,7 +1157,10 @@ export class Police {
           if (this.stars > 0) {
             this.standDown('respray');
             game.interactions.toast('Fresh paint: the police lost track of you');
-          } else game.interactions.toast(`Resprayed ${colorName(col)}`);
+          } else {
+            this.heat = 0; // a new look: any lingering heat is gone too
+            game.interactions.toast(`Resprayed ${colorName(col)}`);
+          }
           if (car === this.descCar) this.descCar = null;
         },
       });

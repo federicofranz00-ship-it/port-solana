@@ -4,6 +4,7 @@ import { ITEMS, type ItemType } from './furniture';
 import { handmadePlan } from './handmade';
 import { defaultRoof } from '../map/roof';
 import { robbable, storeKind } from '../crime/stores';
+import { isHome } from '../economy/home';
 
 /**
  * Procedural floor plans. Everything is generated in the building's local frame: u runs along the
@@ -837,6 +838,13 @@ function furnish(ctx: Ctx): void {
         P.wall('bath_sink', room, ['top', 'bottom', 'left', 'right'], 0.7);
         break;
       case 'office':
+        if (isHome(ctx.b)) {
+          // the safehouse: the office is where you sleep
+          P.wall('bed_double', room, ['top', 'bottom', 'left', 'right'], 0.5);
+          P.wall('nightstand', room, ['top', 'bottom', 'left', 'right'], 0.1);
+          P.wall('wardrobe', room, ['right', 'left', 'bottom', 'top'], 0.5);
+          break;
+        }
         P.wall('desk_set', room, ['top', 'bottom', 'left', 'right']);
         P.wall('filing_cabinet', room, ['right', 'left', 'top'], 0.1);
         // stores that can be held up always keep a safe in the back
@@ -935,6 +943,12 @@ function furnish(ctx: Ctx): void {
         break;
       case 'workshop':
       case 'garage':
+        if (isHome(ctx.b)) {
+          // the safehouse garage: benches on the walls, the floor kept for your cars
+          P.wall('workbench', room, ['bottom', 'left', 'right'], 0.15);
+          P.wall('tool_cabinet', room, ['left', 'right', 'bottom'], 0.15);
+          break;
+        }
         P.center('car_lift', room, isLong(room) ? 1 : 0, true);
         P.wall('workbench', room, ['bottom', 'left', 'right'], 0.3);
         P.wall('workbench', room, ['bottom', 'left', 'right'], 0.7);

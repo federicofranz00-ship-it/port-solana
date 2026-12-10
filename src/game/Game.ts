@@ -1,6 +1,7 @@
 import { Application, Container } from 'pixi.js';
 import { inventory } from '../inventory/inventory';
 import { Crime } from '../crime/crime';
+import { Economy } from '../economy/economy';
 import { modal } from '../crime/minigames';
 import { ECS } from '../engine/ecs';
 import { GameLoop } from '../engine/loop';
@@ -57,6 +58,7 @@ export class Game {
   combat?: Combat;
   police?: Police;
   crime?: Crime;
+  economy?: Economy;
   /** The carried inventory (for the console and tests). */
   readonly inventory = inventory;
   readonly interactions = new Interactions();
@@ -117,6 +119,10 @@ export class Game {
     this.police = new Police(this);
     this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
     this.crime = new Crime(this);
+    this.economy = new Economy(this);
+    this.minimap.setMarkers([...this.crime.markers(), ...this.economy.markers()]);
+    const loaded = await this.economy.load();
+    if (!loaded) this.interactions.toast('Your safehouse is marked H on the map: sleep there to save.');
 
     this.loop = new GameLoop({
       fixedUpdate: (dt) => this.fixedUpdate(dt),
@@ -154,7 +160,7 @@ export class Game {
     if (this.input.pressed('map') && !this.paused && !inventory.visible && !modal.open) this.minimap?.toggleBig();
     if (this.input.pressed('pause')) {
       // Esc closes the inventory (or the map) first
-      if (this.crime?.escape()) {
+      if (this.crime?.escape() || this.economy?.escape()) {
         // closed a shop or stopped a minigame
       } else if (inventory.visible) inventory.close();
       else if (this.minimap?.bigOpen) this.minimap.toggleBig(false);
@@ -182,6 +188,7 @@ export class Game {
       this.peds?.update(dt);
       this.vehicles?.update(dt);
       this.crime?.update(dt);
+      this.economy?.update(dt);
     }
     this.interactions.update(this.input, dt, !this.paused);
     renderSyncSystem(this, this.paused ? 1 : alpha);
