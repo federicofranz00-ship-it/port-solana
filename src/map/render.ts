@@ -35,7 +35,9 @@ export const MATS: Record<string, Mat> = {
   barrier: { color: 0xc9c4b8 },
   fence: { color: 0x55595f, alpha: 0.9 },
   wall: { color: 0xa59c8c },
-  marsh: { color: 0x5f7448, tex: 'tex_grass', tile: 7, texAlpha: 0.35, tint: 0xb8c49a },
+  marsh: { color: 0x5f7448, tex: 'tex_marsh', tile: 8 },
+  pool: { color: 0x4fc3d9, tex: 'tex_pool', tile: 3 },
+  lake: { color: 0x2f6f7a, tex: 'tex_water', tile: 10, tint: 0x8fae9f },
 };
 
 /** Bake chunks are CHUNK meters square, rendered at one of these pixel-per-meter levels. */

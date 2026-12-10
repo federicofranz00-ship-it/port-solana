@@ -15,7 +15,12 @@ const ROOF_COLOR: Record<RoofMaterial, number> = {
   terracotta: 0xc0673f,
   metal: 0x9aa4ad,
   gravel: 0x8f8b83,
+  glass: 0x3d4f63,
+  pastel: 0xf2e6d0,
 };
+
+/** Painted seaside roofs: one of these per building. */
+const PASTEL = [0xf6d6d0, 0xd3eee4, 0xf7e7b9, 0xd9e4f5, 0xf3d9ea, 0xfff4e2, 0xe2f0cf];
 
 export { defaultRoof };
 
@@ -66,6 +71,7 @@ export function buildingView(b: Building, art: MapArt): Container {
   const rand = rng(hashStr(b.id));
   const shade = 0.9 + rand() * 0.18;
   const tex = art.texture(`tex_roof_${mat}`);
+  const base = mat === 'pastel' ? PASTEL[Math.floor(rand() * PASTEL.length)] : 0xffffff;
   const roofSprite = b.roofSprite ? art.sprite(b.roofSprite) : undefined;
 
   if (roofSprite) {
@@ -82,13 +88,14 @@ export function buildingView(b: Building, art: MapArt): Container {
     if (tex) {
       g.fill({
         texture: tex,
-        color: tint(0xffffff, shade),
+        color: tint(base, shade),
         textureSpace: 'global',
-        matrix: new Matrix().scale(4 / tex.width, 4 / tex.height),
+        matrix: new Matrix().scale((mat === 'glass' ? 6 : 4) / tex.width, (mat === 'glass' ? 6 : 4) / tex.height),
       });
-    } else g.fill(tint(ROOF_COLOR[mat], shade));
+    } else g.fill(tint(mat === 'pastel' ? base : ROOF_COLOR[mat], shade));
     // parapet / roof edge
-    g.poly(flat).stroke({ width: 0.45, color: tint(mat === 'tar' ? 0x8a8c92 : 0xf1efe8, shade), alignment: 1 });
+    const edge = mat === 'tar' ? 0x8a8c92 : mat === 'glass' ? 0xc8ced6 : mat === 'pastel' ? tint(base, 1.06) : 0xf1efe8;
+    g.poly(flat).stroke({ width: mat === 'glass' ? 0.6 : 0.45, color: tint(edge, shade), alignment: 1 });
     g.poly(flat).stroke({ width: 0.08, color: 0x1d1f24, alpha: 0.55, alignment: 0 });
     roofDetails(g, view, b, mat, rand, art);
   }
@@ -182,7 +189,13 @@ const SPRITE_FOR: Partial<Record<Prop['type'], [string, number]>> = {
   hydrant: ['prop_hydrant', 0.5],
   gas_pump: ['prop_gas_pump', 2.6],
   ac_unit: ['prop_ac_unit', 1.4],
+  container: ['prop_container', 12.2],
+  umbrella: ['prop_umbrella', 2.6],
+  lifeguard_tower: ['prop_lifeguard_tower', 3.6],
+  mangrove: ['veg_mangrove', 6],
 };
+
+const VEG = new Set<Prop['type']>(['palm', 'tree', 'bush', 'mangrove']);
 
 export function propView(p: Prop, art: MapArt): Container {
   const c = new Container();
@@ -192,14 +205,25 @@ export function propView(p: Prop, art: MapArt): Container {
   const rand = rng(hashStr(p.id));
   const spr = SPRITE_FOR[p.type];
   const tex = spr ? art.sprite(spr[0]) : undefined;
-  c.zIndex = p.type === 'palm' || p.type === 'tree' ? Z.TREE : Z.GROUND_PROP;
+  c.zIndex = p.type === 'palm' || p.type === 'tree' || p.type === 'mangrove' ? Z.TREE : p.type === 'container' ? Z.BUILDING : p.type === 'umbrella' || p.type === 'lifeguard_tower' ? Z.CANOPY : Z.GROUND_PROP;
 
   if (tex && spr) {
     const s = new Sprite(tex);
     s.anchor.set(0.5);
-    const size = (p.w ?? spr[1]) * (p.type === 'palm' || p.type === 'tree' ? 0.85 + rand() * 0.3 : 1);
+    const size = (p.w ?? spr[1]) * (VEG.has(p.type) && p.type !== 'bush' ? 0.85 + rand() * 0.3 : 1);
     s.scale.set(size / Math.max(tex.width, tex.height));
-    if (p.type === 'palm' || p.type === 'tree' || p.type === 'bush') {
+    if (p.type === 'container') {
+      s.tint = CONTAINER_PAINTS[Math.floor(rand() * CONTAINER_PAINTS.length)];
+      const w = p.w ?? 12.2, h = p.h ?? 2.44;
+      c.addChild(new Graphics().rect(-w / 2 + 0.7, -h / 2 + 0.7, w, h).fill({ color: 0x0b0d14, alpha: 0.28 }));
+      s.scale.set(w / tex.width, h / tex.height);
+    } else if (p.type === 'umbrella') {
+      s.rotation = rand() * Math.PI * 2;
+      c.addChild(new Graphics().circle(0.4, 0.4, 1.3).fill({ color: 0x0b0d14, alpha: 0.18 }));
+    } else if (p.type === 'lifeguard_tower') {
+      c.addChild(new Graphics().rect(-1.1, -1.1, 3.2, 3.2).fill({ color: 0x0b0d14, alpha: 0.22 }));
+    }
+    if (VEG.has(p.type)) {
       s.rotation = rand() * Math.PI * 2;
       // Soft ground shadow cast toward the bottom-right (light from the top-left).
       const r = size * (p.type === 'palm' ? 0.3 : 0.4);
@@ -219,6 +243,7 @@ export function propView(p: Prop, art: MapArt): Container {
   switch (p.type) {
     case 'palm':
     case 'tree':
+    case 'mangrove':
     case 'bush': {
       const r = p.type === 'bush' ? 1 : p.type === 'palm' ? 2.6 : 3.2;
       g.circle(0.4, 0.4, r).fill({ color: 0, alpha: 0.25 });

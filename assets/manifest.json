@@ -5639,6 +5639,178 @@
         "foot_l": "sprites/chr_swat_parts__foot_l.png",
         "foot_r": "sprites/chr_swat_parts__foot_r.png"
       }
+    },
+    "tex_marsh": {
+      "pack": "city",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_marsh.jpg",
+          "files": {
+            "main": "variants/tex_marsh/v1.png",
+            "tiled": "variants/tex_marsh/v1_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_marsh.png"
+      }
+    },
+    "tex_pool": {
+      "pack": "city",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_pool.jpg",
+          "files": {
+            "main": "variants/tex_pool/v1.png",
+            "tiled": "variants/tex_pool/v1_tiled.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_pool.png"
+      }
+    },
+    "tex_roof_glass": {
+      "pack": "city",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_roof_glass.jpg",
+          "files": {
+            "main": "variants/tex_roof_glass/v1.png",
+            "tiled": "variants/tex_roof_glass/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_glass.png"
+      }
+    },
+    "tex_roof_pastel": {
+      "pack": "city",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_roof_pastel.jpg",
+          "files": {
+            "main": "variants/tex_roof_pastel/v1.png",
+            "tiled": "variants/tex_roof_pastel/v1_tiled.png"
+          },
+          "size": [
+            256,
+            256
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_roof_pastel.png"
+      }
+    },
+    "prop_container": {
+      "pack": "city",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_container.jpg",
+          "files": {
+            "main": "variants/prop_container/v1.png"
+          },
+          "size": [
+            781,
+            236
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_container.png"
+      }
+    },
+    "prop_umbrella": {
+      "pack": "city",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_umbrella.jpg",
+          "files": {
+            "main": "variants/prop_umbrella/v1.png"
+          },
+          "size": [
+            166,
+            165
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_umbrella.png"
+      }
+    },
+    "veg_mangrove": {
+      "pack": "city",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_mangrove.jpg",
+          "files": {
+            "main": "variants/veg_mangrove/v1.png"
+          },
+          "size": [
+            384,
+            383
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veg_mangrove.png"
+      }
+    },
+    "prop_lifeguard_tower": {
+      "pack": "city",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_lifeguard_tower.jpg",
+          "files": {
+            "main": "variants/prop_lifeguard_tower/v1.png"
+          },
+          "size": [
+            230,
+            333
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_lifeguard_tower.png"
+      }
     }
   }
 }

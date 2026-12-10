@@ -22,12 +22,12 @@ const TOOLS: [Tool, string, string][] = [
 ];
 
 const BUILDING_TYPES: BuildingType[] = ['house', 'apartment', 'store', 'minimarket', 'gunshop', 'gas_store', 'restaurant', 'bar', 'office', 'warehouse', 'garage', 'motel', 'workshop', 'hotel', 'police', 'clinic'];
-const PROP_TYPES: PropType[] = ['palm', 'tree', 'bush', 'bench', 'bin', 'hydrant', 'streetlight', 'gas_pump', 'gas_canopy', 'parked_car', 'ac_unit'];
-const SURFACES: Surface[] = ['grass', 'dirt', 'concrete', 'plaza', 'parking', 'sand', 'water', 'asphalt'];
-const LOT_KINDS: LotKind[] = ['generic', 'park', 'parking', 'gas_station', 'beach', 'sea', 'plaza', 'yard'];
+const PROP_TYPES: PropType[] = ['palm', 'tree', 'bush', 'bench', 'bin', 'hydrant', 'streetlight', 'gas_pump', 'gas_canopy', 'parked_car', 'ac_unit', 'container', 'road_closed', 'lifeguard_tower', 'umbrella', 'mangrove'];
+const SURFACES: Surface[] = ['grass', 'dirt', 'concrete', 'plaza', 'parking', 'sand', 'water', 'asphalt', 'marsh'];
+const LOT_KINDS: LotKind[] = ['generic', 'park', 'parking', 'gas_station', 'beach', 'sea', 'plaza', 'yard', 'land', 'water', 'runway', 'field', 'golf', 'container_yard'];
 const CONTROLS: Control[] = ['auto', 'signal', 'stop', 'allstop', 'yield', 'none', 'roundabout'];
 const ROAD_KINDS: RoadKind[] = ['street', 'avenue', 'alley', 'coastal', 'highway'];
-const ROOFS: (RoofMaterial | '')[] = ['', 'membrane', 'tar', 'terracotta', 'metal', 'gravel'];
+const ROOFS: (RoofMaterial | '')[] = ['', 'membrane', 'tar', 'terracotta', 'metal', 'gravel', 'glass', 'pastel'];
 
 type Drag =
   | { t: 'pan'; sx: number; sy: number; cx: number; cy: number }

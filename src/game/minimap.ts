@@ -19,6 +19,8 @@ const COLORS: Record<string, string> = {
   alley: '#3a3735',
   sidewalk: '#9d978b',
   marsh: '#4f6a3f',
+  pool: '#4fc3d9',
+  lake: '#2f6f7a',
   barrier: '#8f8a80',
 };
 

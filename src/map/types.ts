@@ -115,7 +115,8 @@ export type BuildingType =
   | 'police'
   | 'clinic';
 
-export type RoofMaterial = 'membrane' | 'tar' | 'terracotta' | 'metal' | 'gravel';
+/** glass: tower tops; pastel: painted seaside roofs (tinted per building). */
+export type RoofMaterial = 'membrane' | 'tar' | 'terracotta' | 'metal' | 'gravel' | 'glass' | 'pastel';
 
 export interface Entrance {
   /** Footprint edge index (edge i runs from poly[i] to poly[i+1]). */
@@ -161,7 +162,9 @@ export type PropType =
   | 'container'
   | 'road_closed'
   | 'lifeguard_tower'
-  | 'umbrella';
+  | 'umbrella'
+  /** Swamp shrub (a tree with a different canopy). */
+  | 'mangrove';
 
 export interface Prop {
   id: string;

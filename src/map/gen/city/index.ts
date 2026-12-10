@@ -26,6 +26,18 @@ const PAVED: Vec[][] = [
   [[8800, 5700], [9420, 5700], [9400, 7020], [8860, 7020]],
 ];
 
+/** A polygon pushed out from its centroid by `d` (beach strips are long and thin: use the local normal). */
+function outset(poly: Vec[], d: number): Vec[] {
+  return poly.map((p, i) => {
+    const a = poly[(i - 1 + poly.length) % poly.length], b = poly[(i + 1) % poly.length];
+    const t = [b[0] - a[0], b[1] - a[1]];
+    const L = Math.hypot(t[0], t[1]) || 1;
+    const n: Vec = [-t[1] / L, t[0] / L];
+    const s = polyArea(poly) >= 0 ? -1 : 1;
+    return [p[0] + n[0] * d * s, p[1] + n[1] * d * s] as Vec;
+  });
+}
+
 export function generateCity(seed = 11): MapData {
   const g = geography(seed);
   const lots: Lot[] = [];
@@ -34,7 +46,8 @@ export function generateCity(seed = 11): MapData {
     lots.push({ id: `l${lid++}`, kind, surface, poly: clockwise(poly.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10] as Vec)) });
   };
   const rivers = g.rivers.map((r) => stripPoly(r.pts, r.w0, r.w1));
-  const keepOut = [AIRPORT, ...GOLF, ...PARKS];
+  // nothing is built on the beach (streets included)
+  const keepOut = [AIRPORT, ...GOLF, ...PARKS, ...g.beaches.map((b) => outset(b, 6))];
   const net = buildNet(seed, [g.mainland, ...g.islands.map((i) => i.poly)], [...rivers, ...g.lakes], g.coast, keepOut);
 
   // land first, then what sits on it, then water cut into it

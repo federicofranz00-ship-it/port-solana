@@ -74,7 +74,10 @@ plus position along that edge, with a kind of front, back, service or garage. It
 
 An 11 × 11 km coastal city on a bay, loosely shaped like South Florida, with its own street layout. The ground
 of the map is water; `land` lots are the mainland and the islands, `water` lots are the river, canals, lakes and
-pools. Shore edges are solid; ground roads over water get bridge railings.
+pools. Shore edges are solid; ground roads over water get bridge railings. At build time a water lot under 400 m² is drawn as a
+swimming pool (`pool` material with a stone edge) and the rest as darker inland water (`lake`); both are water
+for vehicles. Roofs: `glass` on towers of 12+ floors, `pastel` (one painted tint per building) in the beach
+quarter and seaside districts. Nothing is built on the beaches, streets included (they are keep-out areas).
 
 - **Geography** (`gen/city/geo.ts`): mainland coast down the west side of the bay, a long barrier island with the
   ocean beach, a port island, two private islands, a chain of small islands on the Venetian-style causeway, a

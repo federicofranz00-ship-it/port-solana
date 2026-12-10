@@ -188,6 +188,7 @@ export class MapWorld {
 const RADIUS: Partial<Record<Prop['type'], number>> = {
   palm: 0.35,
   tree: 0.4,
+  mangrove: 0.45,
   streetlight: 0.16,
   traffic_light: 0.2,
   stop_sign: 0.08,

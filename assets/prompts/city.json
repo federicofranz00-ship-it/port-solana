@@ -1,139 +1,249 @@
 {
   "pack": "city",
-  "notes": "Step 3: ground, roof and prop art for the first district. Textures tile in world meters (post.tileMeters); sprites are scaled to 64 px/m (post.widthMeters).",
+  "notes": "Ground, roof and prop art for the city. Textures tile in world meters (post.tileMeters); sprites are scaled to 64 px/m (post.widthMeters).",
   "assets": [
     {
       "id": "tex_grass",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Lush subtropical lawn grass seen from directly above: short St. Augustine grass in warm greens with subtle lighter and darker patches, a few tiny clover leaves and dry blades, painterly-realistic, even coverage with no large features.",
-      "post": { "tileMeters": 6 }
+      "post": {
+        "tileMeters": 6
+      }
     },
     {
       "id": "tex_dirt",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Dry packed sandy dirt ground seen from directly above: warm tan and light brown soil with small pebbles, faint tire-worn smoothness and a few sparse dry grass tufts, painterly-realistic, even coverage.",
-      "post": { "tileMeters": 6 }
+      "post": {
+        "tileMeters": 6
+      }
     },
     {
       "id": "tex_concrete",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Plain light grey poured concrete slab seen from directly above, as used for parking aprons and back lots: smooth broom-finished surface with faint saw-cut control joints forming large squares, light stains and subtle weathering, painterly-realistic.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_plaza",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Warm beige stone paver plaza seen from directly above: rectangular sandstone-colored pavers in a running bond pattern with thin grout lines, slight color variation between pavers, gentle wear, painterly-realistic.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_sand",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Fine pale golden beach sand seen from directly above: soft wind ripples, a few footprint dimples and tiny shell fragments, warm sunlit tones, painterly-realistic, even coverage.",
-      "post": { "tileMeters": 6 }
+      "post": {
+        "tileMeters": 6
+      }
     },
     {
       "id": "tex_water",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Clear tropical sea water seen from directly above: turquoise to teal water with gentle wave ripples and soft sun glints, slightly stylized painterly-realistic, even coverage with no foam lines or shore.",
-      "post": { "tileMeters": 8 }
+      "post": {
+        "tileMeters": 8
+      }
     },
     {
       "id": "tex_roof_membrane",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Flat commercial roof covered in white TPO membrane seen from directly above: large sheets with faint heat-welded seams, light grey dirt streaks and subtle weathering, painterly-realistic.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_roof_tar",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Flat tar and asphalt-felt roof seen from directly above: dark charcoal roofing with overlapping rolled strips, patched areas and sun-faded grey spots, painterly-realistic.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_roof_terracotta",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Spanish terracotta barrel-tile roof seen from directly above: rows of curved orange-red clay tiles with natural color variation and light weathering, painterly-realistic, rows running horizontally.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_roof_metal",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Corrugated galvanized metal roof seen from directly above: light grey standing-seam ribs running vertically, slight rust streaks and dust, painterly-realistic.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "tex_roof_gravel",
       "kind": "texture",
       "aspect": "1:1",
       "prompt": "Flat ballast roof seen from directly above: light grey and beige rounded gravel stones spread evenly over a flat roof, painterly-realistic, even coverage.",
-      "post": { "tileMeters": 4 }
+      "post": {
+        "tileMeters": 4
+      }
     },
     {
       "id": "veg_tree",
       "kind": "sprite",
       "aspect": "1:1",
       "prompt": "A broad leafy shade tree (live oak) seen exactly from directly above: a round, slightly irregular canopy of dense green foliage clusters with lighter sunlit tops and darker gaps between clumps. Only the canopy is visible from above.",
-      "post": { "widthMeters": 7 }
+      "post": {
+        "widthMeters": 7
+      }
     },
     {
       "id": "veg_bush",
       "kind": "sprite",
       "aspect": "1:1",
       "prompt": "A rounded tropical shrub seen exactly from directly above: a compact mound of glossy green leaves with a few small pink hibiscus flowers. Only the top of the bush is visible.",
-      "post": { "widthMeters": 2 }
+      "post": {
+        "widthMeters": 2
+      }
     },
     {
       "id": "prop_bench",
       "kind": "sprite",
       "aspect": "16:9",
       "prompt": "A public park bench seen exactly from directly above: long rectangular seat of five warm wooden slats on black cast-iron frame ends, with a slatted backrest along one long side. The bench lies horizontally across the image.",
-      "post": { "widthMeters": 1.8 }
+      "post": {
+        "widthMeters": 1.8
+      }
     },
     {
       "id": "prop_bin",
       "kind": "sprite",
       "aspect": "1:1",
       "prompt": "A round public litter bin seen exactly from directly above: dark green metal rim with a domed lid and a central opening, slight scuffs. Only the top is visible.",
-      "post": { "widthMeters": 0.7 }
+      "post": {
+        "widthMeters": 0.7
+      }
     },
     {
       "id": "prop_hydrant",
       "kind": "sprite",
       "aspect": "1:1",
       "prompt": "A red fire hydrant seen exactly from directly above: round domed red cap with a pentagonal bolt in the center and two side nozzle caps sticking out left and right. Only the top is visible.",
-      "post": { "widthMeters": 0.5 }
+      "post": {
+        "widthMeters": 0.5
+      }
     },
     {
       "id": "prop_ac_unit",
       "kind": "sprite",
       "aspect": "1:1",
       "prompt": "A rooftop commercial air-conditioning unit seen exactly from directly above: square light grey metal housing with one large round fan grille on top, service panel seams and bolts, slight dirt.",
-      "post": { "widthMeters": 1.6 }
+      "post": {
+        "widthMeters": 1.6
+      }
     },
     {
       "id": "prop_gas_pump",
       "kind": "sprite",
       "aspect": "16:9",
       "prompt": "A gas station fuel pump island seen exactly from directly above: a narrow raised concrete island with yellow-painted ends and a slim white and red fuel dispenser in its center, hoses coiled on both long sides. The island lies horizontally across the image.",
-      "post": { "widthMeters": 2.6 }
+      "post": {
+        "widthMeters": 2.6
+      }
     },
     {
       "id": "bld_gas_canopy",
       "kind": "sprite",
       "aspect": "16:9",
       "prompt": "The flat roof of a large gas station canopy seen exactly from directly above: a wide white rectangular canopy roof with a thick red fascia band around all four edges, subtle roof panel seams, a few drainage streaks. Perfectly rectangular, filling most of the image, no fuel pumps visible.",
-      "post": { "widthMeters": 22 }
+      "post": {
+        "widthMeters": 22
+      }
+    },
+    {
+      "id": "tex_marsh",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Subtropical freshwater marsh seen from directly above: dense sawgrass and sedge tufts in olive, khaki and muted green, with small patches of dark still water and wet mud showing between the clumps, painterly-realistic, even coverage with no large features.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "tex_pool",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Clear swimming pool water seen from directly above: bright aqua water over small pale blue mosaic tiles, soft rippling light caustic patterns across the bottom, painterly-realistic, even coverage with no pool edges, steps or lane lines.",
+      "post": {
+        "tileMeters": 3
+      }
+    },
+    {
+      "id": "tex_roof_glass",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Roof of a modern glass office tower seen from directly above: a grid of large dark blue-grey reflective glass panels in slim silver aluminium frames, faint sky reflections and soft highlights, painterly-realistic.",
+      "post": {
+        "tileMeters": 6
+      }
+    },
+    {
+      "id": "tex_roof_pastel",
+      "kind": "texture",
+      "aspect": "1:1",
+      "prompt": "Flat sun-bleached roof of an old seaside hotel seen from directly above: smooth light cream elastomeric roof coating with faint brush marks, a few hairline cracks and subtle warm weathering stains, painterly-realistic, even coverage.",
+      "post": {
+        "tileMeters": 4
+      }
+    },
+    {
+      "id": "prop_container",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "One standard 40-foot steel shipping container seen exactly from directly above: a long narrow rectangle with a corrugated roof of fine ridges across its width, reinforced corner castings at the four corners, light grey paint with slight rust streaks. It lies horizontally across the image, long side left to right, about five times longer than wide.",
+      "post": {
+        "widthMeters": 12.2
+      }
+    },
+    {
+      "id": "prop_umbrella",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A round beach umbrella seen exactly from directly above: an open octagonal canopy with alternating white and coral-red fabric panels radiating from a small central cap, soft fabric folds along the ribs.",
+      "post": {
+        "widthMeters": 2.6
+      }
+    },
+    {
+      "id": "veg_mangrove",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A red mangrove shrub seen exactly from directly above: an irregular rounded clump of glossy dark green oval leaves in dense clusters, with a few arching brown prop roots poking out at the edges. Only the canopy and roots are visible from above.",
+      "post": {
+        "widthMeters": 6
+      }
+    },
+    {
+      "id": "prop_lifeguard_tower",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A small wooden beach lifeguard hut seen exactly from directly above: a square pitched roof of bright pastel turquoise painted wooden planks, with a narrow ramp of weathered boards leading out from one side.",
+      "post": {
+        "widthMeters": 3.6
+      }
     }
   ]
 }

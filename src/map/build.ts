@@ -20,6 +20,8 @@ import {
   rng,
   sub,
   wrapAngle,
+  polyArea,
+  centroid,
 } from './geom';
 
 /**
@@ -234,7 +236,17 @@ export function buildMap(data: MapData): MapGeometry {
       const x1 = Math.min(B.x1, x + TILE), y1 = Math.min(B.y1, y + TILE);
       shapes.push({ layer: LAYER.GROUND, mat: data.ground, pts: [[x, y], [x1, y], [x1, y1], [x, y1]] });
     }
-  for (const lot of data.lots) for (const pts of tiled(lot.poly)) shapes.push({ layer: LAYER.LOT, mat: lot.surface, pts });
+  for (const lot of data.lots) {
+    // small water lots are swimming pools
+    // small water lots are swimming pools; the rest of the inland water is darker than the sea
+    const mat = lot.kind === 'water' ? (Math.abs(polyArea(lot.poly)) < 400 ? 'pool' : 'lake') : lot.surface;
+    if (mat === 'pool') {
+      // stone coping around the pool
+      const c = centroid(lot.poly);
+      shapes.push({ layer: LAYER.LOT, mat: 'sidewalk', pts: lot.poly.map((p) => add(p, mul(norm(sub(p, c)), 0.85))) });
+    }
+    for (const pts of tiled(lot.poly)) shapes.push({ layer: LAYER.LOT, mat, pts });
+  }
   for (const lot of data.lots) if (lot.kind === 'parking') shapes.push(...parkingStalls(lot.poly));
   for (const lot of data.lots) if (lot.kind === 'runway') shapes.push(...runwayPaint(lot.poly));
   for (const w of data.walls ?? []) wallShapes(w.pts, w.kind, shapes);

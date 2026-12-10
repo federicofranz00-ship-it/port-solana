@@ -31,6 +31,8 @@ const MAT: Record<string, number> = {
   sand: 4,
   water: 5,
   marsh: 2,
+  pool: 5,
+  lake: 5,
   barrier: 1,
 };
 

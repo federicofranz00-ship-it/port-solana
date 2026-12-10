@@ -264,6 +264,8 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           : { w: 11 + rand() * 9, d: 10 + rand() * 6, set: 2 + rand() * 3, gap: 3 + rand() * 4, floors: 1 + Math.floor(rand() * 2) };
     }
   };
+  /** Yard trees wait until every building stands, then go only where the ground is free. */
+  const yard: ['palm' | 'tree', Vec][] = [];
   const TREES: Partial<Record<Z, number>> = { suburb: 0.6, gables: 0.75, grove: 0.85, westside: 0.5, villas: 0.9, northside: 0.4, tilted: 0.4, uptown: 0.4, island: 0.5 };
   for (const L of lines) {
     if (L.up || L.r.kind === 'alley' || L.r.kind === 'highway') continue;
@@ -286,6 +288,10 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           if (blocked(r.poly, 0.3)) continue;
           const extra: Partial<Building> = {};
           if (t === 'house' && rand() < (z === 'villas' || z === 'grove' || z === 'gables' ? 0.85 : 0.55)) extra.roof = 'terracotta';
+          // glass towers; painted roofs in the beach quarter
+          if ((t === 'office' || t === 'apartment' || t === 'hotel') && d.floors >= 12 && rand() < 0.7) extra.roof = 'glass';
+          else if (z === 'deco' && t !== 'house') extra.roof = 'pastel';
+          else if ((z === 'resort' || z === 'condo' || z === 'havana' || z === 'grove') && t !== 'house' && rand() < 0.35) extra.roof = 'pastel';
           addBuilding(r.poly, t, d.floors, r.facing, extra);
           // back yard: a pool, trees
           const pool = POOL_ZONES[z] ?? 0;
@@ -297,7 +303,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
               addLot(poly, 'water', 'water');
             }
           }
-          if (rand() < (TREES[z] ?? 0.15)) prop(rand() < 0.55 ? 'palm' : 'tree', add(add(r.center, mul(r.n, dd / 2 + 6 + rand() * 6)), mul(r.t, (rand() - 0.5) * w)));
+          if (rand() < (TREES[z] ?? 0.15)) yard.push([rand() < 0.55 ? 'palm' : 'tree', add(add(r.center, mul(r.n, dd / 2 + 6 + rand() * 6)), mul(r.t, (rand() - 0.5) * w))]);
           if ((t === 'store' || t === 'restaurant' || t === 'office') && rand() < 0.12) {
             const pk = frontRect(L, s, side, Math.max(14, w), 16, d.set + dd + 1);
             if (!blocked(pk.poly, 0.4)) {
@@ -313,6 +319,8 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       }
     }
   }
+
+  for (const [type, p] of yard) if (!blocked(rectPoly(p, 2.5, 2.5), 0.3)) prop(type, p);
 
   // --- street trees, sidewalk furniture, farm fields --------------------------------------------------
   for (const L of lines) {
@@ -339,11 +347,23 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       const f = clockwise(rectPoly([x + 60, y + 50], 120 + rand() * 40, 80 + rand() * 30, (rand() - 0.5) * 0.1));
       if (!blocked(f, 2)) addLot(f, 'field', rand() < 0.5 ? 'dirt' : 'grass');
     }
+  // mangroves around the swamp ponds
+  for (const l of data.lots) {
+    if (l.kind !== 'water' || l.poly[0][0] > 1300 || Math.abs(polyArea(l.poly)) < 400) continue;
+    const c = centroid(l.poly);
+    for (let i = 0; i < l.poly.length; i++) {
+      if (rand() < 0.35) continue;
+      const p = l.poly[i];
+      const out = norm(sub(p, c));
+      const q = add(p, mul(out, 2 + rand() * 6));
+      if (!wet(q) && !blocked(rectPoly(q, 2, 2), 0)) prop('mangrove', q);
+    }
+  }
   for (let i = 0; i < 2600; i++) {
     const p: Vec = [40 + rand() * 1250, 60 + rand() * 7400];
     const nearWater = wet(add(p, [8, 0])) || wet(add(p, [-8, 0])) || wet(add(p, [0, 8])) || wet(add(p, [0, -8]));
     if (wet(p) || (!nearWater && rand() < 0.6)) continue;
-    if (!blocked(rectPoly(p, 2, 2), 0)) prop('tree', p);
+    if (!blocked(rectPoly(p, 2, 2), 0)) prop(nearWater ? 'mangrove' : 'tree', p);
   }
 
   data.spawn = { x: Math.round(spawn[0] * 10) / 10, y: Math.round(spawn[1] * 10) / 10 };
@@ -422,11 +442,14 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   function beach(): void {
     for (const l of data.lots.filter((x) => x.kind === 'beach')) {
       const b = bboxOf(l.poly);
-      for (let y = b.y0 + 60; y < b.y1 - 60; y += 9 + rand() * 14) {
-        const x = b.x0 + 10 + rand() * (b.x1 - b.x0 - 20);
-        const p: Vec = [x, y];
-        if (!pointInPoly(p, l.poly)) continue;
-        prop('umbrella', p, rand() * 6);
+      for (let y = b.y0 + 60; y < b.y1 - 60; y += 4 + rand() * 8) {
+        // the beach strip at this height
+        let xa = b.x1, xb = b.x0;
+        for (let x = b.x0; x <= b.x1; x += 4) if (pointInPoly([x, y], l.poly)) (xa = Math.min(xa, x)), (xb = Math.max(xb, x));
+        if (xb - xa < 30) continue;
+        // a little group of umbrellas in the dry half of the sand
+        const x = xa + 8 + rand() * (xb - xa) * 0.55;
+        for (let k = 0; k < 1 + Math.floor(rand() * 3); k++) prop('umbrella', [x + (rand() - 0.5) * 8, y + (rand() - 0.5) * 6], rand() * 6);
       }
       for (let y = b.y0 + 200; y < b.y1 - 100; y += 380) {
         // tower near the water's edge
