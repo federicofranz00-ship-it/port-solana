@@ -15,6 +15,11 @@ import { uiStore, settings, atmActions, outfitActions, type OutfitHud } from '..
 import { modal, tone } from '../crime/minigames';
 import { storeKind } from '../crime/stores';
 import { deleteSave, readSave, writeSave } from './save';
+import { waterTest } from '../map/water';
+import type { MapData } from '../map/types';
+
+/** A map's name plus a fingerprint of its layout: a regenerated map does not take old positions. */
+const mapKey = (d: MapData | undefined) => d && `${d.name}:${d.nodes.length}:${d.roads.length}:${d.buildings.length}`;
 
 /**
  * Money and the player's life outside crime (Step 12): cash and the bank (ATMs), the clothing
@@ -437,7 +442,7 @@ export class Economy {
     const t = ecs.req(e, 'transform');
     const h = ecs.get(e, 'health');
     return {
-      v: 1, at: Date.now(), map: this.game.map?.geo.data.name,
+      v: 1, at: Date.now(), map: mapKey(this.game.map?.geo.data),
       player: { x: t.x, y: t.y, hp: h?.hp ?? 100, armor: h?.armor ?? 0, weapon: this.game.combat?.arms.get(e)?.weapon ?? 'fists' },
       clock: this.game.peds?.clock.minutes ?? 570,
       bank: this.bank,
@@ -477,8 +482,10 @@ export class Economy {
     if (e === undefined) return false;
     if (this.game.vehicles?.boarding.driving) this.game.vehicles.boarding.eject(false);
     // a save from another map keeps money, things and garage cars, but not the position
-    const sameMap = d.map === this.game.map?.geo.data.name;
-    if (sameMap) {
+    const data = this.game.map?.geo.data;
+    const sameMap = !!data && d.map === mapKey(data);
+    // (and never into the sea, whatever the save says)
+    if (sameMap && !waterTest(data)([d.player.x, d.player.y])) {
       const b = ecs.req(e, 'body');
       const t = ecs.req(e, 'transform');
       b.setPosition({ x: d.player.x, y: d.player.y });
