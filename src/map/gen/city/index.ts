@@ -1,71 +1,131 @@
 import type { Lot, MapData, Vec } from '../../types';
-import { polyArea, rectPoly } from '../../geom';
-import { W, geography, stripPoly } from './geo';
-import { buildNet } from './net';
+import { add, cross, dist, mul, norm, pointInPoly, polyArea, rectPoly, right, sub } from '../../geom';
+import { WORLD, BEACH_W, OCEAN_DRIVE, fbm, geography, naturalShore, simplifyRing } from './geo';
+import { buildNet, type Net } from './streets';
 import { populate } from './blocks';
 
 /**
- * The first city: a ~11 x 11 km coastal city on a bay (see geo.ts for the layout). Run once by
- * `npm run gen:map`; the JSON it writes is the map the game loads.
+ * The city: a ~6 x 6 km coastal city on a bay in a 12 x 12 km world (see geo.ts for the layout,
+ * streets.ts for how the streets are made). Run once by `npm run gen:map`; the JSON it writes is the
+ * map the game loads.
  */
 
-export const AIRPORT: Vec[] = [[2060, 3640], [3700, 3640], [3700, 5020], [2060, 5020]];
-export const GOLF: Vec[][] = [
-  [[2950, 8250], [3650, 8250], [3650, 8800], [2950, 8800]],
-  [[8180, 400], [8560, 400], [8560, 1050], [8180, 1050]].map(([x, y]) => [x + 520, y] as Vec),
-];
-export const PARKS: Vec[][] = [
-  [[6380, 5420], [6560, 5420], [6560, 5800], [6380, 5800]],
-  [[4420, 2300], [4650, 2300], [4650, 2520], [4420, 2520]],
-  [[2700, 10050], [3000, 10050], [3000, 10300], [2700, 10300]],
-];
+/** A rectangle centred on c, half sizes hx, hy, turned by a degrees. */
+const turned = (c: Vec, hx: number, hy: number, a: number): Vec[] => {
+  const k = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180);
+  return ([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]] as Vec[]).map(([x, y]) => [c[0] + x * k - y * s, c[1] + x * s + y * k] as Vec);
+};
+const oval = (c: Vec, rx: number, ry: number, n = 40): Vec[] =>
+  Array.from({ length: n }, (_, i) => [c[0] + Math.cos((i / n) * 2 * Math.PI) * rx, c[1] + Math.sin((i / n) * 2 * Math.PI) * ry] as Vec);
 
-const PAVED: Vec[][] = [
-  [[5490, 5270], [6440, 5270], [6440, 6095], [5490, 6095]],
-  [[5600, 6335], [6480, 6335], [6540, 7230], [6100, 7520], [5590, 7110]],
-  [[8800, 5700], [9420, 5700], [9400, 7020], [8860, 7020]],
-];
+// the big sites go down first; streets wrap round them
+export const AIRPORT: Vec[] = turned([1180, 3950], 440, 260, -12);
+export const STADIUM: Vec[] = oval([1490, 2950], 150, 115);
+export const GOLF: Vec[][] = [oval([1300, 4830], 170, 120, 28)];
+export const PARKS: Vec[][] = [oval([3250, 2560], 80, 100, 24), oval([2150, 1000], 120, 90, 24), oval([1250, 5450], 150, 110, 28)];
 
-/** A polygon pushed out from its centroid by `d` (beach strips are long and thin: use the local normal). */
-function outset(poly: Vec[], d: number): Vec[] {
-  return poly.map((p, i) => {
-    const a = poly[(i - 1 + poly.length) % poly.length], b = poly[(i + 1) % poly.length];
-    const t = [b[0] - a[0], b[1] - a[1]];
-    const L = Math.hypot(t[0], t[1]) || 1;
-    const n: Vec = [-t[1] / L, t[0] / L];
-    const s = polyArea(poly) >= 0 ? -1 : 1;
-    return [p[0] + n[0] * d * s, p[1] + n[1] * d * s] as Vec;
-  });
+export interface CityOptions {
+  /** Streets and ground only (no buildings or props). */
+  streetsOnly?: boolean;
 }
 
-export function generateCity(seed = 11): MapData {
+const onWorldEdge = (a: Vec, b: Vec) =>
+  ([[0, WORLD.x0], [1, WORLD.y0], [0, WORLD.x1], [1, WORLD.y1]] as [0 | 1, number][]).some(([i, v]) => Math.abs(a[i] - v) < 0.5 && Math.abs(b[i] - v) < 0.5);
+
+/**
+ * A band along a shore ring, `w(p)` wide, on the water side (`out`) or the land side: one quad per
+ * edge and a fan round each corner, so it follows any shape without folding over itself.
+ */
+function band(ring0: Vec[], w: (p: Vec) => number, out: boolean, keep: (m: Vec) => boolean = () => true): Vec[][] {
+  const ring = simplifyRing(ring0, 1.2);
+  const n = ring.length;
+  // which side of each edge is the water: vote over a few edges
+  let votes = 0;
+  for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 25))) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    if (dist(a, b) < 1) continue;
+    const m = mul(add(a, b), 0.5);
+    votes += pointInPoly(add(m, mul(right(norm(sub(b, a))), 0.3)), ring0) ? -1 : 1;
+  }
+  const side = (votes >= 0 ? 1 : -1) * (out ? 1 : -1);
+  const res: Vec[][] = [];
+  const nrm: (Vec | null)[] = ring.map((a, i) => {
+    const b = ring[(i + 1) % n];
+    if (dist(a, b) < 0.2 || onWorldEdge(a, b) || !keep(mul(add(a, b), 0.5))) return null;
+    return mul(right(norm(sub(b, a))), side);
+  });
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n], e = nrm[i];
+    if (!e) continue;
+    res.push([a, b, add(b, mul(e, w(b))), add(a, mul(e, w(a)))]);
+    // fan round the corner at b, to the next edge's normal
+    const f = nrm[(i + 1) % n];
+    if (!f) continue;
+    const a0 = Math.atan2(e[1], e[0]);
+    let da = Math.atan2(f[1], f[0]) - a0;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    if (Math.abs(da) < 0.05) continue;
+    const k = Math.max(1, Math.ceil(Math.abs(da) / 0.35));
+    const fan: Vec[] = [b];
+    for (let j = 0; j <= k; j++) {
+      const t = a0 + (da * j) / k;
+      fan.push(add(b, mul([Math.cos(t), Math.sin(t)], w(b))));
+    }
+    res.push(fan);
+  }
+  return res;
+}
+
+export function generateCity(seed = 11, opts: CityOptions = {}): MapData & { net?: Net } {
   const g = geography(seed);
   const lots: Lot[] = [];
   let lid = 0;
   const lot = (kind: Lot['kind'], surface: Lot['surface'], poly: Vec[]) => {
+    if (Math.abs(polyArea(poly)) < 0.5) return;
     lots.push({ id: `l${lid++}`, kind, surface, poly: clockwise(poly.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10] as Vec)) });
   };
-  const rivers = g.rivers.map((r) => stripPoly(r.pts, r.w0, r.w1));
-  // nothing is built on the beach (streets included)
-  const keepOut = [AIRPORT, ...GOLF, ...PARKS, ...g.beaches.map((b) => outset(b, 6))];
-  const net = buildNet(seed, [g.mainland, ...g.islands.map((i) => i.poly)], [...rivers, ...g.lakes], g.coast, keepOut);
+  const net = buildNet(seed, g, { airport: AIRPORT, stadium: STADIUM, golf: GOLF, parks: PARKS });
+
+  // the sea: lighter water over the shallows along every shore, lightest right at the shore
+  const shores = [g.mainland, ...g.islands.map((i) => i.poly), ...net.fills];
+  for (const s of shores) for (const q of band(s, (p) => 55 + fbm(p[0] / 300, p[1] / 300, 5) * 25, true)) lot('sea', 'shallows', q);
+  for (const s of shores) for (const q of band(s, () => 16, true)) lot('sea', 'shoal', q);
 
   // land first, then what sits on it, then water cut into it
   lot('land', 'grass', g.mainland);
   for (const i of g.islands) lot('land', 'grass', i.poly);
   for (const f of net.fills) lot('land', 'grass', f);
-  // swamp and farmland in the far west
-  lot('field', 'marsh', [[-40, -40], [1320, -40], [1320, W + 40], [-40, W + 40]]);
+  // the wetland west of the city
+  lot('field', 'marsh', g.wetland);
+  // farmland: a field in each farm block, crops or bare earth
+  const wide = (p: Vec[]) => (2 * Math.abs(polyArea(p))) / p.reduce((s, q, i) => s + dist(q, p[(i + 1) % p.length]), 0) > 70;
+  for (const b of net.blocks) if (b.zone === 'farm' && !b.reserved && wide(b.pts)) lot('field', fbm(b.pts[0][0] / 90, b.pts[0][1] / 90, 3) > 0.05 ? 'dirt' : 'crops', b.pts);
+  // the dense districts are paved from street to street (the suburbs keep their lawns)
+  const PAVED: Record<string, Lot['surface']> = { downtown: 'concrete', financial: 'concrete', midtown: 'concrete', havana: 'concrete', deco: 'concrete', mixed: 'concrete', industrial: 'concrete' };
+  for (const b of net.blocks) if (b.zone && PAVED[b.zone] && !b.reserved && b.tags.some((t) => t.k === 'road')) lot('generic', PAVED[b.zone], b.pts);
+  // the shore's edge: a concrete seawall in town, mangroves where the shore is left natural
+  const mangroveW = (p: Vec) => 22 + (fbm(p[0] / 120, p[1] / 120, 9) + 1) * 14;
+  for (const q of band(g.mainland, () => 3.5, false, (m) => !naturalShore(m))) lot('field', 'concrete', q);
+  for (const q of band(g.mainland, mangroveW, false, naturalShore)) lot('field', 'mangrove', q);
+  for (const i of g.islands) for (const q of band(i.poly, i.natural ? mangroveW : () => 3.5, false)) lot('field', i.natural ? 'mangrove' : 'concrete', q);
+
+  // Ocean Drive's promenade: grass and palms between the road and the sand, a paved walk along the beach
+  for (const p of PARKS) lot('park', 'grass', p);
+  lot('park', 'grass', g.promenade);
+  lot('park', 'grass', g.tipPark);
+  const prom = g.barrier.eastS.filter((p) => p[1] >= OCEAN_DRIVE.y0 && p[1] <= OCEAN_DRIVE.y1);
+  lot('plaza', 'plaza', [...prom.map(([x, y]) => [x - BEACH_W + 3, y] as Vec), ...prom.map(([x, y]) => [x - BEACH_W - 7, y] as Vec).reverse()]);
   for (const b of g.beaches) lot('beach', 'sand', b);
-  // paved ground in the dense centres (kept inland of the shore and the river)
-  for (const p of PAVED) lot('plaza', 'concrete', p);
-  for (const r of rivers) lot('water', 'water', r);
+  lot('plaza', 'concrete', STADIUM);
+  if (opts.streetsOnly) lot('runway', 'asphalt', AIRPORT);
+  for (const p of GOLF) lot('golf', 'grass', p);
   for (const l of g.lakes) lot('water', 'water', l);
 
   const data: MapData = {
     version: 1,
     name: 'city',
-    bounds: { x0: 0, y0: 0, x1: W, y1: W },
+    bounds: { ...WORLD },
     ground: 'water',
     spawn: { x: net.spawnHint[0], y: net.spawnHint[1] },
     nodes: net.nodes,
@@ -74,8 +134,8 @@ export function generateCity(seed = 11): MapData {
     buildings: [],
     props: [],
   };
-  populate(data, net, seed, { airport: AIRPORT, golf: GOLF, parks: PARKS, islands: g.islands });
-  return data;
+  if (!opts.streetsOnly) populate(data, net, seed, { airport: AIRPORT, golf: GOLF, parks: PARKS, islands: g.islands });
+  return Object.assign(data, { net });
 }
 
 /** Footprints are stored clockwise on screen (positive shoelace area with y down). */
@@ -83,4 +143,4 @@ export function clockwise(p: Vec[]): Vec[] {
   return polyArea(p) >= 0 ? p : p.slice().reverse();
 }
 
-export { rectPoly };
+export { rectPoly, cross, dist };

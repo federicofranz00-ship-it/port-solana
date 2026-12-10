@@ -36,6 +36,10 @@ export const MATS: Record<string, Mat> = {
   fence: { color: 0x55595f, alpha: 0.9 },
   wall: { color: 0xa59c8c },
   marsh: { color: 0x5f7448, tex: 'tex_marsh', tile: 8 },
+  mangrove: { color: 0x3b5a33, tex: 'tex_marsh', tile: 6, texAlpha: 0.45 },
+  crops: { color: 0x8c9f50, tex: 'tex_grass', tile: 5, texAlpha: 0.35 },
+  shallows: { color: 0x3197b3, tex: 'tex_water', tile: 8, texAlpha: 0.5 },
+  shoal: { color: 0x4fb0c0, tex: 'tex_water', tile: 8, texAlpha: 0.35 },
   pool: { color: 0x4fc3d9, tex: 'tex_pool', tile: 3 },
   lake: { color: 0x2f6f7a, tex: 'tex_water', tile: 10, tint: 0x8fae9f },
 };

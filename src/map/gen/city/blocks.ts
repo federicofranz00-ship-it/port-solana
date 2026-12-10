@@ -2,8 +2,8 @@ import type { Building, BuildingType, Entrance, Lot, MapData, MapNode, Prop, Roa
 import { Polyline, add, catmullRom, centroid, convexOverlap, dist, mul, norm, pointInPoly, polyArea, rectPoly, right, rng, segDist, sub } from '../../geom';
 import { roadWidth } from '../../build';
 import { PolySet, waterTest } from '../../water';
-import type { Net } from './net';
-import { W, districtAt, type Zone } from './geo';
+import type { Net } from './streets';
+import { WORLD, districtAt, type Zone } from './geo';
 
 /**
  * Everything built along the streets: buildings on every frontage (type and size by district),
@@ -40,6 +40,7 @@ const TYPES: Record<Z, [BuildingType, number][]> = {
   island: [['apartment', 3], ['house', 3], ['store', 1], ['restaurant', 0.6]],
   villas: [['house', 1]],
   rural: [['house', 2], ['warehouse', 1]],
+  farm: [['house', 1], ['warehouse', 1]],
   port: [['warehouse', 5], ['office', 0.5], ['workshop', 1]],
   park: [],
 };
@@ -64,7 +65,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     [island('virginia'), 'park'],
     [island('star'), 'villas'],
     [island('palm'), 'villas'],
-    ...[0, 1, 2, 3, 4].map((i) => [island(`venetian${i}`), 'villas'] as [Vec[], Z]),
+    [island('fisher'), 'villas'],
+    [island('sun'), 'condo'],
+    ...[0, 1, 2, 3].map((i) => [island(`venetian${i}`), 'villas'] as [Vec[], Z]),
   ];
   const zoneAt = (p: Vec): Z => {
     for (const [poly, z] of special) if (pointInPoly(p, poly)) return z;
@@ -92,7 +95,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   const taken = new Hash<Vec[]>(48);
   const onLand = (poly: Vec[]) => {
     const probes = [...poly, centroid(poly)];
-    for (const p of probes) if (p[0] < 30 || p[1] < 30 || p[0] > W - 30 || p[1] > W - 30 || wet(p) || beaches.contains(p) || keep.contains(p)) return false;
+    for (const p of probes) if (p[0] < WORLD.x0 + 30 || p[1] < WORLD.y0 + 30 || p[0] > WORLD.x1 - 30 || p[1] > WORLD.y1 - 30 || wet(p) || beaches.contains(p) || keep.contains(p)) return false;
     return true;
   };
   const blocked = (poly: Vec[], margin: number, land = true) => {
@@ -217,12 +220,12 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   const hospital = withParking('clinic', 64, 40, { floors: 7, name: 'Hospital' }, bigRoad);
 
   const PLACES: [(t: Vec) => boolean, Vec[]][] = [
-    [gasStation, [[5470, 4650], [4720, 2400], [2580, 6400], [4120, 8300], [3380, 10200], [1920, 1300], [5980, 1200], [9380, 1800], [8840, 4300], [4700, 6350], [2560, 9000], [5420, 7100]]],
-    [miniMarket, [[5650, 4800], [6000, 5700], [4300, 6200], [5000, 2600], [3000, 1500], [9200, 6400], [9300, 2600], [2900, 6400], [4400, 9300], [5300, 8300], [8200, 9300], [2200, 8500], [6000, 3800], [3800, 4300]]],
-    [gunShop, [[5250, 4100], [4500, 6700], [2400, 2200], [9000, 6800], [3200, 9600], [5800, 2000]]],
-    [police, [[6000, 5500], [4400, 1900], [2900, 6800], [9250, 6200], [4300, 9000]]],
-    [clinic, [[5500, 3000], [3500, 7000], [9100, 4000], [2300, 9800], [8300, 9600], [3000, 2600], [4800, 5100]]],
-    [hospital, [[5800, 4500], [3600, 8000]]],
+    [gasStation, [[3350, 3050], [2600, 1700], [1700, 4400], [2300, 6200], [1500, -800], [3000, 500], [1100, 1500], [5150, 1500], [2700, 2800], [1500, 5800]]],
+    [miniMarket, [[3200, 3300], [2900, 2300], [2400, 3600], [1800, 1000], [3000, -400], [1000, 5000], [2100, 5300], [5100, 3400], [5300, -800], [1300, 6700], [2600, 4700], [900, 2200]]],
+    [gunShop, [[3100, 2950], [1500, 2400], [2200, 4300], [2200, -400], [1200, 6100]]],
+    [police, [[3300, 2600], [1600, 1200], [2000, 5000], [5100, 2600]]],
+    [clinic, [[3550, 3400], [2500, 1000], [1100, 4500], [2500, 6000], [5150, 500]]],
+    [hospital, [[2900, 2000], [1800, 6300]]],
   ];
   // the first gas station / mini-market / gun shop go nearest the start point
   for (const [place, targets] of PLACES) for (const t of targets) place(t);
@@ -341,15 +344,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
         prop(rand() < 0.5 ? 'bench' : 'bin', add(p, mul(right(t), side * (L.half - 0.9))), Math.atan2(t[1], t[0]));
       }
   }
-  // farm fields and mangroves in the far west
-  for (let x = 60; x < 1280; x += 170 + rand() * 60)
-    for (let y = 7600; y < W - 80; y += 140 + rand() * 50) {
-      const f = clockwise(rectPoly([x + 60, y + 50], 120 + rand() * 40, 80 + rand() * 30, (rand() - 0.5) * 0.1));
-      if (!blocked(f, 2)) addLot(f, 'field', rand() < 0.5 ? 'dirt' : 'grass');
-    }
-  // mangroves around the swamp ponds
+  // mangroves round the wetland pools, west of the town
   for (const l of data.lots) {
-    if (l.kind !== 'water' || l.poly[0][0] > 1300 || Math.abs(polyArea(l.poly)) < 400) continue;
+    if (l.kind !== 'water' || l.poly[0][0] > 300 || Math.abs(polyArea(l.poly)) < 400) continue;
     const c = centroid(l.poly);
     for (let i = 0; i < l.poly.length; i++) {
       if (rand() < 0.35) continue;
@@ -359,8 +356,8 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       if (!wet(q) && !blocked(rectPoly(q, 2, 2), 0)) prop('mangrove', q);
     }
   }
-  for (let i = 0; i < 2600; i++) {
-    const p: Vec = [40 + rand() * 1250, 60 + rand() * 7400];
+  for (let i = 0; i < 5000; i++) {
+    const p: Vec = [WORLD.x0 + 40 + rand() * (300 - WORLD.x0 - 40), WORLD.y0 + 60 + rand() * (WORLD.y1 - WORLD.y0 - 120)];
     const nearWater = wet(add(p, [8, 0])) || wet(add(p, [-8, 0])) || wet(add(p, [0, 8])) || wet(add(p, [0, -8]));
     if (wet(p) || (!nearWater && rand() < 0.6)) continue;
     if (!blocked(rectPoly(p, 2, 2), 0)) prop(nearWater ? 'mangrove' : 'tree', p);
@@ -372,31 +369,34 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   // ======================================================================================================
 
   function airport(poly: Vec[]): void {
-    const [x0, y0] = poly[0], [x1, y1] = poly[2];
+    // the site is a turned rectangle: work in its own frame (u along it, v across, from the centre)
+    const [p0, p1, , p3] = poly;
+    const u = norm(sub(p1, p0)), v = norm(sub(p3, p0)), W = dist(p0, p1), H = dist(p0, p3);
+    const c = mul(add(p0, poly[2]), 0.5), ang = Math.atan2(u[1], u[0]);
+    // (v runs towards the side nearest the town's north, where the gate is)
+    const sv = v[1] < 0 ? 1 : -1;
+    const at = (x: number, y: number): Vec => add(c, add(mul(u, x), mul(v, sv * y)));
+    const rect = (x: number, y: number, w: number, h: number) => clockwise(rectPoly(at(x, y), w, h, ang));
     addLot(poly, 'field', 'grass', false);
-    // two parallel runways, a cross runway, taxiways and aprons
-    const runway = (c: Vec, w: number, h: number, a = 0) => addLot(rectPoly(c, w, h, a), 'runway', 'asphalt', false);
-    runway([(x0 + x1) / 2, y0 + 230], x1 - x0 - 160, 60);
-    runway([(x0 + x1) / 2, y1 - 250], x1 - x0 - 260, 60);
-    runway([(x0 + x1) / 2 + 120, (y0 + y1) / 2], 900, 45, -0.55);
-    addLot(rectPoly([(x0 + x1) / 2, y0 + 330], x1 - x0 - 300, 24), 'parking', 'asphalt', false);
-    addLot(rectPoly([(x0 + x1) / 2, y1 - 350], x1 - x0 - 400, 24), 'parking', 'asphalt', false);
-    const apron: Vec[] = rectPoly([(x0 + x1) / 2, (y0 + y1) / 2 - 10], 700, 180);
-    addLot(apron, 'parking', 'concrete', false);
-    // terminal and hangars along the apron
-    const tc: Vec = [(x0 + x1) / 2, (y0 + y1) / 2 - 150];
-    const term = clockwise(rectPoly(tc, 380, 60));
-    buildings.push({ id: `b${bid++}`, type: 'office', poly: round(term), floors: 3, name: 'Airport terminal', entrances: [{ edge: 2, t: 0.5, kind: 'front' }, { edge: 0, t: 0.3, kind: 'service' }, { edge: 0, t: 0.7, kind: 'service' }] });
-    for (let i = 0; i < 4; i++) {
-      const h = clockwise(rectPoly([x0 + 160 + i * 70, (y0 + y1) / 2 + 40], 56, 46));
-      buildings.push({ id: `b${bid++}`, type: 'warehouse', poly: round(h), floors: 1, name: 'Hangar', entrances: [{ edge: 0, t: 0.5, kind: 'service' }, { edge: 2, t: 0.5, kind: 'front' }] });
+    // the runway and a shorter one beside it, a taxiway, the apron
+    addLot(rect(0, -H / 2 + 120, W - 110, 45), 'runway', 'asphalt', false);
+    addLot(rect(40, -H / 2 + 235, W - 300, 35), 'runway', 'asphalt', false);
+    addLot(rect(0, -H / 2 + 180, W - 200, 20), 'parking', 'asphalt', false);
+    const apronY = H / 2 - 150;
+    addLot(rect(0, apronY, W - 260, 120), 'parking', 'concrete', false);
+    addLot(rect(-80, (apronY + 60 + -H / 2 + 190) / 2, 22, apronY + 60 - (-H / 2 + 190)), 'parking', 'asphalt', false);
+    // the terminal and hangars between the apron and the gate side
+    const termY = H / 2 - 55;
+    const term = rect(60, termY, 300, 50);
+    buildings.push({ id: `b${bid++}`, type: 'office', poly: round(term), floors: 3, name: 'Airport terminal', entrances: [{ edge: 0, t: 0.5, kind: 'front' }, { edge: 2, t: 0.3, kind: 'service' }, { edge: 2, t: 0.7, kind: 'service' }] });
+    for (let i = 0; i < 3; i++) {
+      const h = rect(-W / 2 + 70 + i * 62, termY - 5, 52, 44);
+      buildings.push({ id: `b${bid++}`, type: 'warehouse', poly: round(h), floors: 1, name: 'Hangar', entrances: [{ edge: 0, t: 0.5, kind: 'front' }, { edge: 2, t: 0.5, kind: 'service' }] });
     }
-    // perimeter fence with a gate on the north side
-    const inset = 12;
-    const gx = (x0 + x1) / 2;
-    walls.push({ id: `w${wid++}`, kind: 'fence', pts: [[gx - 15, y0 + inset], [x0 + inset, y0 + inset], [x0 + inset, y1 - inset], [x1 - inset, y1 - inset], [x1 - inset, y0 + inset], [gx + 15, y0 + inset]] });
-    // a driveway from the gate to the terminal
-    addLot(rectPoly([gx, (y0 + inset + tc[1] - 30) / 2], 22, tc[1] - 30 - y0 - inset + 30), 'parking', 'asphalt', false);
+    // perimeter fence, open at a gate on the gate side; a car park outside the terminal
+    const e = 10;
+    walls.push({ id: `w${wid++}`, kind: 'fence', pts: [at(220, H / 2 - e), at(W / 2 - e, H / 2 - e), at(W / 2 - e, -H / 2 + e), at(-W / 2 + e, -H / 2 + e), at(-W / 2 + e, H / 2 - e), at(250, H / 2 - e)] });
+    addLot(rect(235, H / 2 - 30, 30, 50), 'parking', 'asphalt', false);
     reserve(poly);
   }
 
@@ -459,7 +459,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       }
     }
     // palms behind the beach
-    for (const L of lines.filter((x) => x.r.name === 'Beach Avenue' || x.r.name === 'Shore Drive'))
+    for (const L of lines.filter((x) => x.r.name === 'Ocean Drive'))
       for (let s = 10; s < L.line.length - 10; s += 18) {
         const { p, t } = L.line.at(s);
         for (const side of [1, -1]) {

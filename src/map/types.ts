@@ -82,7 +82,11 @@ export type Surface =
   | 'sand'
   | 'water'
   | 'asphalt'
-  | 'marsh';
+  | 'marsh'
+  | 'mangrove'
+  | 'crops'
+  | 'shallows'
+  | 'shoal';
 
 /**
  * `land` lots are dry land on a map whose ground is water (coast, islands); `water` lots are rivers,

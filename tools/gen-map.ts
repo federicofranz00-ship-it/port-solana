@@ -2,18 +2,22 @@
  * Generates the city into public/maps/city.json.
  *   npm run gen:map            (refuses to overwrite an edited map)
  *   npm run gen:map -- --force (regenerate from scratch)
+ *   add --streets for streets and ground only (no buildings or props)
+ *   add --out file to write somewhere else
  */
 import { existsSync, writeFileSync } from 'node:fs';
 import { generateCity } from '../src/map/gen/city/index.ts';
 import { buildMap } from '../src/map/build.ts';
 
-const out = 'public/maps/city.json';
+const oi = process.argv.indexOf('--out');
+const out = oi > 0 ? process.argv[oi + 1] : 'public/maps/city.json';
 if (existsSync(out) && !process.argv.includes('--force')) {
   console.error(`${out} exists (it may have editor changes). Use --force to regenerate.`);
   process.exit(1);
 }
 const t0 = performance.now();
-const map = generateCity();
+const { net: _net, ...map } = generateCity(11, { streetsOnly: process.argv.includes('--streets') });
+void _net;
 const t1 = performance.now();
 const geo = buildMap(map);
 const t2 = performance.now();

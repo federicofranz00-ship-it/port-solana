@@ -17,7 +17,7 @@ const geo = buildMap(map);
 const [x0, y0, x1, y1] = nums.length >= 4 ? nums : [map.bounds.x0, map.bounds.y0, map.bounds.x1, map.bounds.y1];
 const ppm = nums[4] ?? Math.min(4, 2000 / (x1 - x0));
 const COL: Record<string, string> = {
-  grass: '#6b8f42', dirt: '#8f7a58', concrete: '#b3ada2', plaza: '#cdbfa6', parking: '#4a4a4e', sand: '#e2cf9c', water: '#2b86a8', pool: '#4fc3d9', lake: '#2f6f7a', marsh: '#5e7446', barrier: '#c9c4b8', fence: '#55595f', wall: '#a59c8c',
+  grass: '#6b8f42', dirt: '#8f7a58', concrete: '#b3ada2', plaza: '#cdbfa6', parking: '#4a4a4e', sand: '#e2cf9c', water: '#2b86a8', pool: '#4fc3d9', lake: '#2f6f7a', marsh: '#5e7446', mangrove: '#3b5a33', crops: '#8c9f50', shallows: '#3197b3', shoal: '#4fb0c0', barrier: '#c9c4b8', fence: '#55595f', wall: '#a59c8c',
   asphalt: '#38383d', alley: '#4a4542', sidewalk: '#c8c2b5', curb: '#e8e4da', mark_white: '#f3f1ea', mark_yellow: '#f1c33c', shadow: 'rgba(10,12,20,0.3)',
 };
 const P = (pts: [number, number][]) => pts.map(([x, y]) => `${((x - x0) * ppm).toFixed(1)},${((y - y0) * ppm).toFixed(1)}`).join(' ');
