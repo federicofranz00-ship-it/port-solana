@@ -53,6 +53,8 @@ export interface CombatHud {
   reload: number;
   /** 0..1 red flash after a hit. */
   hurt: number;
+  /** Sprites of the attachments on the gun in hand. */
+  mods?: string[];
 }
 
 export interface WheelHud {
@@ -90,6 +92,8 @@ export interface ShopLine {
   /** Shown instead of the count (e.g. "fitted"), and the line can't be bought. */
   note?: string;
   off?: boolean;
+  /** Sprite to picture it (assets/sprites/<icon>.png). */
+  icon?: string;
 }
 
 export type ShopTab = 'sell' | 'buy' | 'mods';

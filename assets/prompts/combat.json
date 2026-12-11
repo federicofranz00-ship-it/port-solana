@@ -136,6 +136,76 @@
         "lengthMeters": 11.5,
         "pxPerMeter": 64
       }
+    },
+    {
+      "id": "att_suppressor",
+      "aspect": "16:9",
+      "prompt": "A gun attachment sprite for a top-down game: a long matte black cylindrical suppressor (silencer), threaded mount end on the LEFT, flat front cap with the bore hole on the RIGHT, faint machined rings along the tube, pointing to the RIGHT. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.17,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_scope",
+      "aspect": "16:9",
+      "prompt": "A gun attachment sprite for a top-down game: a black rifle telescopic sight, rubber eyepiece on the LEFT, wider objective lens bell on the RIGHT with a faint blue lens glint, two ring mounts with a rail clamp underneath, adjustment turret on top in the middle. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 80 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.28,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_reddot",
+      "aspect": "1:1",
+      "prompt": "A gun attachment sprite for a top-down game: a compact red dot reflex sight, a small boxy black housing with a rail clamp underneath and a tinted lens window showing a tiny red dot, facing to the RIGHT. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 70 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.07,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_mag_ext",
+      "aspect": "9:16",
+      "prompt": "A gun attachment sprite for a top-down game: an extended straight pistol magazine, long narrow black box magazine standing upright, top lips with a brass round visible at the TOP, wider base plate at the BOTTOM, slightly angled back. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 80 percent of the frame height.",
+      "post": {
+        "heightMeters": 0.2,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_mag_rifle",
+      "aspect": "9:16",
+      "prompt": "A gun attachment sprite for a top-down game: a long curved black polymer rifle magazine standing upright, feed lips at the TOP, the body curving forward toward the RIGHT as it goes down, ribbed sides, base plate at the BOTTOM. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 80 percent of the frame height.",
+      "post": {
+        "heightMeters": 0.27,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_shell_carrier",
+      "aspect": "16:9",
+      "prompt": "A gun attachment sprite for a top-down game: a side-saddle shotgun shell carrier, a flat black plate holding a horizontal row of six red shotgun shells side by side, standing upright, brass bases at the BOTTOM. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 70 percent of the frame width.",
+      "post": {
+        "lengthMeters": 0.13,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
+    },
+    {
+      "id": "att_grip",
+      "aspect": "1:1",
+      "prompt": "A gun attachment sprite for a top-down game: a vertical foregrip, a black ribbed polymer handle hanging straight DOWN from a short rail clamp at the TOP, finger grooves on the front. Lying flat and perfectly horizontal on a table, seen from DIRECTLY ABOVE in the same flat profile as a gun lying on its side, matte black gunmetal with subtle machined detail. Only the object, no gun, no hands, centered. Filling about 70 percent of the frame height.",
+      "post": {
+        "heightMeters": 0.11,
+        "pxPerMeter": 500
+      },
+      "kind": "sprite"
     }
   ]
 }

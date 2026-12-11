@@ -23,6 +23,14 @@ export const MODS: Record<ModId, ModDef> = {
 
 export const MOD_ORDER: ModId[] = ['suppressor', 'ext_mag', 'scope', 'grip'];
 
+/** The sprite that pictures this attachment for this gun (shop list, HUD). */
+export function modIcon(w: WeaponId, m: ModId): string {
+  if (m === 'suppressor') return 'att_suppressor';
+  if (m === 'scope') return w === 'rifle' ? 'att_scope' : 'att_reddot';
+  if (m === 'grip') return 'att_grip';
+  return w === 'shotgun' ? 'att_shell_carrier' : w === 'rifle' ? 'att_mag_rifle' : 'att_mag_ext';
+}
+
 /** Attachments fitted to the player's guns (saved with the game). */
 export const fitted: Partial<Record<WeaponId, ModId[]>> = {};
 

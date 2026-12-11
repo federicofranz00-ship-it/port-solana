@@ -10,7 +10,7 @@ import { Grid } from '../inventory/grid';
 import { item } from '../inventory/items';
 import { cashCarried, payCash } from '../game/respawn';
 import { uiStore, shopActions, type ShopHud, type ShopLine, type ShopTab } from '../ui/store';
-import { MODS, MOD_ORDER, fit, hasMod, type ModId } from '../combat/mods';
+import { MODS, MOD_ORDER, fit, hasMod, modIcon, type ModId } from '../combat/mods';
 import { WEAPONS, WEAPON_ORDER, type WeaponId } from '../combat/weapons';
 import type { Ped } from '../peds/peds';
 import { canSee } from '../combat/ai';
@@ -806,7 +806,7 @@ export class Crime {
           const price = MODS[m].fits[w];
           if (price === undefined) continue;
           const on = hasMod(w, m), own = inventory.count(w) > 0;
-          mods.push({ id: `mod:${w}:${m}`, name: `${MODS[m].name}: ${gunName(w)}`, qty: 0, price, desc: MODS[m].desc, note: on ? 'fitted' : own ? '' : 'need the gun', off: on || !own });
+          mods.push({ id: `mod:${w}:${m}`, name: `${MODS[m].name}: ${gunName(w)}`, qty: 0, price, desc: MODS[m].desc, note: on ? 'fitted' : own ? '' : 'need the gun', off: on || !own, icon: modIcon(w, m) });
         }
     const tabs: ShopTab[] = selling ? ['sell', 'buy'] : s.kind === 'gun' ? ['buy', 'mods'] : ['buy'];
     const hud: ShopHud = {

@@ -188,6 +188,7 @@ export function ShopView({ s }: { s: ShopHud }) {
         {list.length === 0 && <div class="shop-empty">{s.tab === 'sell' ? 'Nothing they want.' : 'Nothing for sale.'}</div>}
         {list.map((l) => (
           <div class="shop-row" key={l.id} title={l.desc}>
+            {l.icon && <img class="ic" src={`${import.meta.env.BASE_URL}assets/sprites/${l.icon}.png`} onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />}
             <span class="n">{l.name}</span>
             <span class="q">{s.tab === 'sell' ? `×${l.qty}` : l.note !== undefined ? l.note : l.qty ? `have ${l.qty}` : ''}</span>
             <span class="p">${l.price.toLocaleString()}</span>

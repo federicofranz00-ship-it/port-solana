@@ -9,7 +9,7 @@ import { item } from '../inventory/items';
 import { uiStore } from '../ui/store';
 import { toLocal } from '../vehicles/vehicle';
 import { WEAPONS, WEAPON_ORDER, type WeaponDef, type WeaponId } from './weapons';
-import { fitted, withMods } from './mods';
+import { fitted, modIcon, withMods } from './mods';
 
 /**
  * Health, armour and weapons for everyone (Step 9).
@@ -112,7 +112,7 @@ export class Combat {
       a.swingAt = -1;
     }
     if (a.npc && a.mag[id] === undefined) a.mag[id] = WEAPONS[id].mag;
-    this.game.ecs.get(e, 'rig')?.setWeapon(id === 'fists' ? null : id, WEAPONS[id].hold);
+    this.game.ecs.get(e, 'rig')?.setWeapon(id === 'fists' ? null : id, WEAPONS[id].hold, a.npc ? [] : (fitted[id] ?? []));
   }
 
   /** Give an NPC a weapon in hand (bottomless spare ammo). */
@@ -657,6 +657,8 @@ export class Combat {
     }
     if (input.pressed('reload')) this.reload(p);
 
+    // attachments bought or loaded since the gun was drawn (no-op when nothing changed)
+    if (a.weapon !== 'fists') this.game.ecs.get(p, 'rig')?.setWeapon(a.weapon, WEAPONS[a.weapon].hold, fitted[a.weapon] ?? []);
     let def = this.defOf(p, a.weapon);
     // where the player (or their car) is, and where they aim
     const { p: P } = this.shooterPos(p);
@@ -757,7 +759,8 @@ export class Combat {
         hp: Math.max(0, h.hp) / h.max,
         armor: h.armor / 100,
         weapon: def.id,
-        name: def.name + (fitted[def.id]?.length ? ` +${fitted[def.id]!.length}` : ''),
+        name: def.name,
+        mods: fitted[def.id]?.map((m) => modIcon(def.id, m)),
         mag: def.melee ? -1 : (a.mag[def.id] ?? 0),
         magSize: def.mag,
         reserve: def.ammo ? inventory.count(def.ammo) : 0,

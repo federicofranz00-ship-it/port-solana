@@ -311,6 +311,7 @@ kbd {
 .vitals { position: fixed; right: 14px; bottom: 240px; width: 190px; pointer-events: none; z-index: 5; font-family: system-ui, sans-serif; color: #f2efe6; }
 .vit-weapon { display: flex; align-items: center; gap: 6px; height: 30px; margin-bottom: 4px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .vit-weapon img { height: 26px; max-width: 64px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.vit-weapon img.vit-mod { height: 16px; max-width: 34px; opacity: 0.9; }
 .vit-name { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.85; }
 .vit-ammo { margin-left: auto; font: 600 13px ui-monospace, monospace; }
 .vit-ammo b { font-size: 18px; }
@@ -404,6 +405,7 @@ kbd {
 .shop-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .shop-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; background: rgba(255,255,255,0.03); border-radius: 5px; font-size: 13px; }
 .shop-row .n { flex: 1; }
+.shop-row .ic { width: 40px; height: 22px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7)); }
 .shop-row .q { color: #9aa0aa; min-width: 52px; text-align: right; }
 .shop-row .p { color: #40e070; min-width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
 .shop-empty { color: #9aa0aa; font-size: 13px; padding: 10px; text-align: center; }

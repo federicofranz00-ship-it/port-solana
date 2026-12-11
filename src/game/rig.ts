@@ -47,6 +47,19 @@ export type HoldStyle = 'pistol' | 'long' | 'knife' | 'bat';
 /** Held-weapon length in rig meters (the rig is drawn at HUMAN_SCALE). */
 const WEAPON_LEN: Record<string, number> = { pistol: 0.2, smg: 0.4, shotgun: 0.74, rifle: 0.78, knife: 0.2, bat: 0.78 };
 
+/**
+ * Where attachments sit on each gun, in metres from the hand (the gun points +x): the muzzle (a
+ * suppressor screws on there) and the middle of the top rail (scope or red dot), plus the bore's
+ * small sideways offset in the art. Seen from above only these two show; a magazine or a grip
+ * hangs under the gun, out of sight.
+ */
+const MOUNT: Record<string, { muzzle: number; bore: number; rail: number; sup: number; optic: 'att_scope' | 'att_reddot' }> = {
+  pistol: { muzzle: 0.14, bore: 0, rail: 0.0, sup: 0.13, optic: 'att_reddot' },
+  smg: { muzzle: 0.28, bore: 0.001, rail: 0.05, sup: 0.16, optic: 'att_reddot' },
+  rifle: { muzzle: 0.546, bore: -0.006, rail: 0.1, sup: 0.17, optic: 'att_scope' },
+};
+const OPTIC_LEN = { att_scope: 0.28, att_reddot: 0.07 };
+
 interface Part {
   node: Container;
   w: number;
@@ -144,12 +157,13 @@ export class CharacterRig {
     this.pants = o.pants;
   }
 
-  /** The weapon in hand (null: empty-handed). */
-  setWeapon(id: string | null, hold: HoldStyle | null): void {
-    if (id === this.weaponId) return;
-    this.weaponNode?.destroy();
+  /** The weapon in hand (null: empty-handed), with any attachments fitted to it. */
+  setWeapon(id: string | null, hold: HoldStyle | null, mods: readonly string[] = []): void {
+    const key = id ? `${id}|${[...mods].sort().join(',')}` : '';
+    if (key === this.weaponId) return;
+    this.weaponNode?.destroy({ children: true });
     this.weaponNode = null;
-    this.weaponId = id ?? '';
+    this.weaponId = key;
     this.hold = id ? hold : null;
     if (!id) return;
     const len = WEAPON_LEN[id] ?? 0.3;
@@ -170,8 +184,38 @@ export class CharacterRig {
       g.scale.set(0.01);
       node = g;
     }
+    const m = MOUNT[id];
+    if (m && mods.length) {
+      const box = new Container();
+      box.addChild(node);
+      if (mods.includes('scope')) box.addChild(this.attachment(m.optic, OPTIC_LEN[m.optic], m.rail, 0, 0.5));
+      if (mods.includes('suppressor')) box.addChild(this.attachment('att_suppressor', m.sup, m.muzzle - 0.01, m.bore, 0));
+      node = box;
+    }
     this.weaponNode = node;
     this.body.addChild(node);
+  }
+
+  /** One attachment, `len` metres long along the gun, its anchor (0 back end, 0.5 middle) at (x, y). */
+  private attachment(art: 'att_suppressor' | 'att_scope' | 'att_reddot', len: number, x: number, y: number, ax: number): Container {
+    const tex = this.art?.sprite(art);
+    if (tex) {
+      const sp = new Sprite(tex);
+      sp.anchor.set(ax, 0.5);
+      sp.scale.set(len / tex.width);
+      sp.position.set(x, y);
+      return sp;
+    }
+    // drawn stand-ins (at 100x) until the art exists
+    const g = new Graphics();
+    const L = len * 100;
+    const x0 = -ax * L;
+    if (art === 'att_suppressor') g.roundRect(x0, -1.6, L, 3.2, 1.4).fill(0x26272b).rect(x0 + L * 0.15, -1.6, 0.5, 3.2).fill(0x3a3c42).rect(x0 + L * 0.55, -1.6, 0.5, 3.2).fill(0x3a3c42);
+    else if (art === 'att_scope') g.roundRect(x0, -1.5, L, 3, 1.2).fill(0x1d1e22).roundRect(x0 + L * 0.78, -2, L * 0.22, 4, 1.4).fill(0x1d1e22).circle(x0 + L * 0.5, 0, 1.8).fill(0x2e3036).rect(x0 + L - 0.6, -1.4, 0.6, 2.8).fill(0x4f7fa8);
+    else g.roundRect(x0, -1.7, L, 3.4, 0.8).fill(0x202125).rect(x0 + L * 0.6, -1.1, L * 0.3, 2.2).fill(0x6b3b3b);
+    g.scale.set(0.01);
+    g.position.set(x, y);
+    return g;
   }
 
   /** Melee weapon swing (bat: wide arc; knife: quick stab). */
