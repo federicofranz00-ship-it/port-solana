@@ -193,7 +193,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div>Gun on a store clerk: hold-up · <kbd>E</kbd> register, safe · <kbd>Q</kbd> at an ATM: skimmer · <kbd>W</kbd> in a parked car: hotwire</div>
       <div><kbd>E</kbd> at an ATM: bank · at a store counter: buy, try on clothes · safehouse (H): sleep to save, park cars in its garage</div>
       <div>Wanted: break line of sight and leave the search zone, or respray at a garage (<kbd>Q</kbd>)</div>
-      <div><kbd>M</kbd> map and GPS · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> weapons, <kbd>F8</kbd>/<kbd>F9</kbd> wanted)</div>
+      <div><kbd>M</kbd> map and GPS (double-click to teleport) · <kbd>Esc</kbd> pause · <kbd>F3</kbd> debug (<kbd>F7</kbd> weapons, <kbd>F8</kbd>/<kbd>F9</kbd> wanted)</div>
       <div class="muted">Gamepad supported</div>
     </div>
   );

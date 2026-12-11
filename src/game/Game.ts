@@ -30,6 +30,7 @@ import { Peds } from '../peds/peds';
 import { Combat } from '../combat/combat';
 import { Police } from '../police/police';
 import { respawn } from './respawn';
+import { teleport } from './teleport';
 import { Levels } from './levels';
 import { WEAPON_ORDER, WEAPONS } from '../combat/weapons';
 
@@ -121,6 +122,7 @@ export class Game {
     this.peds = new Peds(this);
     this.police = new Police(this);
     this.minimap = new Minimap(mount, this.map.geo, this.traffic.graph);
+    this.minimap.onTeleport = (p) => teleport(this, p);
     this.crime = new Crime(this);
     this.economy = new Economy(this);
     this.minimap.setMarkers([...this.crime.markers(), ...this.economy.markers()]);

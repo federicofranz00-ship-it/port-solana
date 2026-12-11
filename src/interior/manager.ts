@@ -208,6 +208,11 @@ export class InteriorManager {
     inst.setInteriorDoors(true);
   }
 
+  /** Out of whatever building the player is in, whichever floor (for a teleport). */
+  exit(): void {
+    if (this.current) this.leave();
+  }
+
   private leave(): void {
     const inst = this.current!;
     this.current = null;

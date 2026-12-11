@@ -54,7 +54,8 @@ const ROUTE = '#c77dff';
 /**
  * North-up circular minimap in the bottom-right corner. The whole district is drawn once into an
  * offscreen canvas; each frame copies the window around the player and draws a facing arrow.
- * M opens the full map, where a click sets a GPS waypoint; the route is drawn on both. The wheel
+ * M opens the full map, where a click sets a GPS waypoint (the route is drawn on both) and a
+ * double-click teleports. The wheel
  * zooms either map; the full map also pans by dragging.
  */
 export class Minimap {
@@ -80,6 +81,9 @@ export class Minimap {
   private drag: { x: number; y: number; c: Vec; moved: boolean } | null = null;
   private detail: { cv: HTMLCanvasElement; x0: number; y0: number; x1: number; y1: number; ppm: number } | null = null;
   private detailTimer = 0;
+  /** Double-click on the full map: called with the world point (the game moves the player). */
+  onTeleport: ((p: Vec) => void) | null = null;
+  private lastClick: { t: number; x: number; y: number; prev: Vec | null } | null = null;
 
   /** A sharper map of the area around the player, redrawn when they get near its edge. */
   private localAround(x: number, y: number): { cv: HTMLCanvasElement; x0: number; y0: number } | null {
@@ -135,6 +139,17 @@ export class Minimap {
       if (!d || d.moved || !this.bigOpen || e.button !== 0) return;
       const w = this.fromBig(e.offsetX * this.dpr, e.offsetY * this.dpr);
       if (e.target !== this.big) return;
+      // a second click on the same spot: teleport there (and undo what the first click did)
+      const lc = this.lastClick;
+      const now = performance.now();
+      if (lc && now - lc.t < 400 && Math.hypot(e.clientX - lc.x, e.clientY - lc.y) < 8 && this.onTeleport) {
+        this.lastClick = null;
+        this.setWaypoint(lc.prev);
+        this.toggleBig(false);
+        this.onTeleport(w);
+        return;
+      }
+      this.lastClick = { t: now, x: e.clientX, y: e.clientY, prev: this.waypoint };
       if (this.waypoint && Math.hypot(w[0] - this.waypoint[0], w[1] - this.waypoint[1]) < 12 / Math.sqrt(this.bigZoom)) this.setWaypoint(null);
       else this.setWaypoint(w);
       this.drawBig();
@@ -252,7 +267,7 @@ export class Minimap {
     ctx.font = `${13 * this.dpr}px system-ui, sans-serif`;
     ctx.fillStyle = '#c8ccd4';
     ctx.textAlign = 'center';
-    ctx.fillText('Click to set a waypoint  ·  right-click or click the pin to clear  ·  scroll to zoom, drag to move  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
+    ctx.fillText('Click to set a waypoint  ·  double-click to teleport  ·  right-click or click the pin to clear  ·  scroll to zoom, drag to move  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
   }
 
   /**
