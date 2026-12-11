@@ -28,7 +28,10 @@ const CASE_S = 6;
 const CAM_RANGE = 14;
 const CAM_FOV = 1.0; // half angle
 
-const REGISTER: Record<string, [number, number]> = { convenience: [250, 600], liquor: [350, 800], gas: [200, 500], gun: [500, 1100] };
+const REGISTER: Record<string, [number, number]> = {
+  convenience: [250, 600], liquor: [350, 800], gas: [200, 500], gun: [500, 1100],
+  jewelry: [1500, 4000], pharmacy: [300, 700], bank: [4000, 9000], fastfood: [150, 400], electronics: [600, 1400],
+};
 
 interface Cam {
   /** Local (plan) position and facing, world position. */
@@ -218,7 +221,7 @@ export class Crime {
     const plan = this.game.interiors?.instances().find((i) => i.b.id === st.b.id && i.level === 0)?.plan ?? planInterior(st.b, 0);
     st.plan = plan;
     const f = plan.frame;
-    const counter = plan.items.find((i) => i.type === 'store_counter');
+    const counter = plan.items.find((i) => i.type === 'store_counter' || i.type === 'teller_counter');
     if (counter) st.counter = toWorld(f, counter.c);
     const safe = plan.items.find((i) => i.type === 'safe');
     if (safe) {
@@ -440,7 +443,8 @@ export class Crime {
   private storeOffers(st: Store, p: Vec): void {
     const I = this.game.interactions;
     // an ordinary customer: the clerk sells
-    if (st.counter && !st.hold && st.register !== 'open' && this.clerkAt(st)) {
+    const sells = st.kind === 'gun' || st.kind === 'convenience' || st.kind === 'liquor' || st.kind === 'gas' || st.kind === 'pharmacy' || st.kind === 'fastfood';
+    if (sells && st.counter && !st.hold && st.register !== 'open' && this.clerkAt(st)) {
       const d = Math.hypot(p[0] - st.counter[0], p[1] - st.counter[1]);
       const kind: ShopKind = st.kind === 'gun' ? 'gun' : 'store';
       if (d < 2.2 && !this.game.input.held('aim'))
@@ -602,7 +606,7 @@ export class Crime {
       const safe = plan.items.find((i) => i.type === 'safe');
       if (safe) g.rect(safe.c[0] - 0.45, safe.c[1] - 0.45, 0.9, 0.9).stroke({ width: 0.05, color: 0xffd34d, alpha: 0.9 });
     }
-    const counter = plan.items.find((i) => i.type === 'store_counter');
+    const counter = plan.items.find((i) => i.type === 'store_counter' || i.type === 'teller_counter');
     if (counter && st.register === 'open') g.circle(counter.c[0], counter.c[1], 0.7).fill({ color: 0x40e070, alpha: 0.18 });
     for (const c of st.cams!) {
       g.rect(c.l[0] - 0.12, c.l[1] - 0.12, 0.24, 0.24).fill(c.broken ? 0x3a3a3a : 0x24272d);

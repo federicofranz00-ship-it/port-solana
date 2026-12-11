@@ -95,6 +95,32 @@ export const ITEMS = {
   ironing_board: { w: 1.4, d: 0.4, collide: true, color: 0x9ab8d8 },
   // medical
   exam_bed: { w: 0.8, d: 1.9, collide: true, color: 0xdde8ee },
+  // jewellery, electronics, clothing
+  jewel_case: { w: 1.6, d: 0.7, collide: true, color: 0x9fc4d8 },
+  tv_wall: { w: 2.4, d: 0.45, collide: true, color: 0x1e2228, tall: true },
+  display_table: { w: 1.6, d: 0.9, collide: true, color: 0xe8e4dc },
+  clothes_rack: { w: 1.6, d: 0.6, collide: true, color: 0x8a6a9a, tall: true },
+  // fast food
+  ff_booth: { w: 1.8, d: 1.5, collide: true, color: 0xc8402e },
+  fryer: { w: 1.2, d: 0.8, collide: true, color: 0x9aa0a6 },
+  soda_fountain: { w: 1.0, d: 0.6, collide: true, color: 0x3a3a40 },
+  // bank
+  teller_counter: { w: 4.0, d: 0.9, collide: true, color: 0x8a6a48 },
+  atm: { w: 0.8, d: 0.6, collide: true, color: 0x4a5a6a, tall: true },
+  vault_door: { w: 1.8, d: 0.5, collide: true, color: 0x7a8088, tall: true },
+  // nightclub
+  dance_floor: { w: 4.5, d: 4.5, collide: false, color: 0x6a3aa8, floor: true },
+  dj_booth: { w: 2.2, d: 1.0, collide: true, color: 0x22222a },
+  // gym
+  dumbbell_rack: { w: 1.8, d: 0.6, collide: true, color: 0x3a3a40 },
+  lockers: { w: 1.8, d: 0.5, collide: true, color: 0x5a7a9a, tall: true },
+  // laundromat, barber
+  dryer: { w: 0.75, d: 0.75, collide: true, color: 0xdadcde, tall: true },
+  barber_chair: { w: 0.75, d: 0.8, collide: true, color: 0xa83a32 },
+  barber_station: { w: 1.1, d: 0.45, collide: true, color: 0xd8d0c4 },
+  // mall
+  kiosk: { w: 2.2, d: 1.4, collide: true, color: 0xd8b86a },
+  mall_bench: { w: 1.8, d: 0.55, collide: true, color: 0x8a6a4a },
 } satisfies Record<string, ItemSpec>;
 
 export type ItemType = keyof typeof ITEMS;

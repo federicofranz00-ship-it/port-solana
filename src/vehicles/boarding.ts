@@ -8,6 +8,7 @@ import type { VehicleManager } from './manager';
 import { toLocal, toWorld, type Vehicle } from './vehicle';
 import { inventory } from '../inventory/inventory';
 import { STORAGE_NAME, storageDef, storageVerb } from '../inventory/storage';
+import { teleport } from '../game/teleport';
 
 /**
  * Getting in and out of cars, for the player.
@@ -62,10 +63,40 @@ export class Boarding {
       const pt = ecs.req(this.player, 'transform');
       side = toLocal(t.x, t.y, t.angle, [pt.x, pt.y])[1] >= 0 ? 1 : -1;
     }
-    const out = toWorld(t.x, t.y, t.angle, [mid + 0.15, side * (v.model.width / 2 + 0.5)]);
+    let out = toWorld(t.x, t.y, t.angle, [mid + 0.15, side * (v.model.width / 2 + 0.5)]);
     const drv = v.model.doors[0];
     const seat = toWorld(t.x, t.y, t.angle, drv.seat ?? [0.1, -0.38]);
+    if (v.model.boat) {
+      // boats: stepped onto from the shore, and off onto it
+      const pt = this.player !== undefined ? ecs.get(this.player, 'transform') : undefined;
+      const from: Vec = this.driving || this.phase.startsWith('exit') || !pt ? seat : [pt.x, pt.y];
+      out = this.shoreSpot(e, from) ?? out;
+    }
     return { out, seat, angle: t.angle };
+  }
+
+  /** The dry spot beside a boat's hull nearest to `from` (within a couple of metres of it), if any. */
+  shoreSpot(e: Entity, from: Vec): Vec | null {
+    const { ecs } = this.game;
+    const v = ecs.get(e, 'vehicle');
+    const t = ecs.get(e, 'transform');
+    if (!v || !t) return null;
+    const L = v.model.length, W = v.model.width;
+    let best: Vec | null = null, bd = Infinity;
+    for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * Math.PI * 2;
+      for (const off of [0.7, 1.3, 2.1, 3]) {
+        const p = toWorld(t.x, t.y, t.angle, [Math.cos(a) * (L / 2 + off), Math.sin(a) * (W / 2 + off)]);
+        if (this.mgr.surface.kind(p[0], p[1]) === 'water') continue;
+        // a little way onto the land, clear of the shore line
+        const q = toWorld(t.x, t.y, t.angle, [Math.cos(a) * (L / 2 + off + 0.5), Math.sin(a) * (W / 2 + off + 0.5)]);
+        if (this.mgr.surface.kind(q[0], q[1]) === 'water') break;
+        const d = Math.hypot(q[0] - from[0], q[1] - from[1]);
+        if (d < bd) (bd = d), (best = q);
+        break;
+      }
+    }
+    return best;
   }
 
   // --- on foot: what can the player do with nearby cars ------------------------------------
@@ -119,7 +150,7 @@ export class Boarding {
         else
           this.game.interactions.offer({
             id: `enter-${e}`,
-            label: v.driver !== null ? `${v.model.bike ? 'Knock off' : 'Carjack'} the ${name}` : `${v.model.bike ? 'Get on' : 'Get in'} the ${name}`,
+            label: v.driver !== null ? `${v.model.bike ? 'Knock off' : v.model.boat ? 'Take over' : 'Carjack'} the ${name}` : `${v.model.bike ? 'Get on' : v.model.boat ? 'Board' : 'Get in'} the ${name}`,
             button: 'interact',
             dist: bd,
             run: () => this.start(e, best),
@@ -323,7 +354,8 @@ export class Boarding {
           const { out } = this.points(e, d);
           const t = ecs.req(e, 'transform');
           const side = v.model.doors[d].side;
-          const throwTo = toWorld(t.x, t.y, t.angle, [0, side * (v.model.width / 2 + 1.4)]);
+          // off a boat the helmsman lands on the shore beside it
+          const throwTo = v.model.boat ? out : toWorld(t.x, t.y, t.angle, [0, side * (v.model.width / 2 + 1.4)]);
           unseatNpc(this.game, drv, throwTo[0], throwTo[1], t.angle);
           ecs.get(drv, 'rig')?.fall(1.4);
           const npc = ecs.get(drv, 'npc');
@@ -375,8 +407,10 @@ export class Boarding {
         break;
       case 'driving':
       case 'stopping': {
-        if (input.pressed('interact')) {
-          if (v.speed > BAIL_SPEED) this.eject(false);
+        if (input.pressed('interact') && v.model.boat && !this.shoreSpot(e, this.points(e, 0).seat)) {
+          this.game.interactions.toast('Bring it alongside the shore to get off.');
+        } else if (input.pressed('interact')) {
+          if (v.speed > BAIL_SPEED && !v.model.boat) this.eject(false);
           else if (this.phase === 'driving') (this.phase = 'stopping'), (this.t = 0);
           // pressing again while pulling up, or the car on fire: dive out now
           else this.eject(false);
@@ -470,7 +504,14 @@ export class Boarding {
     const t = ecs.req(e, 'transform');
     const vb = ecs.req(e, 'body').getLinearVelocity();
     const side = -1;
-    const out = toWorld(t.x, t.y, t.angle, [0.1, side * (v.model.width / 2 + 0.6)]);
+    let out = toWorld(t.x, t.y, t.angle, [0.1, side * (v.model.width / 2 + 0.6)]);
+    // off a boat: onto the shore if it is in reach, otherwise swim for the nearest dry land
+    let swim = false;
+    if (v.model.boat) {
+      const s = this.shoreSpot(e, [t.x, t.y]);
+      if (s) out = s;
+      else swim = true;
+    }
     const n: Vec = [Math.cos(t.angle - Math.PI / 2), Math.sin(t.angle - Math.PI / 2)];
     body.setActive(true);
     body.setPosition({ x: out[0], y: out[1] });
@@ -486,6 +527,7 @@ export class Boarding {
     v.controls.throttle = 0;
     this.game.camera.shake(blast ? 0.6 : 0.25);
     this.reset();
+    if (swim) teleport(this.game, out);
   }
 
   private reset(): void {

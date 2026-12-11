@@ -84,8 +84,9 @@ export class Combat {
   private time = 0;
 
   constructor(private game: Game) {
-    this.tracerG.zIndex = 30;
-    this.aimG.zIndex = 31;
+    // above interiors (their floors and the dimmed city sit at 34-38)
+    this.tracerG.zIndex = 44;
+    this.aimG.zIndex = 45;
     game.objectLayer.addChild(this.tracerG, this.aimG);
     inventory.onUse = (id) => this.useItem(id);
   }

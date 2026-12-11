@@ -34,6 +34,10 @@ const BUILDING: Partial<Record<Building['type'], string>> = {
   gas_store: '#d39a2e',
   police: '#3b6fc0',
   clinic: '#d8d8d8',
+  bank: '#3a9a5a',
+  jewelry: '#c9a43a',
+  mall: '#b07ad0',
+  nightclub: '#9a3ab0',
 };
 
 /** Overview pixels per meter (the whole map is pre-rendered once). */

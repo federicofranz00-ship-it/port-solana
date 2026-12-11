@@ -21,7 +21,7 @@ const TOOLS: [Tool, string, string][] = [
   ['spawn', 'Spawn', 'S'],
 ];
 
-const BUILDING_TYPES: BuildingType[] = ['house', 'apartment', 'store', 'minimarket', 'gunshop', 'gas_store', 'restaurant', 'bar', 'office', 'warehouse', 'garage', 'motel', 'workshop', 'hotel', 'police', 'clinic'];
+const BUILDING_TYPES: BuildingType[] = ['house', 'apartment', 'store', 'minimarket', 'gunshop', 'gas_store', 'restaurant', 'bar', 'office', 'warehouse', 'garage', 'motel', 'workshop', 'hotel', 'police', 'clinic', 'jewelry', 'mall', 'fastfood', 'bank', 'pharmacy', 'nightclub', 'gym', 'electronics', 'laundromat', 'barber'];
 const PROP_TYPES: PropType[] = ['palm', 'tree', 'bush', 'bench', 'bin', 'hydrant', 'streetlight', 'gas_pump', 'gas_canopy', 'parked_car', 'ac_unit', 'container', 'road_closed', 'lifeguard_tower', 'umbrella', 'mangrove'];
 const SURFACES: Surface[] = ['grass', 'dirt', 'concrete', 'plaza', 'parking', 'sand', 'water', 'asphalt', 'marsh'];
 const LOT_KINDS: LotKind[] = ['generic', 'park', 'parking', 'gas_station', 'beach', 'sea', 'plaza', 'yard', 'land', 'water', 'runway', 'field', 'golf', 'container_yard'];

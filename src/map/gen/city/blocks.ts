@@ -22,23 +22,23 @@ export interface Areas {
 type Z = Zone | 'port' | 'park';
 
 const TYPES: Record<Z, [BuildingType, number][]> = {
-  downtown: [['office', 5], ['apartment', 4], ['store', 4], ['hotel', 1.2], ['restaurant', 1.5], ['bar', 1]],
-  financial: [['office', 7], ['apartment', 6], ['hotel', 1], ['store', 1.5], ['restaurant', 0.8]],
-  midtown: [['store', 4], ['apartment', 4], ['restaurant', 1.5], ['bar', 1.2], ['office', 1.5], ['house', 1.5], ['garage', 0.5], ['workshop', 0.6]],
-  uptown: [['house', 6], ['apartment', 3], ['store', 2], ['restaurant', 0.8], ['garage', 0.4], ['motel', 0.3]],
-  northside: [['house', 8], ['store', 1.5], ['apartment', 1.5], ['workshop', 0.8], ['garage', 0.6], ['bar', 0.4]],
-  tilted: [['house', 7], ['apartment', 2], ['store', 1.5], ['workshop', 0.6], ['motel', 0.3]],
-  mixed: [['warehouse', 3], ['workshop', 2], ['store', 2], ['house', 3], ['garage', 1.5], ['apartment', 1]],
-  havana: [['store', 4], ['restaurant', 2.5], ['apartment', 3], ['house', 4], ['bar', 1.5], ['garage', 0.4]],
-  gables: [['house', 14], ['store', 0.5], ['apartment', 0.5]],
-  grove: [['house', 10], ['restaurant', 0.8], ['store', 0.8], ['bar', 0.4]],
-  suburb: [['house', 16], ['store', 0.4]],
-  westside: [['house', 12], ['store', 0.8], ['motel', 0.3], ['restaurant', 0.4]],
+  downtown: [['office', 5], ['apartment', 4], ['store', 4], ['hotel', 1.2], ['restaurant', 1.5], ['bar', 1], ['bank', 0.8], ['jewelry', 0.6], ['electronics', 0.5], ['pharmacy', 0.5], ['fastfood', 0.8], ['nightclub', 0.4], ['gym', 0.3], ['barber', 0.3]],
+  financial: [['office', 7], ['apartment', 6], ['hotel', 1], ['store', 1.5], ['restaurant', 0.8], ['bank', 1.2], ['jewelry', 0.4], ['fastfood', 0.4], ['gym', 0.3]],
+  midtown: [['store', 4], ['apartment', 4], ['restaurant', 1.5], ['bar', 1.2], ['office', 1.5], ['house', 1.5], ['garage', 0.5], ['workshop', 0.6], ['fastfood', 1], ['pharmacy', 0.6], ['laundromat', 0.5], ['barber', 0.6], ['electronics', 0.4], ['gym', 0.4], ['nightclub', 0.4], ['bank', 0.4]],
+  uptown: [['house', 6], ['apartment', 3], ['store', 2], ['restaurant', 0.8], ['garage', 0.4], ['motel', 0.3], ['pharmacy', 0.4], ['fastfood', 0.4], ['barber', 0.3], ['laundromat', 0.3], ['bank', 0.2]],
+  northside: [['house', 8], ['store', 1.5], ['apartment', 1.5], ['workshop', 0.8], ['garage', 0.6], ['bar', 0.4], ['laundromat', 0.4], ['barber', 0.3], ['fastfood', 0.3]],
+  tilted: [['house', 7], ['apartment', 2], ['store', 1.5], ['workshop', 0.6], ['motel', 0.3], ['laundromat', 0.3], ['fastfood', 0.3], ['barber', 0.2]],
+  mixed: [['warehouse', 3], ['workshop', 2], ['store', 2], ['house', 3], ['garage', 1.5], ['apartment', 1], ['fastfood', 0.4], ['gym', 0.3]],
+  havana: [['store', 4], ['restaurant', 2.5], ['apartment', 3], ['house', 4], ['bar', 1.5], ['garage', 0.4], ['barber', 0.6], ['laundromat', 0.5], ['pharmacy', 0.4], ['fastfood', 0.5], ['jewelry', 0.3], ['nightclub', 0.4]],
+  gables: [['house', 14], ['store', 0.5], ['apartment', 0.5], ['pharmacy', 0.15]],
+  grove: [['house', 10], ['restaurant', 0.8], ['store', 0.8], ['bar', 0.4], ['barber', 0.2], ['pharmacy', 0.2]],
+  suburb: [['house', 16], ['store', 0.4], ['pharmacy', 0.15], ['fastfood', 0.15]],
+  westside: [['house', 12], ['store', 0.8], ['motel', 0.3], ['restaurant', 0.4], ['fastfood', 0.4], ['laundromat', 0.3]],
   industrial: [['warehouse', 6], ['workshop', 3], ['garage', 2], ['office', 0.4]],
-  deco: [['hotel', 4], ['apartment', 3], ['restaurant', 2], ['bar', 2], ['store', 2]],
-  resort: [['hotel', 4], ['apartment', 5], ['store', 0.8], ['restaurant', 0.8]],
-  condo: [['apartment', 6], ['hotel', 1.5], ['store', 1], ['house', 1.5]],
-  island: [['apartment', 3], ['house', 3], ['store', 1], ['restaurant', 0.6]],
+  deco: [['hotel', 4], ['apartment', 3], ['restaurant', 2], ['bar', 2], ['store', 2], ['nightclub', 1.5], ['jewelry', 0.6], ['fastfood', 0.5]],
+  resort: [['hotel', 4], ['apartment', 5], ['store', 0.8], ['restaurant', 0.8], ['nightclub', 0.5], ['jewelry', 0.4]],
+  condo: [['apartment', 6], ['hotel', 1.5], ['store', 1], ['house', 1.5], ['gym', 0.3], ['pharmacy', 0.2]],
+  island: [['apartment', 3], ['house', 3], ['store', 1], ['restaurant', 0.6], ['jewelry', 0.3]],
   villas: [['house', 1]],
   rural: [['house', 2], ['warehouse', 1]],
   farm: [['house', 1], ['warehouse', 1]],
@@ -197,6 +197,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   for (const g of areas.golf) golf(g);
   for (const p of areas.parks) park(p, 0.004);
   port();
+  harbour();
   beach();
   park(island('virginia'), 0.0012);
   // highways that run off the north edge stop at a barrier
@@ -256,9 +257,12 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   const police = withParking('police', 34, 24, { floors: 3, name: 'Police station' }, bigRoad);
   const clinic = withParking('clinic', 26, 18, { floors: 2, name: 'Clinic' }, anyStreet);
   const hospital = withParking('clinic', 64, 40, { floors: 7, name: 'Hospital' }, bigRoad);
+  const mall = withParking('mall', 44, 34, { floors: 2, roof: 'membrane' }, bigRoad);
 
   const PLACES: [(t: Vec) => boolean, Vec[]][] = [
-    [gasStation, [[3350, 3050], [2600, 1700], [1700, 4400], [2300, 6200], [1500, -800], [3000, 500], [1100, 1500], [5150, 1500], [2700, 2800], [1500, 5800]]],
+    [gasStation, [[3350, 3050], [2600, 1700], [1700, 4400], [2300, 6200], [1500, -800], [3000, 500], [1100, 1500], [5150, 1500], [2700, 2800], [1500, 5800],
+      [4200, 2000], [3800, 4200], [2000, 3800], [1200, 3200], [3600, 5600], [4600, 4800], [2400, 800], [4200, -200], [3000, 6800], [900, 600]]],
+    [mall, [[3000, 3600], [1700, 2000], [2300, 5600], [4800, 2200], [3700, 800]]],
     [miniMarket, [[3200, 3300], [2900, 2300], [2400, 3600], [1800, 1000], [3000, -400], [1000, 5000], [2100, 5300], [5100, 3400], [5300, -800], [1300, 6700], [2600, 4700], [900, 2200]]],
     [gunShop, [[3100, 2950], [1500, 2400], [2200, 4300], [2200, -400], [1200, 6100]]],
     [police, [[3300, 2600], [1600, 1200], [2000, 5000], [5100, 2600]]],
@@ -365,7 +369,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
             addLot(lot.poly, 'parking', 'parking', false);
             parkCars(lot.poly, 0.45);
             lotLights(lot, W2, lotD);
-            const kinds: BuildingType[] = ['store', 'store', 'restaurant', 'store', 'bar', 'store', 'restaurant'];
+            const kinds: BuildingType[] = ['store', 'store', 'restaurant', 'store', 'bar', 'fastfood', 'pharmacy', 'laundromat', 'barber', 'gym', 'fastfood', 'electronics'];
             for (let k = 0; k < nShops; k++) {
               const sh = frontRect(L, s + k * sw, side, sw, shopD, 0.5 + lotD);
               addBuilding(sh.poly, kinds[Math.floor(rand() * kinds.length)], 1, sh.facing, { roof: 'membrane' });
@@ -568,21 +572,27 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       if (z === 'villas' || z === 'island' || villa)
         for (let v = dd + 4; v < dd + 40; v += 2)
           if (wet(at(w / 2, v)) && wet(at(w / 2 - 5, v + 3)) && wet(at(w / 2 + 5, v + 3)) && wet(at(w / 2, v + 5))) {
-            if (rand() < 0.7) D('boat', w / 2, v + 3, ang + (rand() < 0.5 ? 0 : Math.PI), 4.6, { water: true });
+            if (rand() < 0.7) D('boat', w / 2, v + 3, ang + (rand() < 0.5 ? 0 : Math.PI), 4.6, { water: true, extra: { variant: rand() < 0.35 ? 'jetski' : 'speedboat' } });
             break;
           }
       return;
     }
+    // the doors' places along the front (tables, racks and planters keep clear of them)
+    const doorUs = b.entrances.filter((en) => en.kind !== 'garage').map((en) => dot2(sub(add(b.poly[en.edge], mul(sub(b.poly[(en.edge + 1) % b.poly.length], b.poly[en.edge]), en.t)), at(0, 0)), fr.t));
+    const clearOfDoors = (u: number, m: number) => doorUs.every((du) => Math.abs(u - du) > m);
     // shops and bars: tables out on the sidewalk, bins behind
     if ((t === 'restaurant' || t === 'bar' || (t === 'hotel' && z === 'deco')) && CAFE.has(z) && L.r.sidewalk >= 3) {
-      for (let u = 1.6; u < w - 1.3; u += 2.9) if (rand() < 0.85) D('cafe_set', u, -set - 1.45, ang, 1.3, { walk: true });
+      for (let u = 1.6; u < w - 1.3; u += 2.9) if (rand() < 0.85 && clearOfDoors(u, 2.6)) D('cafe_set', u, -set - 1.45, ang, 1.3, { walk: true });
     }
-    if ((t === 'store' || t === 'office') && URBAN.has(z) && L.r.sidewalk >= 3.5 && rand() < 0.22) D('bike_rack', w * (0.2 + rand() * 0.6), -set - 0.55, ang, 1.4, { walk: true });
+    if ((t === 'store' || t === 'office') && URBAN.has(z) && L.r.sidewalk >= 3.5 && rand() < 0.22) {
+      const u = w * (0.2 + rand() * 0.6);
+      if (clearOfDoors(u, 2.4)) D('bike_rack', u, -set - 0.55, ang, 1.4, { walk: true });
+    }
     if ((t === 'store' || t === 'restaurant' || t === 'bar' || t === 'minimarket') && rand() < 0.55) D('dumpster', w * (0.2 + rand() * 0.6), dd + 1.8, ang, 1.2);
     // towers in town: a plaza out front with planters and a fountain
     if ((t === 'office' || t === 'apartment' || t === 'hotel') && set >= 5) {
       addLot([at(0, -set + 0.05), at(w, -set + 0.05), at(w, 0), at(0, 0)], 'plaza', 'plaza', false);
-      for (let u = 1.5; u < w - 1; u += 4.5) if (Math.abs(dot2(sub(at(u, 0), door), fr.t)) > 3) D('planter', u, -set + 1.3, ang, 1.1);
+      for (let u = 1.5; u < w - 1; u += 4.5) if (clearOfDoors(u, 3)) D('planter', u, -set + 1.3, ang, 1.1);
       if (set >= 9 && w >= 20) D('fountain', w * (rand() < 0.5 ? 0.28 : 0.72), -set / 2, 0, 3.1);
       for (let u = 4; u < w - 3; u += 9) if (rand() < 0.6) D('bench', u, -1.6, ang, 1);
     }
@@ -756,6 +766,53 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
               for (let k = 0; k < 2; k++) prop('container', add(c, mul(yard.n, (k - 0.5) * 2.6)), ang);
             }
         }
+  }
+
+  /**
+   * Boats along the coast: freighters, tugs, ferries and fishing boats at the port quays, and
+   * speedboats, yachts and jet skis moored along the town waterfronts. Each lies alongside the
+   * shore (within a step of dry land, so it can be boarded) in clear water.
+   */
+  function harbour(): void {
+    const placed: { c: Vec; r: number }[] = [];
+    const free = (c: Vec, r: number) => placed.every((o) => dist(o.c, c) > o.r + r + 3);
+    const MARINA = new Set<Z>(['resort', 'condo', 'deco', 'downtown', 'financial', 'midtown', 'grove', 'havana', 'uptown']);
+    const clear = (c: Vec, t: Vec, n: Vec, L: number, W: number) => {
+      for (let a = -0.5; a <= 0.5; a += 0.125) for (const b of [-0.5, 0, 0.5]) if (!wet(add(add(c, mul(t, a * (L + 4))), mul(n, b * (W + 2.4))))) return false;
+      return true;
+    };
+    for (const lot of data.lots) {
+      if (lot.kind !== 'land') continue;
+      const P = lot.poly;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        const len = dist(a, b);
+        if (len < 10) continue;
+        const t = norm(sub(b, a));
+        for (let s = 5; s < len - 5; s += 22) {
+          const p = add(a, mul(t, s));
+          let n = right(t);
+          if (!wet(add(p, mul(n, 4)))) {
+            n = mul(n, -1);
+            if (!wet(add(p, mul(n, 4)))) continue;
+          }
+          const z = zoneAt(add(p, mul(n, -6)));
+          let pick: [string, number, number][];
+          if (z === 'port') pick = [['cargo', 80, 13], ['ferry', 32, 9], ['tug', 11, 4.6], ['fishing', 12, 4.2], ['fishing', 12, 4.2], ['tug', 11, 4.6]];
+          else if (MARINA.has(z) && rand() < 0.3) pick = [['speedboat', 7.2, 2.5], ['speedboat', 7.2, 2.5], ['yacht', 18, 5], ['jetski', 3.2, 1.2], ['fishing', 12, 4.2]];
+          else continue;
+          // the biggest that fits here
+          const order = z === 'port' && rand() < 0.6 ? [...pick].sort((x, y) => y[1] - x[1]) : pick.sort(() => rand() - 0.5);
+          for (const [variant, L, W] of order) {
+            const c = add(p, mul(n, W / 2 + 1.5));
+            if (!clear(c, t, n, L, W) || !free(c, L / 2)) continue;
+            placed.push({ c, r: L / 2 });
+            prop('boat', c, Math.atan2(t[1], t[0]) + (rand() < 0.5 ? 0 : Math.PI), { variant });
+            break;
+          }
+        }
+      }
+    }
   }
 
   function beach(): void {

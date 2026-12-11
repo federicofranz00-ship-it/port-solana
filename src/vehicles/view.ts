@@ -98,6 +98,7 @@ export class VehicleView {
     this.root.addChild(sh);
     // tyres (front ones steer; they show past the body when turned)
     for (const [i, p0] of wheelPositions(m).entries()) {
+      if (m.boat) break;
       if (m.bike && i % 2 === 1) continue;
       const p: Vec = m.bike ? [p0[0], 0] : p0;
       const g = new Graphics();

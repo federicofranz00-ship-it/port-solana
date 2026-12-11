@@ -1,0 +1,123 @@
+{
+ "id": "ferry",
+ "name": "Bay Ferry",
+ "class": "boat",
+ "art": {
+  "body": "veh_ferry_body"
+ },
+ "paint": false,
+ "length": 32,
+ "width": 9,
+ "shape": [
+  [
+   16,
+   0
+  ],
+  [
+   9.6,
+   4.5
+  ],
+  [
+   -16,
+   4.140000000000001
+  ],
+  [
+   -16,
+   -4.140000000000001
+  ],
+  [
+   9.6,
+   -4.5
+  ]
+ ],
+ "axles": {
+  "front": 9.6,
+  "rear": -9.6,
+  "halfTrack": 3.15
+ },
+ "tire": {
+  "w": 0.2,
+  "d": 0.5
+ },
+ "doors": [
+  {
+   "id": "helm",
+   "side": -1,
+   "poly": [],
+   "hinge": [
+    0,
+    0
+   ],
+   "open": 0,
+   "seat": [
+    9,
+    0
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    15.7,
+    0
+   ]
+  ],
+  "tail": [
+   [
+    -15.8,
+    0
+   ]
+  ]
+ },
+ "exhaust": [
+  -16,
+  0
+ ],
+ "engine": [
+  -9.6,
+  0
+ ],
+ "handling": {
+  "mass": 400000,
+  "drivetrain": "FWD",
+  "peakTorque": 275,
+  "peakRpm": 3000,
+  "idleRpm": 700,
+  "redline": 4200,
+  "gears": [
+   3.5,
+   2.1,
+   1.4,
+   1.05,
+   0.85,
+   0.7
+  ],
+  "reverse": 3.3,
+  "finalDrive": 3.9,
+  "shiftTime": 0.25,
+  "wheelRadius": 0.32,
+  "brakeTorque": 6200,
+  "brakeBias": 0.65,
+  "abs": true,
+  "grip": 1.1,
+  "rearGrip": 1,
+  "cornering": 11,
+  "steerLock": 0.62,
+  "steerSpeed": 2.6,
+  "handbrakeGrip": 0.45,
+  "cgHeight": 0.55,
+  "drag": 0.44,
+  "rolling": 0.015,
+  "fragility": 0.6
+ },
+ "colors": [
+  16777215
+ ],
+ "boat": {
+  "accel": 0.45,
+  "top": 9,
+  "turn": 0.22,
+  "keel": 2.5,
+  "ship": true
+ }
+}

@@ -16,6 +16,7 @@ import { modal } from '../crime/minigames';
 import type { HitInfo } from '../combat/combat';
 import type { WeaponId } from '../combat/weapons';
 import { fightStep as gunStep, makeFighter, type Fighter } from '../combat/ai';
+import { clearRun } from '../game/nav';
 
 /**
  * Pedestrians: people walking the sidewalks between buildings on a daily schedule, waiting at
@@ -100,6 +101,9 @@ export interface Ped {
   punchCool: number;
   dur: number;
   heading: number;
+  /** Where a fleeing person is running to, and when it was chosen. */
+  fleeTo?: Vec;
+  fleeAt?: number;
   /** Where they are heading (for the debug overlay / tests). */
   goal: string;
   /** Carrying a box while walking (deliveries). */
@@ -132,11 +136,11 @@ const SITE_R = 75;
 const SITE_DROP_R = 125;
 const WEAPONS = ['pistol', 'smg', 'shotgun', 'rifle', 'knife', 'bat'];
 
-const WORK_TYPES: Building['type'][] = ['office', 'store', 'minimarket', 'clinic', 'police', 'warehouse', 'workshop', 'garage', 'gunshop', 'restaurant', 'bar', 'hotel', 'gas_store'];
+const WORK_TYPES: Building['type'][] = ['office', 'store', 'minimarket', 'clinic', 'police', 'warehouse', 'workshop', 'garage', 'gunshop', 'restaurant', 'bar', 'hotel', 'gas_store', 'mall', 'bank', 'fastfood', 'pharmacy', 'gym', 'electronics', 'jewelry'];
 const ERRAND_TYPES: Building['type'][] = ['store', 'minimarket', 'gas_store', 'clinic', 'gunshop', 'store'];
-const EAT_TYPES: Building['type'][] = ['restaurant', 'bar', 'restaurant'];
+const EAT_TYPES: Building['type'][] = ['restaurant', 'bar', 'restaurant', 'fastfood', 'fastfood', 'mall'];
 const HOME_TYPES: Building['type'][] = ['house', 'apartment', 'apartment', 'hotel', 'motel'];
-const DELIVERY_TYPES = new Set<Building['type']>(['store', 'minimarket', 'restaurant', 'bar', 'gas_store']);
+const DELIVERY_TYPES = new Set<Building['type']>(['store', 'minimarket', 'restaurant', 'bar', 'gas_store', 'fastfood', 'mall', 'pharmacy', 'electronics', 'nightclub']);
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -275,6 +279,7 @@ export class Peds {
 
   remove(pd: Ped): void {
     pd.icon?.destroy();
+    this.game.walker.forget(pd.e);
     this.peds.delete(pd.e);
     if (this.game.ecs.alive.has(pd.e)) this.game.ecs.destroy(pd.e);
     if (pd.site) this.sites.get(pd.site)?.peds.delete(pd.e);
@@ -299,7 +304,7 @@ export class Peds {
     if (h < 14) return r < 0.5 ? EAT_TYPES : ERRAND_TYPES;
     if (h < 17) return r < 0.5 ? ERRAND_TYPES : WORK_TYPES;
     if (h < 20.5) return r < 0.5 ? HOME_TYPES : r < 0.8 ? EAT_TYPES : ERRAND_TYPES;
-    return r < 0.55 ? HOME_TYPES : ['bar', 'restaurant'];
+    return r < 0.55 ? HOME_TYPES : ['bar', 'restaurant', 'nightclub', 'fastfood'];
   }
 
   private pickDoor(from: Vec, types: Building['type'][], minD = 35, maxD = 170): Door | undefined {
@@ -520,8 +525,18 @@ export class Peds {
     else if (pd.act !== 'idle' && pd.act !== 'work' && pd.act !== 'hail' && pd.act !== 'call' && pd.act !== 'film' && pd.act !== 'enter' && pd.act !== 'board') c.pose = undefined;
     if (pd.act !== 'idle' && pd.act !== 'work' && pd.act !== 'cower') c.crouch = false;
     const body = ecs.req(pd.e, 'body');
-    if (!body.isActive() && pd.act !== 'work' && pd.act !== 'idle' && pd.act !== 'board') {
-      // sat or lay down and now has to get up
+    const seated = !!(pd.anchor && (pd.anchor.sit || pd.anchor.lie));
+    if (!body.isActive() && pd.act !== 'work' && pd.act !== 'idle' && pd.act !== 'board' && !(pd.act === 'cower' && seated)) {
+      // sat or lay down and now has to get up: step out of the chair (or off the bed) first
+      if (seated && pd.anchor) {
+        const f = pd.anchor.face;
+        const k = pd.anchor.lie ? 1.2 : 0.5;
+        const q: Vec = [pd.anchor.p[0] - Math.cos(f) * k, pd.anchor.p[1] - Math.sin(f) * k];
+        body.setPosition({ x: q[0], y: q[1] });
+        const tr = ecs.req(pd.e, 'transform');
+        tr.x = tr.px = q[0];
+        tr.y = tr.py = q[1];
+      }
       body.setActive(true);
     }
 
@@ -538,7 +553,7 @@ export class Peds {
       }
       case 'idle':
       case 'work':
-        this.anchored(pd, P, c);
+        this.anchored(pd, P, c, dt);
         if (pd.next && this.time >= pd.until) {
           const f = pd.next;
           pd.next = undefined;
@@ -566,6 +581,14 @@ export class Peds {
       }
       case 'cower': {
         c.crouch = true;
+        if (seated && !body.isActive()) {
+          // ducking in their seat
+          c.pose = undefined;
+          c.handsUp = true;
+          this.setGoal(pd, 0, 0, pd.anchor!.face);
+          if (pd.t > pd.dur) pd.callAfter ? this.startCall(pd) : this.calm(pd);
+          return;
+        }
         this.setGoal(pd, 0, 0, Math.atan2(pd.threat[1] - P[1], pd.threat[0] - P[0]));
         if (pd.t > pd.dur) {
           if (pd.callAfter) this.startCall(pd);
@@ -574,15 +597,12 @@ export class Peds {
         return;
       }
       case 'flee': {
-        const away = norm(sub(P, pd.threat));
-        let ha = Math.atan2(away[1], away[0]);
-        if (pd.t < dt * 1.5) pd.heading = ha;
-        if (pd.stuck >= 1) pd.heading += pd.sideDir * 1.3 * dt * 3;
-        const diff = Math.atan2(Math.sin(ha - pd.heading), Math.cos(ha - pd.heading));
-        if (pd.stuck < 1) pd.heading += diff * Math.min(1, dt * 2.5);
-        ha = pd.heading;
+        const goal = this.fleeGoal(pd, P);
+        const dir = this.game.walker.toward(pd.e, P, goal, dt, 0.6);
         const sp = c.sprintSpeed * 0.85;
-        this.setGoal(pd, Math.cos(ha) * sp, Math.sin(ha) * sp);
+        if (dir) this.setGoal(pd, dir[0] * sp, dir[1] * sp);
+        else pd.fleeAt = -99; // got there: pick the next spot
+        this.leftBuilding(pd, P);
         if (pd.t > pd.dur || dist(P, pd.threat) > 45) {
           if (pd.callAfter) this.startCall(pd);
           else this.calm(pd);
@@ -593,7 +613,8 @@ export class Peds {
         c.pose = 'phone';
         const away = norm(sub(P, pd.threat));
         const slow = pd.callT < 1.5 ? 1.1 : 0.35;
-        this.setGoal(pd, away[0] * slow, away[1] * slow, Math.atan2(away[1], away[0]));
+        const ok = clearRun(this.game, P, away[0], away[1], 1.5) > 1.2;
+        this.setGoal(pd, ok ? away[0] * slow : 0, ok ? away[1] * slow : 0, Math.atan2(away[1], away[0]));
         pd.callT += dt;
         if (pd.callT >= pd.callTotal) {
           this.endCall(pd);
@@ -702,7 +723,7 @@ export class Peds {
     return true;
   }
 
-  private anchored(pd: Ped, P: Vec, c: { pose?: Pose; crouch: boolean }): void {
+  private anchored(pd: Ped, P: Vec, c: { pose?: Pose; crouch: boolean }, dt = 1 / 60): void {
     const a = pd.anchor;
     if (!a) {
       this.setGoal(pd, 0, 0);
@@ -724,8 +745,65 @@ export class Peds {
     const d = dist(P, a.p);
     if (d > 0.15) {
       const sp = Math.min(pd.pace, d * 3);
-      this.setGoal(pd, ((a.p[0] - P[0]) / d) * sp, ((a.p[1] - P[1]) / d) * sp, d < 0.6 ? a.face : undefined);
+      // back to their spot round the furniture and through the doorways
+      const dir = d > 0.8 ? this.game.walker.toward(pd.e, P, a.p, dt, 0.15) : ([(a.p[0] - P[0]) / d, (a.p[1] - P[1]) / d] as Vec);
+      if (dir) this.setGoal(pd, dir[0] * sp, dir[1] * sp, d < 0.6 ? a.face : undefined);
+      else this.setGoal(pd, 0, 0, a.face);
     } else this.setGoal(pd, 0, 0, a.face);
+  }
+
+  /**
+   * Where a fleeing person runs: out of the building by the door farthest from the threat, or
+   * outdoors the most open way that leads away from it (re-chosen now and then).
+   */
+  private fleeGoal(pd: Ped, P: Vec): Vec {
+    if (pd.fleeTo && pd.fleeAt !== undefined && this.time - pd.fleeAt < 1.6) return pd.fleeTo;
+    pd.fleeAt = this.time;
+    const away = norm(sub(P, pd.threat));
+    if (pd.inside) {
+      const b = this.game.interiors?.building(pd.inside);
+      if (b && pointInPoly(P, b.poly)) {
+        let best: Vec | null = null;
+        let bs = -Infinity;
+        for (const d of this.graph.doors) {
+          if (d.b.id !== pd.inside || d.kind === 'garage') continue;
+          const s = dist(d.out, pd.threat) - dist(d.out, P) * 0.5;
+          if (s > bs) (bs = s), (best = [d.out[0] + d.n[0] * 3, d.out[1] + d.n[1] * 3]);
+        }
+        if (best) return (pd.fleeTo = best);
+      }
+    }
+    let bestDir: Vec = away;
+    let bestScore = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const along = dx * away[0] + dy * away[1];
+      if (along < -0.1) continue;
+      const run = clearRun(this.game, P, dx, dy, 16);
+      const keep = pd.fleeTo ? Math.max(0, dx * (pd.fleeTo[0] - P[0]) + dy * (pd.fleeTo[1] - P[1])) / (dist(pd.fleeTo, P) || 1) : 0;
+      const score = along * 1.2 + (run / 16) * 1.4 + keep * 0.3;
+      if (score > bestScore) (bestScore = score), (bestDir = [dx, dy]);
+    }
+    return (pd.fleeTo = [P[0] + bestDir[0] * 18, P[1] + bestDir[1] * 18]);
+  }
+
+  /** An occupant who ran out of their building is now just someone in the street. */
+  private leftBuilding(pd: Ped, P: Vec): void {
+    if (!pd.inside) return;
+    const b = this.game.interiors?.building(pd.inside);
+    if (b && pointInPoly(P, b.poly)) return;
+    pd.inside = undefined;
+    pd.anchor = undefined;
+    pd.job = 'walker';
+    pd.street = true;
+    const view = this.game.ecs.get(pd.e, 'view');
+    if (view) {
+      view.visible = true;
+      view.zIndex = Z_CHARACTER;
+    }
+    const c = this.game.ecs.get(pd.e, 'character');
+    if (c) c.level = 0;
   }
 
   // --- reactions ----------------------------------------------------------------------------------
@@ -834,7 +912,10 @@ export class Peds {
       if (pd.e === victim || !this.calmAct(pd) || this.time - pd.reactAt < 6) continue;
       const P = this.pos(pd.e);
       const d = dist(P, p);
-      if (d > R || !this.rayClear(P, p)) continue;
+      if (d > R) continue;
+      // indoors a gunshot is heard by everyone in the building, seen or not
+      const heard = !!pd.inside && (sev >= 2.5 || (d < 14 && sev >= 1));
+      if (!heard && !this.rayClear(P, p)) continue;
       this.witness(pd, p, sev, d, kind);
     }
   }

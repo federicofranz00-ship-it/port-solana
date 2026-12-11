@@ -2,7 +2,7 @@ import type { VehicleClass, VehicleModel } from '../vehicles/model';
 import { Grid } from './grid';
 
 /** Where a vehicle keeps its cargo, and how it is reached. */
-export type StorageAt = 'trunk' | 'frunk' | 'bed' | 'cargo' | 'case' | 'seat';
+export type StorageAt = 'trunk' | 'frunk' | 'bed' | 'cargo' | 'case' | 'seat' | 'locker';
 
 export interface StorageDef {
   cols: number;
@@ -27,6 +27,7 @@ const BY_CLASS: Record<VehicleClass, StorageDef> = {
   bus: { cols: 6, rows: 4, maxWeight: 120, at: 'cargo' },
   moto: { cols: 3, rows: 2, maxWeight: 8, at: 'case' },
   scooter: { cols: 3, rows: 2, maxWeight: 6, at: 'seat' },
+  boat: { cols: 8, rows: 5, maxWeight: 200, at: 'locker' },
 };
 
 export function storageDef(m: VehicleModel): StorageDef {
@@ -42,11 +43,12 @@ export const STORAGE_NAME: Record<StorageAt, string> = {
   cargo: 'Cargo area',
   case: 'Top case',
   seat: 'Under-seat box',
+  locker: 'Deck locker',
 };
 
 /** Verb for the prompt: "Open the trunk", "Search the truck bed". */
 export function storageVerb(at: StorageAt): string {
-  return at === 'bed' ? 'Search the truck bed' : at === 'case' ? 'Open the top case' : at === 'seat' ? 'Open the seat box' : at === 'cargo' ? 'Open the cargo doors' : `Open the ${at}`;
+  return at === 'bed' ? 'Search the truck bed' : at === 'case' ? 'Open the top case' : at === 'seat' ? 'Open the seat box' : at === 'cargo' ? 'Open the cargo doors' : at === 'locker' ? 'Open the deck locker' : `Open the ${at}`;
 }
 
 type Loot = [id: string, chance: number, min: number, max: number][];

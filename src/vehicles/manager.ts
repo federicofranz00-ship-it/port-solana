@@ -70,6 +70,16 @@ export class VehicleManager {
     game.objectLayer.addChild(this.effects.layer, this.effects.ground);
     this.boarding = new Boarding(game, this);
     game.physics.world.on('post-solve', (c: Contact, imp: { normalImpulses: number[] }) => this.onContact(c, imp));
+    // boats pass under bridges: they never touch the bridge railings, the cars or the people on it
+    game.physics.world.on('pre-solve', (c: Contact) => {
+      const ua = c.getFixtureA().getBody().getUserData() as { kind?: string; boat?: boolean } | undefined;
+      const ub = c.getFixtureB().getBody().getUserData() as { kind?: string; boat?: boolean } | undefined;
+      const boatA = !!ua?.boat, boatB = !!ub?.boat;
+      if (boatA === boatB) return;
+      const other = boatA ? ub : ua;
+      const k = other?.kind;
+      if (k === 'rail' || k === 'vehicle' || k === 'npc' || k === 'player') c.setEnabled(false);
+    });
     this.buildSlots();
   }
 
@@ -96,15 +106,22 @@ export class VehicleManager {
       .sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
     // stalls fit cars up to ~5.5 m; buses, trucks and bikes go elsewhere. A per-visit offset rotates
     // which models the lot shows, so the whole roster turns up over a few visits.
-    const parkable = ids.filter((id) => this.model(id).length <= 5.5 && !this.model(id).bike);
+    const parkable = ids.filter((id) => this.model(id).length <= 5.5 && !this.model(id).bike && !this.model(id).boat);
     const offset = Math.floor(Math.random() * parkable.length);
     parked.forEach((p, i) => this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model: parkable[(i + offset) % parkable.length] }));
+    // boats moored at docks, marinas and the port quays
+    const MOORED = ['speedboat', 'speedboat', 'jetski', 'yacht', 'speedboat', 'fishing'].filter((id) => this.models.has(id));
+    for (const p of geo.data.props) {
+      if (p.type !== 'boat' || !MOORED.length) continue;
+      const model = p.variant && this.models.has(p.variant) ? p.variant : MOORED[hashStr(p.id) % MOORED.length];
+      this.slots.push({ id: p.id, x: p.x, y: p.y, rot: p.rot ?? 0, model });
+    }
     // cars with someone at the wheel (to carjack) come from the traffic system now
   }
 
   /** Kerbside parking stalls (from the traffic system): ordinary parked cars, streamed like lot slots. */
   addKerbSlots(list: { id: string; x: number; y: number; rot: number }[]): void {
-    const parkable = [...this.models.keys()].filter((id) => this.model(id).length <= 5.2 && !this.model(id).bike && !id.startsWith('police'));
+    const parkable = [...this.models.keys()].filter((id) => this.model(id).length <= 5.2 && !this.model(id).bike && !this.model(id).boat && !id.startsWith('police'));
     for (const s of list) this.slots.push({ ...s, model: parkable[hashStr(s.id) % parkable.length] });
   }
 
@@ -408,7 +425,25 @@ export class VehicleManager {
       // tyre marks and smoke
       const ang = t.angle;
       const wv = b.getLinearVelocity();
-      for (let i = 0; i < 4; i++) {
+      if (v.model.boat) {
+        // a wake: foam off the stern and the bow wave
+        const sp = v.speed;
+        if (sp > 0.8 && !v.burnt) {
+          const L = v.model.length, W = v.model.width;
+          const n = Math.min(4, dt * sp * (2 + W) * 1.5);
+          for (let k = 0; k < Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); k++) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const p = toWorld(t.x, t.y, ang, [-L / 2 + Math.random() * 0.6, side * W * 0.3 * Math.random()]);
+            this.effects.emit('foam', p[0], p[1], -Math.cos(ang) * sp * 0.15 - Math.sin(ang) * side * sp * 0.12, -Math.sin(ang) * sp * 0.15 + Math.cos(ang) * side * sp * 0.12);
+          }
+          if (sp > 3 && Math.random() < dt * sp * 0.8) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const p = toWorld(t.x, t.y, ang, [L * 0.3, side * W * 0.5]);
+            this.effects.emit('foam', p[0], p[1], -Math.sin(ang) * side * 1.5, Math.cos(ang) * side * 1.5);
+          }
+        }
+      }
+      for (let i = 0; i < (v.model.boat ? 0 : 4); i++) {
         const wh = v.sim.wheels[i];
         const p = toWorld(t.x, t.y, ang, wh.pos);
         const marking = wh.slide > 3 || wh.spin > 3;
@@ -453,7 +488,7 @@ export class VehicleManager {
         this.lastHandbrake = v.controls.handbrake;
         this.audio.setHorn(v.horn);
         this.publishHud(v);
-        this.drift.update(dt, v.sim, v.speed);
+        if (!v.model.boat) this.drift.update(dt, v.sim, v.speed);
       }
       if (v.siren) sirens.push({ x: t.x, y: t.y, t: v.lightbarT, yelp: v.yelp, d: listenAt ? Math.hypot(t.x - listenAt.x, t.y - listenAt.y) : 0 });
     }

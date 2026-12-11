@@ -21,7 +21,8 @@ export type RoomKind =
   | 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'hall'
   | 'corridor' | 'lobby' | 'dining' | 'bar' | 'kitchen_pro'
   | 'apt' | 'hotel_room' | 'motel_room' | 'open_office' | 'meeting' | 'exam' | 'waiting'
-  | 'warehouse' | 'workshop' | 'garage' | 'stairs' | 'elevator' | 'roof';
+  | 'warehouse' | 'workshop' | 'garage' | 'stairs' | 'elevator' | 'roof'
+  | 'concourse' | 'vault';
 
 export type FloorMat = 'wood' | 'tile' | 'carpet' | 'linoleum' | 'concrete' | 'bath' | 'checker' | 'roof';
 
@@ -44,6 +45,8 @@ export interface Room {
   kind: RoomKind;
   r: R;
   floor: FloorMat;
+  /** A mall unit's kind of shop (clothing, shoes, electronics, jewelry, pharmacy, fastfood, store). */
+  shop?: string;
 }
 
 export type DoorKind = 'hinged' | 'double' | 'garage' | 'arch';
@@ -171,7 +174,7 @@ export function levelsOf(b: Building): number {
 
 // --- generation context -----------------------------------------------------------------------
 
-type Family = 'retail' | 'restaurant' | 'bar' | 'house' | 'corridor' | 'motel' | 'hall';
+type Family = 'retail' | 'restaurant' | 'bar' | 'house' | 'corridor' | 'motel' | 'hall' | 'mall';
 
 const FAMILY: Record<BuildingType, Family> = {
   store: 'retail',
@@ -190,6 +193,21 @@ const FAMILY: Record<BuildingType, Family> = {
   warehouse: 'hall',
   garage: 'hall',
   workshop: 'hall',
+  jewelry: 'retail',
+  pharmacy: 'retail',
+  electronics: 'retail',
+  bank: 'retail',
+  gym: 'retail',
+  laundromat: 'retail',
+  barber: 'retail',
+  fastfood: 'restaurant',
+  nightclub: 'bar',
+  mall: 'mall',
+};
+
+/** Main-room floors that differ from the room kind's usual one. */
+const MAIN_FLOOR: Partial<Record<BuildingType, FloorMat>> = {
+  jewelry: 'carpet', bank: 'tile', fastfood: 'checker', nightclub: 'wood', gym: 'concrete', barber: 'checker', laundromat: 'tile', electronics: 'tile', pharmacy: 'linoleum',
 };
 
 const FLOOR_OF: Partial<Record<RoomKind, FloorMat>> = {
@@ -198,7 +216,7 @@ const FLOOR_OF: Partial<Record<RoomKind, FloorMat>> = {
   lobby: 'tile', dining: 'wood', bar: 'wood', kitchen_pro: 'tile', apt: 'wood', hotel_room: 'carpet',
   motel_room: 'carpet', open_office: 'carpet', meeting: 'carpet', exam: 'linoleum', waiting: 'linoleum',
   warehouse: 'concrete', workshop: 'concrete', garage: 'concrete', stairs: 'concrete', elevator: 'linoleum',
-  roof: 'roof',
+  roof: 'roof', concourse: 'tile', vault: 'concrete',
 };
 
 export class Ctx {
@@ -278,7 +296,7 @@ export class Ctx {
 
 // --- entrances --------------------------------------------------------------------------------
 
-const DOOR_WIDTH: Record<Family, number> = { retail: 1.8, restaurant: 1.8, bar: 1.6, house: 1.0, corridor: 1.8, motel: 1.0, hall: 1.2 };
+const DOOR_WIDTH: Record<Family, number> = { retail: 1.8, restaurant: 1.8, bar: 1.6, house: 1.0, corridor: 1.8, motel: 1.0, hall: 1.2, mall: 2.6 };
 
 function exteriorDoors(ctx: Ctx, fam: Family): void {
   const { b, f } = ctx;
@@ -340,7 +358,7 @@ function layoutRetail(ctx: Ctx, kind: 'retail' | 'restaurant' | 'bar'): void {
   const backD = D >= 8 ? Math.min(5, Math.max(3, D * 0.3)) : 0;
   const mainKind: RoomKind = kind === 'restaurant' ? 'dining' : kind === 'bar' ? 'bar' : 'sales';
   const mainU1 = multi ? W - CORE_LEN : W;
-  const main = ctx.room(mainKind, [0, 0, mainU1, D - backD]);
+  const main = ctx.room(mainKind, [0, 0, mainU1, D - backD], MAIN_FLOOR[ctx.b.type]);
   if (multi) {
     const core = coreRect(ctx);
     const front = core[1] > 2 ? ctx.room('office', [mainU1, 0, W, core[1]]) : -1;
@@ -356,7 +374,9 @@ function layoutRetail(ctx: Ctx, kind: 'retail' | 'restaurant' | 'bar'): void {
   if (!backD) return;
   const bv0 = D - backD;
   const backKinds: RoomKind[] =
-    kind === 'restaurant' ? ['kitchen_pro', 'restroom', 'storage'] : kind === 'bar' ? ['storage', 'restroom', 'office'] : ['storage', 'office', 'restroom'];
+    ctx.b.type === 'bank' ? ['vault', 'office', 'restroom']
+    : ctx.b.type === 'gym' ? ['restroom', 'storage', 'office']
+    : kind === 'restaurant' ? ['kitchen_pro', 'restroom', 'storage'] : kind === 'bar' ? ['storage', 'restroom', 'office'] : ['storage', 'office', 'restroom'];
   const widths = kind === 'restaurant' ? [Math.max(4, W * 0.5), 2.2] : [Math.max(3, W * 0.45), W >= 10 ? 3 : 0];
   const cells: [RoomKind, number][] = [];
   let u = 0;
@@ -382,9 +402,64 @@ function layoutRetail(ctx: Ctx, kind: 'retail' | 'restaurant' | 'bar'): void {
   // main -> first back room (storage / kitchen); others open from the main room or the storage
   for (let i = 0; i < ids.length; i++) {
     const k = ctx.rooms[ids[i]].kind;
-    const ok = ctx.connect(main, ids[i], k === 'kitchen_pro' ? 'double' : 'hinged', 0.5, undefined, k === 'office');
+    const ok = ctx.connect(main, ids[i], k === 'kitchen_pro' ? 'double' : 'hinged', 0.5, undefined, k === 'office' || k === 'vault');
     if (!ok && i > 0) ctx.connect(ids[i - 1], ids[i]);
   }
+}
+
+/** The mall's central aisle runs from the entrance hall along the front to the back wall. */
+function mallAxis(ctx: Ctx): number {
+  return Math.round((ctx.W / 2) * 10) / 10;
+}
+const MALL_HALL = 4.5;
+
+/** Stairs at the far end of the aisle, the same on every floor. */
+function mallStairs(ctx: Ctx): R {
+  const eu = mallAxis(ctx);
+  return [eu - 0.9, ctx.D - 3.2, eu + 0.9, ctx.D];
+}
+
+const MALL_SHOPS = ['clothing', 'clothing', 'shoes', 'electronics', 'jewelry', 'pharmacy', 'fastfood', 'fastfood', 'store', 'clothing'];
+
+/** A mall floor: a wide aisle with shop fronts open onto it on both sides, restrooms and stairs at the end. */
+function layoutMall(ctx: Ctx): void {
+  const { W, D } = ctx;
+  const eu = mallAxis(ctx);
+  const c0 = eu - 3, c1 = eu + 3;
+  const sr = mallStairs(ctx);
+  const hall = ctx.room('concourse', [0, 0, W, MALL_HALL]);
+  const aisle = ctx.room('concourse', [c0, MALL_HALL, c1, D - 3.2]);
+  ctx.connect(hall, aisle, 'arch', 0.5, 5.6);
+  const st = ctx.room('stairs', sr);
+  ctx.addStairs(sr, 'stairs', st);
+  ctx.connect(aisle, st, 'arch', 0.5, 1.2);
+  ctx.connect(aisle, ctx.room('restroom', [c0, D - 3.2, eu - 0.9, D]), 'hinged', 0.5, 0.8);
+  ctx.connect(aisle, ctx.room('restroom', [eu + 0.9, D - 3.2, c1, D]), 'hinged', 0.5, 0.8);
+  const n = Math.max(1, Math.round((D - MALL_HALL) / 8));
+  let k = 0;
+  for (const [a, b, left] of [[0, c0, true], [c1, W, false]] as [number, number, boolean][]) {
+    const span = b - a;
+    if (span < 3) continue;
+    const deep = span > 20 ? 14 : span;
+    for (let i = 0; i < n; i++) {
+      const v0 = Math.round((MALL_HALL + ((D - MALL_HALL) / n) * i) * 10) / 10, v1 = Math.round((MALL_HALL + ((D - MALL_HALL) / n) * (i + 1)) * 10) / 10;
+      const ur: R = left ? [b - deep, v0, b, v1] : [a, v0, a + deep, v1];
+      const unit = ctx.room('sales', ur);
+      ctx.rooms[unit].shop = MALL_SHOPS[(hashStr(`${ctx.b.id}:${ctx.level}:${k++}`) >>> 0) % MALL_SHOPS.length];
+      ctx.rooms[unit].floor = ctx.rooms[unit].shop === 'jewelry' ? 'carpet' : ctx.rooms[unit].shop === 'fastfood' ? 'checker' : 'linoleum';
+      // shop front: a wide opening onto the aisle (the end units may sit beside the restrooms)
+      if (!ctx.connect(aisle, unit, 'arch', 0.5, Math.min(3.2, v1 - v0 - 1))) linkUnitTo(ctx, unit);
+      if (deep < span) {
+        const back = ctx.room('storage', left ? [a, v0, b - deep, v1] : [a + deep, v0, b, v1]);
+        ctx.connect(unit, back, 'hinged', 0.5, 0.9, true);
+      }
+    }
+  }
+}
+
+/** A unit beside the restrooms: open onto whichever neighbour it can. */
+function linkUnitTo(ctx: Ctx, unit: number): void {
+  for (const o of ctx.rooms) if (o.id !== unit && (o.kind === 'concourse' || o.kind === 'sales') && ctx.connect(unit, o.id, 'arch', 0.5, 1.6)) return;
 }
 
 function layoutHouse(ctx: Ctx): void {
@@ -625,6 +700,7 @@ function layoutRoof(ctx: Ctx): void {
   const fam = FAMILY[ctx.b.type];
   let sr: R;
   if (fam === 'house') sr = [W - 3, Math.round(D * 0.52 * 10) / 10, W, Math.round(D * 0.52 * 10) / 10 + 1.3];
+  else if (fam === 'mall') sr = mallStairs(ctx);
   else sr = coreRect(ctx);
   ctx.addStairs(sr, 'stairs', roof);
 }
@@ -648,6 +724,9 @@ function layoutWings(ctx: Ctx, fam: Family): void {
       case 'restaurant':
       case 'bar':
         kind = level > 0 ? 'office' : short >= 5 ? (fam === 'retail' ? 'sales' : 'dining') : 'storage';
+        break;
+      case 'mall':
+        kind = short >= 5 ? 'sales' : 'storage';
         break;
       case 'hall':
         kind = ctx.b.type === 'warehouse' ? 'warehouse' : ctx.b.type === 'garage' ? 'garage' : 'workshop';
@@ -747,7 +826,7 @@ function cutGaps(walls: Seg[], doors: Door[]): Seg[] {
   return out;
 }
 
-const WINDOWED = new Set<RoomKind>(['living', 'bedroom', 'kitchen', 'sales', 'dining', 'bar', 'office', 'apt', 'hotel_room', 'motel_room', 'open_office', 'meeting', 'lobby', 'waiting', 'exam', 'corridor', 'workshop']);
+const WINDOWED = new Set<RoomKind>(['concourse', 'living', 'bedroom', 'kitchen', 'sales', 'dining', 'bar', 'office', 'apt', 'hotel_room', 'motel_room', 'open_office', 'meeting', 'lobby', 'waiting', 'exam', 'corridor', 'workshop']);
 
 function windows(ctx: Ctx, walls: Seg[]): Seg[] {
   const out: Seg[] = [];
@@ -983,10 +1062,14 @@ function furnish(ctx: Ctx): void {
         if (robbable(ctx.b) && !ctx.items.some((i) => i.type === 'safe')) P.wall('safe', room, ['left', 'right', 'bottom', 'top'], 0.9);
         break;
       case 'sales': {
-        const shop = ctx.b.type;
-        // off the wall, so the clerk stands behind it
-        P.wall('store_counter', room, ['top', 'left', 'right'], entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15, 0.95);
-        if (storeKind(ctx.b) === 'pawn') {
+        const kind = storeKind(ctx.b);
+        const shop = room.shop ?? (kind === 'clothing' || kind === 'pawn' ? kind : ctx.b.type);
+        const cAt = room.shop ? 0.8 : entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15;
+        // the counter stands off the wall, so the clerk stands behind it
+        const counter = (sides: Side[] = ['top', 'left', 'right'], at = cAt) => P.wall('store_counter', room, sides, at, 0.95);
+        if (furnishShop(ctx, P, room, shop, counter)) break;
+        counter();
+        if (shop === 'pawn') {
           // pawn shop: glass cases of jewellery and watches, shelves of electronics, a gun rack
           P.grid('gun_case', room, 0, 1.6, 1.6, 1.6, 4);
           P.wall('wall_shelf', room, ['left', 'right'], 0.5);
@@ -1015,18 +1098,57 @@ function furnish(ctx: Ctx): void {
           if (rnd() < 0.4) P.wall('bar_cart', room, ['right', 'left'], 0.9);
           break;
         }
+        if (ctx.b.type === 'fastfood') {
+          // order counter across the back, booths down the sides, tables in the middle
+          P.wall('store_counter', room, ['bottom', 'left', 'right'], 0.5, 0.95);
+          P.wall('soda_fountain', room, ['left', 'right'], 0.15);
+          for (let i = 0; i < 4; i++) P.wall('ff_booth', room, ['left', 'right'], 0.3 + i * 0.2);
+          for (let i = 0; i < 4; i++) P.wall('ff_booth', room, ['right', 'left'], 0.3 + i * 0.2);
+          P.grid('table_4', room, 0, 1.4, 1.4, 2.6, 6);
+          P.wall('plant', room, ['top'], 0.05);
+          break;
+        }
         P.wall('reception_desk', room, ['top'], entranceU(ctx) > ctx.W / 2 ? 0.25 : 0.75);
         P.grid('table_4', room, 0, 1.2, 1.2, 1.2);
         P.wall('plant', room, ['left', 'right'], 0.1);
         break;
-      case 'bar':
-        P.wall('bar_counter', room, ['bottom', 'left', 'right'], 0.5);
-        P.wall('bar_counter', room, ['bottom', 'left', 'right'], 0.5);
-        for (let i = 0; i < 5; i++) P.wall('bar_stool', room, ['bottom'], 0.15 + i * 0.17);
+      case 'bar': {
+        // a bar counter with room behind it for the bartender, stools along its front
+        const barCounter = (sides: Side[], stools: number) => {
+          if (!P.wall('bar_counter', room, sides, 0.5, 1.1)) return;
+          const it = ctx.items[ctx.items.length - 1];
+          const r = ((it.rot % 4) + 4) % 4;
+          const f: Vec = r === 0 ? [0, 1] : r === 1 ? [-1, 0] : r === 2 ? [0, -1] : [1, 0];
+          const a: Vec = [Math.abs(f[1]), Math.abs(f[0])];
+          for (let k = 0; k < stools; k++) {
+            const s = (k - (stools - 1) / 2) * 0.85;
+            const c: Vec = [it.c[0] + f[0] * 0.75 + a[0] * s, it.c[1] + f[1] * 0.75 + a[1] * s];
+            if (P.free([c[0] - 0.23, c[1] - 0.23, c[0] + 0.23, c[1] + 0.23], room)) P.put('bar_stool', room, c, it.rot);
+          }
+        };
+        if (ctx.b.type === 'nightclub') {
+          // a dance floor in the middle, the DJ at one end, the bar at the back, sofas round the walls
+          P.center('dance_floor', room, 0, true);
+          P.wall('dj_booth', room, ['left', 'right'], 0.5, 1);
+          barCounter(['bottom', 'right'], 3);
+          barCounter(['bottom', 'right'], 3);
+          P.wall('sofa', room, ['right', 'left'], 0.25);
+          P.wall('sofa', room, ['right', 'left'], 0.75);
+          P.wall('sofa', room, ['top'], 0.3);
+          P.wall('coffee_table', room, ['right', 'left'], 0.5);
+          break;
+        }
+        barCounter(['bottom', 'left', 'right'], 3);
+        barCounter(['bottom', 'left', 'right'], 3);
         if (area(room) > 50) P.center('pool_table', room, 1);
         P.grid('table_4', room, 0, 1.6, 1.6, 1.4, 4);
         break;
+      }
       case 'kitchen_pro':
+        if (ctx.b.type === 'fastfood') {
+          P.wall('fryer', room, ['bottom', 'top', 'left', 'right'], 0.25);
+          P.wall('fryer', room, ['bottom', 'top', 'left', 'right'], 0.55);
+        }
         P.wall('pro_stove', room, ['bottom', 'top', 'left', 'right'], 0.4);
         P.wall('prep_table', room, ['top', 'bottom', 'right', 'left'], 0.5);
         P.wall('fridge', room, ['left', 'right', 'bottom'], 0.2);
@@ -1090,6 +1212,35 @@ function furnish(ctx: Ctx): void {
         P.wall('tool_cabinet', room, ['right', 'left', 'bottom'], 0.5);
         if (area(room) > 120) P.grid('pallets', room, 0, 3, 3, 2.5, 3);
         break;
+      case 'concourse': {
+        // kiosks down the middle, benches and planters between the shop fronts; tables by the food stalls
+        const len = room.r[3] - room.r[1];
+        const cu = (room.r[0] + room.r[2]) / 2;
+        if (len < 6) {
+          // the entrance hall: planters and benches along the front
+          for (let u = room.r[0] + 3; u < room.r[2] - 2; u += 9) P.wall(rnd() < 0.5 ? 'plant' : 'mall_bench', room, ['bottom'], (u - room.r[0]) / (room.r[2] - room.r[0]));
+          break;
+        }
+        for (let v = room.r[1] + 5; v < room.r[3] - 4; v += 9) {
+          const c: Vec = [cu, v];
+          const [fw, fd] = footprint('kiosk', 1);
+          const rr: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+          if (P.free(rr, room)) P.put(rnd() < 0.6 ? 'kiosk' : 'plant', room, c, 1);
+          const b: Vec = [cu, v + 4.5];
+          const [bw, bd] = footprint('mall_bench', 1);
+          const br: R = [b[0] - bw / 2, b[1] - bd / 2, b[0] + bw / 2, b[1] + bd / 2];
+          if (v + 4.5 < room.r[3] - 2 && P.free(br, room)) P.put('mall_bench', room, b, 1);
+        }
+        const food = ctx.rooms.some((r) => r.shop === 'fastfood');
+        if (food && ctx.level === 0 && len > 16) P.grid('table_4', room, 0, 2.2, 3.2, 1.6, 2);
+        break;
+      }
+      case 'vault':
+        P.wall('vault_door', room, ['top', 'left', 'right'], 0.5);
+        P.wall('safe', room, ['bottom', 'left', 'right'], 0.3);
+        P.wall('safe', room, ['bottom', 'left', 'right'], 0.7);
+        P.wall('wall_shelf', room, ['left', 'right'], 0.5);
+        break;
       case 'corridor':
       case 'hall':
         if (area(room) > 12 && rnd() < 0.6) P.wall('plant', room, ['top', 'bottom'], 0.05);
@@ -1102,6 +1253,106 @@ function furnish(ctx: Ctx): void {
         break;
     }
   }
+}
+
+/** Shop floors of the newer kinds of business. Returns false for the classic store layouts. */
+function furnishShop(ctx: Ctx, P: Placer, room: Room, shop: string, counter: (sides?: Side[], at?: number) => boolean): boolean {
+  const rnd = ctx.rand;
+  const area = (room.r[2] - room.r[0]) * (room.r[3] - room.r[1]);
+  const isLong = room.r[2] - room.r[0] >= room.r[3] - room.r[1];
+  /** A second item right in front of one just placed (a chair before a mirror). */
+  const before = (type: ItemType, d: number) => {
+    const it = ctx.items[ctx.items.length - 1];
+    if (!it || !P) return;
+    const r = ((it.rot % 4) + 4) % 4;
+    const off: Vec = r === 0 ? [0, d] : r === 1 ? [-d, 0] : r === 2 ? [0, -d] : [d, 0];
+    const c: Vec = [it.c[0] + off[0], it.c[1] + off[1]];
+    const [fw, fd] = footprint(type, it.rot);
+    const rr: R = [c[0] - fw / 2, c[1] - fd / 2, c[0] + fw / 2, c[1] + fd / 2];
+    if (P.free(rr, room)) P.put(type, room, c, it.rot);
+  };
+  switch (shop) {
+    case 'jewelry':
+      counter();
+      P.grid('jewel_case', room, isLong ? 0 : 1, 1.5, 1.5, 1.5, 6);
+      P.wall('jewel_case', room, ['left', 'right'], 0.5);
+      P.wall('jewel_case', room, ['right', 'left'], 0.5);
+      P.wall('jewel_case', room, ['bottom'], 0.5);
+      P.wall('plant', room, ['top', 'left'], 0.05);
+      return true;
+    case 'electronics':
+      counter();
+      P.wall('tv_wall', room, ['left', 'right'], 0.5);
+      P.wall('tv_wall', room, ['right', 'left'], 0.5);
+      P.wall('tv_wall', room, ['bottom'], 0.5);
+      P.wall('tv_wall', room, ['bottom'], 0.15);
+      P.grid('display_table', room, isLong ? 0 : 1, 1.5, 1.5, 1.6, 6);
+      return true;
+    case 'clothing':
+    case 'shoes':
+      counter();
+      P.grid(shop === 'shoes' ? 'display_table' : 'clothes_rack', room, isLong ? 0 : 1, 1.4, 1.5, 1.6, 8);
+      P.wall(shop === 'shoes' ? 'wall_shelf' : 'clothes_rack', room, ['left', 'right'], 0.5);
+      P.wall(shop === 'shoes' ? 'wall_shelf' : 'clothes_rack', room, ['right', 'left'], 0.5);
+      P.wall('wardrobe', room, ['bottom'], 0.9);
+      P.wall('plant', room, ['top'], 0.05);
+      return true;
+    case 'pharmacy':
+      counter(['bottom', 'left', 'right'], 0.5);
+      P.grid('shelf_gondola', room, isLong ? 1 : 0, 1.5, 1.5, 1.6, 6);
+      P.wall('wall_shelf', room, ['left', 'right'], 0.5);
+      P.wall('wall_shelf', room, ['right', 'left'], 0.5);
+      P.wall('drinks_cooler', room, ['left', 'right', 'top'], 0.9);
+      P.wall('waiting_chairs', room, ['top', 'left'], 0.5);
+      return true;
+    case 'fastfood':
+      // a food-court counter: the crew behind it, fryers and drinks on the back wall
+      P.wall('fryer', room, ['bottom', 'right', 'left'], 0.35);
+      P.wall('soda_fountain', room, ['bottom', 'right', 'left'], 0.7);
+      counter(['bottom', 'right', 'left'], 0.5);
+      P.wall('ff_booth', room, ['left', 'right'], 0.5);
+      return true;
+    case 'bank':
+      // tellers behind a long counter at the back, the vault behind them
+      P.wall('teller_counter', room, ['bottom', 'right', 'left'], 0.5, 1.1);
+      counter(['left', 'right'], 0.8);
+      P.wall('waiting_chairs', room, ['left', 'right'], 0.25);
+      P.wall('desk_set', room, ['right', 'left'], 0.3);
+      P.wall('atm', room, ['top'], 0.1);
+      P.wall('atm', room, ['top'], 0.9);
+      P.wall('plant', room, ['left', 'right'], 0.05);
+      P.wall('plant', room, ['right', 'left'], 0.95);
+      return true;
+    case 'gym':
+      P.wall('reception_desk', room, ['top', 'left'], cAtOf(ctx), 0.9);
+      for (let i = 0; i < 5; i++) P.wall('treadmill', room, ['bottom'], 0.1 + i * 0.12);
+      P.wall('dumbbell_rack', room, ['left', 'right'], 0.4);
+      P.wall('dumbbell_rack', room, ['right', 'left'], 0.6);
+      P.grid('weight_bench', room, 0, 1.4, 1.4, 1.8, 6);
+      P.wall('water_cooler', room, ['top', 'right'], 0.95);
+      return true;
+    case 'laundromat':
+      for (let i = 0; i < 8; i++) P.wall('washer', room, ['left'], 0.08 + i * 0.12);
+      for (let i = 0; i < 8; i++) P.wall('dryer', room, ['right'], 0.08 + i * 0.12);
+      P.center('display_table', room, isLong ? 0 : 1);
+      P.wall('mall_bench', room, ['top', 'bottom'], 0.3);
+      P.wall('mall_bench', room, ['bottom', 'top'], 0.7);
+      P.wall('drinks_cooler', room, ['bottom'], 0.9);
+      return true;
+    case 'barber':
+      counter(['top', 'right'], cAtOf(ctx));
+      for (let i = 0; i < 4; i++) if (P.wall('barber_station', room, ['left'], 0.2 + i * 0.22)) before('barber_chair', 0.75);
+      P.wall('waiting_chairs', room, ['right', 'bottom'], 0.5);
+      P.wall('plant', room, ['bottom', 'right'], 0.95);
+      if (rnd() < 0.6) P.wall('tv_stand', room, ['bottom'], 0.5);
+      return true;
+  }
+  void area;
+  return false;
+}
+
+function cAtOf(ctx: Ctx): number {
+  return entranceU(ctx) > ctx.W / 2 ? 0.85 : 0.15;
 }
 
 function lights(ctx: Ctx): Vec[] {
@@ -1126,7 +1377,8 @@ export function planInterior(b: Building, level: number): FloorPlan {
   const handmade = level < levels ? handmadePlan(ctx) : null;
   if (level >= levels) layoutRoof(ctx);
   else if (!handmade) {
-    if (level > 0 && fam !== 'house' && fam !== 'corridor') layoutUpper(ctx);
+    if (fam === 'mall') layoutMall(ctx);
+    else if (level > 0 && fam !== 'house' && fam !== 'corridor') layoutUpper(ctx);
     else if (fam === 'retail' || fam === 'restaurant' || fam === 'bar') layoutRetail(ctx, fam);
     else if (fam === 'house') layoutHouse(ctx);
     else if (fam === 'corridor') layoutCorridor(ctx);
@@ -1190,7 +1442,7 @@ export function roofUnits(b: Building): { p: Vec; angle: number }[] {
   return plan.items.filter((i) => i.type === 'ac_unit').map((i) => ({ p: toWorld(f, i.c), angle: f.angle + (i.rot * Math.PI) / 2 }));
 }
 
-const HUB: RoomKind[] = ['corridor', 'hall', 'lobby', 'waiting', 'stairs', 'elevator', 'living', 'sales', 'dining', 'bar', 'kitchen', 'apt', 'hotel_room', 'motel_room'];
+const HUB: RoomKind[] = ['concourse', 'corridor', 'hall', 'lobby', 'waiting', 'stairs', 'elevator', 'living', 'sales', 'dining', 'bar', 'kitchen', 'apt', 'hotel_room', 'motel_room'];
 
 /**
  * Safety net: any room the layout left without a way in gets a door to a reachable neighbour

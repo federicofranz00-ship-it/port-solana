@@ -4,6 +4,7 @@ import type { Body } from 'planck';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
+import { pointInPoly } from '../map/geom';
 import type { Lane } from '../map/build';
 import { seatNpc, spawnNpc, unseatNpc } from '../game/npc';
 import { spawnVehicle } from '../vehicles/vehicle';
@@ -44,7 +45,7 @@ const REPEAT_K = 0.35;
 /** How much more a crime counts when an officer sees it. */
 const OFFICER_K = 1.2;
 const UNITS_FOR = [0, 2, 3, 4, 5, 6];
-const CAMERA_TYPES = new Set(['store', 'minimarket', 'gas_store', 'gunshop', 'bar', 'restaurant', 'hotel', 'clinic']);
+const CAMERA_TYPES = new Set(['store', 'minimarket', 'gas_store', 'gunshop', 'bar', 'restaurant', 'hotel', 'clinic', 'jewelry', 'bank', 'mall', 'fastfood', 'pharmacy', 'electronics', 'nightclub', 'gym']);
 const PHONETIC = ['Adam', 'Lincoln', 'Mary', 'Tom', 'King', 'Edward', 'Union', 'Victor'];
 const COLOR_NAMES: [number, string][] = [
   [0xf3f3f0, 'white'], [0xc8102e, 'red'], [0x1f4fa3, 'blue'], [0x2a2a2e, 'black'], [0x8c9097, 'grey'], [0x2d6a4f, 'green'], [0xd9a441, 'gold'],
@@ -76,6 +77,8 @@ interface Cop {
   fighter: Fighter;
   swat: boolean;
   t: number;
+  /** Seconds left climbing to the suspect's floor (out of sight). */
+  climbT?: number;
 }
 
 type UnitMode = 'pursue' | 'search' | 'block' | 'leave';
@@ -356,7 +359,9 @@ export class Police {
     const mismatch = this.searching && tg.car !== this.descCar;
     for (const u of this.units) {
       for (const k of u.cops) {
-        if (k.state === 'dead' || tg.inside) continue;
+        // from a car nobody sees into a building; on foot the walls decide (inside, the same floor)
+        if (k.state === 'dead' || (tg.inside && k.state !== 'foot')) continue;
+        if (tg.inside && (this.game.ecs.get(k.e, 'character')?.level ?? 0) !== (this.game.ecs.get(tg.e, 'character')?.level ?? 0)) continue;
         const at = this.copPos(k);
         if (!at) continue;
         const d = dist(at, tg.p);
@@ -562,7 +567,9 @@ export class Police {
     const carCops = u.cops.filter((k) => k.state === 'car');
     if (tg && carCops.length && u.mode !== 'leave') {
       const slow = Math.abs(v.sim.vLong) < 3;
-      if (tg.car === null ? pd < 16 && slow && !tg.inside : tg.speed < 2 && pd < 14 && slow) u.stopT += dt;
+      // a suspect who went into a building where they were last seen: go in after them
+      const tracked = !!this.lastKnown && dist(this.lastKnown, tg.p) < 22;
+      if (tg.car === null ? (tg.inside ? pd < 34 && tracked : pd < 16) && slow : tg.speed < 2 && pd < 14 && slow) u.stopT += dt;
       else u.stopT = 0;
       if (u.stopT > (tg.car === null ? 0.2 : 1.2) || u.mode === 'block') this.dismount(u);
     }
@@ -790,15 +797,60 @@ export class Police {
     if (k.state === 'board' && ct) {
       const d = dist(P, [ct.x, ct.y]);
       if (d < 2.8) return this.board(k);
-      n.gx = ((ct.x - P[0]) / d) * c.runSpeed;
-      n.gy = ((ct.y - P[1]) / d) * c.runSpeed;
-      n.face = Math.atan2(ct.y - P[1], ct.x - P[0]);
+      const dir = this.game.walker.toward(k.e, P, [ct.x, ct.y], dt, 2.4) ?? [0, 0];
+      n.gx = dir[0] * c.runSpeed;
+      n.gy = dir[1] * c.runSpeed;
+      n.face = Math.atan2(dir[1], dir[0]);
       c.aim = false;
       return;
     }
     if (!tg) {
       n.gx = n.gy = 0;
       return;
+    }
+    // the suspect is on another floor of a building: in at the door, up (or down) the stairs.
+    // Only the suspect's floor exists, so the climb happens out of sight and they step out onto
+    // the stair landing of that floor.
+    const im = this.game.interiors;
+    const cur = im?.current;
+    const body = ecs.get(k.e, 'body');
+    if (!cur && (c.level ?? 0) !== 0) c.level = 0;
+    if (cur && !cur.onRoof && tg.car === null && (c.level ?? 0) !== cur.level && body) {
+      const doors = this.game.peds?.graph.doors.filter((d) => d.b.id === cur.b.id && d.kind !== 'garage') ?? [];
+      let door = doors[0];
+      for (const d of doors) if (dist(d.out, P) < dist(door.out, P)) door = d;
+      const st = im!.stairsToward(cur, P, c.level ?? 0);
+      const inside = pointInPoly(P, cur.b.poly);
+      if (st && (inside || (door && dist(door.out, P) < 1.6) || k.climbT !== undefined)) {
+        c.aim = false;
+        n.gx = n.gy = 0;
+        if (k.climbT === undefined) k.climbT = dist(P, st.p) / c.runSpeed + 2.2 * Math.abs(cur.level - (c.level ?? 0));
+        if (body.isActive()) body.setActive(false);
+        k.climbT -= dt;
+        if (k.climbT <= 0) {
+          k.climbT = undefined;
+          c.level = cur.level;
+          body.setPosition({ x: st.landing[0], y: st.landing[1] });
+          t.x = t.px = st.landing[0];
+          t.y = t.py = st.landing[1];
+          body.setActive(true);
+        }
+        return;
+      }
+      if (door) {
+        const dir = this.game.walker.toward(k.e, P, door.out, dt, 1.2) ?? [0, 0];
+        n.gx = dir[0] * c.runSpeed;
+        n.gy = dir[1] * c.runSpeed;
+        n.face = Math.atan2(dir[1], dir[0]);
+        c.aim = false;
+        return;
+      }
+    }
+    if (k.climbT !== undefined) {
+      // the suspect left before they got there
+      k.climbT = undefined;
+      c.level = cur?.level ?? 0;
+      if (body && !body.isActive()) body.setActive(true);
     }
     const f = k.fighter;
     f.target = tg.e;
@@ -809,9 +861,9 @@ export class Police {
       const r = fightStep(this.game, f, dt, c.runSpeed, c.walkSpeed);
       if (!r.sees && !f.lastSeen && this.lastKnown) {
         // nobody in sight: search on foot around the last known position
-        const dl = dist(P, this.lastKnown);
-        n.gx = dl > 3 ? ((this.lastKnown[0] - P[0]) / dl) * c.runSpeed : 0;
-        n.gy = dl > 3 ? ((this.lastKnown[1] - P[1]) / dl) * c.runSpeed : 0;
+        const dir = this.game.walker.toward(k.e, P, this.lastKnown, dt, 3) ?? [0, 0];
+        n.gx = dir[0] * c.runSpeed;
+        n.gy = dir[1] * c.runSpeed;
         n.face = Math.atan2(n.gy, n.gx);
       } else {
         n.gx = r.vx;
@@ -826,8 +878,10 @@ export class Police {
     c.aim = (armed || tg.handsUp || this.stars >= 2) && d < 25 && d > 2.5;
     const reach = tg.car !== null ? 2.6 : 1.0;
     const sp = d > 6 ? c.runSpeed * (tg.speed > 3 ? 1.35 : 1) : d > reach ? c.walkSpeed * 1.4 : 0;
-    n.gx = d > 0.01 ? ((tg.p[0] - P[0]) / d) * sp : 0;
-    n.gy = d > 0.01 ? ((tg.p[1] - P[1]) / d) * sp : 0;
+    // round cars, walls and furniture, in through the door
+    const dir = sp > 0 ? this.game.walker.toward(k.e, P, tg.p, dt, reach) : null;
+    n.gx = dir ? dir[0] * sp : 0;
+    n.gy = dir ? dir[1] * sp : 0;
     n.face = Math.atan2(tg.p[1] - P[1], tg.p[0] - P[0]);
   }
 
@@ -850,6 +904,7 @@ export class Police {
       for (const k of u.cops) {
         if (k.state !== 'foot') continue;
         const t = ecs.get(k.e, 'transform');
+        if ((ecs.get(k.e, 'character')?.level ?? 0) !== (ecs.get(tg.e, 'character')?.level ?? 0)) continue;
         if (t) near = Math.min(near, dist([t.x, t.y], tg.p));
       }
     const reach = tg.car !== null ? 3.4 : 1.7;

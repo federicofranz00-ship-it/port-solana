@@ -1,0 +1,76 @@
+{
+ "pack": "boats",
+ "notes": "Water vehicles: pointing up in the image (rotated to +x), scaled by post.lengthMeters. No paint masks.",
+ "assets": [
+  {
+   "id": "veh_jetski_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original personal watercraft (jet ski) without a rider, not any real brand, pointing straight up with the bow at the top of the image, seen exactly from above: glossy white and teal hull, a black padded saddle seat in the middle, handlebars ahead of the seat, non-slip footwells either side. About 2.7 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 3.2
+   }
+  },
+  {
+   "id": "veh_speedboat_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original sport speedboat, not any real brand, pointing straight up with the pointed bow at the top of the image, seen exactly from above: glossy white fiberglass hull with a navy stripe, tinted wrap-around windscreen, cream leather seats in the open cockpit, a swim platform and outboard engine at the stern at the bottom. About 2.9 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 7.2
+   }
+  },
+  {
+   "id": "veh_yacht_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original luxury motor yacht, not any real brand, pointing straight up with the bow at the top of the image, seen exactly from above: white superstructure with dark tinted window bands, teak foredeck with cream sun pads near the bow, a flybridge with helm and seating, an aft deck with lounge seating and a swim platform at the bottom. About 3.6 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 18
+   }
+  },
+  {
+   "id": "veh_fishing_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original commercial fishing trawler pointing straight up with the bow at the top of the image, seen exactly from above: weathered blue steel hull, white wheelhouse cabin toward the front, an open rear work deck with coiled nets, orange buoys, crates and a steel gantry at the stern at the bottom. About 2.9 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 12
+   }
+  },
+  {
+   "id": "veh_tug_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original harbour tugboat pointing straight up with the bow at the top of the image, seen exactly from above: red and black steel hull ringed with thick black rubber tyre fenders, a white wheelhouse in the middle, a towing winch, bollards and coiled ropes on the stern deck at the bottom. About 2.4 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 11
+   }
+  },
+  {
+   "id": "veh_ferry_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original passenger ferry pointing straight up with the bow at the top of the image, seen exactly from above: white superstructure with a bridge near the bow, an open upper deck with rows of blue bench seats, orange lifeboats along both sides, a funnel toward the stern at the bottom. About 3.5 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 32
+   }
+  },
+  {
+   "id": "veh_cargo_body",
+   "kind": "sprite",
+   "aspect": "9:16",
+   "prompt": "An original container ship pointing straight up with the bow at the top of the image, seen exactly from above: long dark red hull, a short forecastle at the bow, the deck packed with neat rows of shipping containers in red, blue, green, orange and grey, a white accommodation block with the bridge near the stern at the bottom. Very long and narrow, about 6 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
+   "post": {
+    "rotate": 90,
+    "lengthMeters": 80
+   }
+  }
+ ]
+}

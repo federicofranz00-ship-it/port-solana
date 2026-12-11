@@ -6,7 +6,7 @@ import { hashStr } from '../map/geom';
  * shop (hand-made), and a few hundred generic stores: those are split, seeded by their id, into
  * corner stores, liquor stores, pawn shops and clothing stores.
  */
-export type StoreKind = 'convenience' | 'liquor' | 'gas' | 'gun' | 'pawn' | 'clothing';
+export type StoreKind = 'convenience' | 'liquor' | 'gas' | 'gun' | 'pawn' | 'clothing' | 'jewelry' | 'pharmacy' | 'bank' | 'fastfood' | 'electronics';
 
 export function storeKind(b: Building): StoreKind | null {
   switch (b.type) {
@@ -16,6 +16,12 @@ export function storeKind(b: Building): StoreKind | null {
       return 'gas';
     case 'gunshop':
       return 'gun';
+    case 'jewelry':
+    case 'pharmacy':
+    case 'bank':
+    case 'fastfood':
+    case 'electronics':
+      return b.type;
     case 'store': {
       const h = hashStr(b.id) % 100;
       return h < 9 ? 'pawn' : h < 21 ? 'clothing' : h < 46 ? 'liquor' : 'convenience';
@@ -28,7 +34,7 @@ export function storeKind(b: Building): StoreKind | null {
 /** Stores with a register and a back-room safe that can be held up. */
 export function robbable(b: Building): boolean {
   const k = storeKind(b);
-  return k === 'convenience' || k === 'liquor' || k === 'gas' || k === 'gun';
+  return k === 'convenience' || k === 'liquor' || k === 'gas' || k === 'gun' || k === 'jewelry' || k === 'pharmacy' || k === 'bank' || k === 'fastfood' || k === 'electronics';
 }
 
 const NAME: Record<StoreKind, string> = {
@@ -38,6 +44,11 @@ const NAME: Record<StoreKind, string> = {
   gun: 'Gun shop',
   pawn: 'Pawn shop',
   clothing: 'Clothing store',
+  jewelry: 'Jewellery store',
+  pharmacy: 'Pharmacy',
+  bank: 'Bank',
+  fastfood: 'Fast food',
+  electronics: 'Electronics store',
 };
 
 export function storeName(b: Building): string | null {

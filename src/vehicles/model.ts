@@ -9,7 +9,7 @@ import type { Vec } from '../map/types';
  */
 
 export type Drivetrain = 'FWD' | 'RWD' | 'AWD';
-export type VehicleClass = 'compact' | 'sedan' | 'muscle' | 'sports' | 'suv' | 'pickup' | 'police' | 'van' | 'truck' | 'bus' | 'taxi' | 'super' | 'moto' | 'scooter';
+export type VehicleClass = 'compact' | 'sedan' | 'muscle' | 'sports' | 'suv' | 'pickup' | 'police' | 'van' | 'truck' | 'bus' | 'taxi' | 'super' | 'moto' | 'scooter' | 'boat';
 
 export interface Handling {
   /** kg */
@@ -123,9 +123,24 @@ export interface VehicleModel {
   /** Paint colours picked for spawned cars. */
   colors?: number[];
   /** Cargo grid; defaults by class (see inventory/storage.ts). */
-  storage?: { cols: number; rows: number; maxWeight: number; at: 'trunk' | 'frunk' | 'bed' | 'cargo' | 'case' | 'seat' };
+  storage?: { cols: number; rows: number; maxWeight: number; at: 'trunk' | 'frunk' | 'bed' | 'cargo' | 'case' | 'seat' | 'locker' };
   /** Two-wheelers: no doors, the rider sits on top. */
   bike?: boolean;
+  /** Water craft: driven by the boat model in sim.ts, kept to the water, boarded from the shore. */
+  boat?: BoatDef;
+}
+
+export interface BoatDef {
+  /** Forward acceleration at full throttle (m/s²); reverse gets 40 % of it. */
+  accel: number;
+  /** Top speed (m/s): the water drag balances the thrust there. */
+  top: number;
+  /** Yaw rate at full rudder once moving (rad/s). */
+  turn: number;
+  /** How fast sideways drift dies away (1/s): low = slides like a jet ski, high = tracks like a keel. */
+  keel: number;
+  /** Commercial vessel (AI traffic in the bay; the player can still take one). */
+  ship?: boolean;
 }
 
 export const DEFAULT_COLORS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0, 0x3a3f47, 0xe86a1c];

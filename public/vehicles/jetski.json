@@ -1,0 +1,123 @@
+{
+ "id": "jetski",
+ "name": "Surfrider",
+ "class": "boat",
+ "art": {
+  "body": "veh_jetski_body"
+ },
+ "paint": false,
+ "length": 3.2,
+ "width": 1.2,
+ "shape": [
+  [
+   1.6,
+   0
+  ],
+  [
+   0.96,
+   0.6
+  ],
+  [
+   -1.6,
+   0.552
+  ],
+  [
+   -1.6,
+   -0.552
+  ],
+  [
+   0.96,
+   -0.6
+  ]
+ ],
+ "axles": {
+  "front": 0.96,
+  "rear": -0.96,
+  "halfTrack": 0.42
+ },
+ "tire": {
+  "w": 0.2,
+  "d": 0.5
+ },
+ "doors": [
+  {
+   "id": "helm",
+   "side": -1,
+   "poly": [],
+   "hinge": [
+    0,
+    0
+   ],
+   "open": 0,
+   "seat": [
+    -0.25,
+    0
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    1.3,
+    0
+   ]
+  ],
+  "tail": [
+   [
+    -1.4000000000000001,
+    0
+   ]
+  ]
+ },
+ "exhaust": [
+  -1.6,
+  0
+ ],
+ "engine": [
+  -0.96,
+  0
+ ],
+ "handling": {
+  "mass": 380,
+  "drivetrain": "FWD",
+  "peakTorque": 275,
+  "peakRpm": 7000,
+  "idleRpm": 1400,
+  "redline": 8500,
+  "gears": [
+   3.5,
+   2.1,
+   1.4,
+   1.05,
+   0.85,
+   0.7
+  ],
+  "reverse": 3.3,
+  "finalDrive": 3.9,
+  "shiftTime": 0.25,
+  "wheelRadius": 0.32,
+  "brakeTorque": 6200,
+  "brakeBias": 0.65,
+  "abs": true,
+  "grip": 1.1,
+  "rearGrip": 1,
+  "cornering": 11,
+  "steerLock": 0.62,
+  "steerSpeed": 2.6,
+  "handbrakeGrip": 0.45,
+  "cgHeight": 0.55,
+  "drag": 0.44,
+  "rolling": 0.015,
+  "fragility": 0.8
+ },
+ "colors": [
+  16777215
+ ],
+ "boat": {
+  "accel": 6.5,
+  "top": 24,
+  "turn": 2.4,
+  "keel": 2.2
+ },
+ "bike": true
+}

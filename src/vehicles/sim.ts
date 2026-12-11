@@ -249,7 +249,68 @@ export class VehicleSim {
     return Math.abs(this.slip) > DRIFT_ANGLE && Math.abs(this.slip) < 2 && this.vLong > 4;
   }
 
+  /**
+   * Boats: thrust along the hull, water drag that sets the top speed, a keel that bleeds off
+   * sideways drift, and a rudder that only bites with water flowing past it (speed or prop wash).
+   * Off the water (run aground) the hull just grinds to a stop.
+   */
+  private stepBoat(body: Body, c: Controls, dt: number): void {
+    const B = this.model.boat!;
+    const m = body.getMass();
+    const I = body.getInertia();
+    const ang = body.getAngle();
+    const fx: Vec = [Math.cos(ang), Math.sin(ang)];
+    const fy: Vec = [-fx[1], fx[0]];
+    const v = body.getLinearVelocity();
+    const w = body.getAngularVelocity();
+    this.vLong = v.x * fx[0] + v.y * fx[1];
+    this.vLat = v.x * fy[0] + v.y * fy[1];
+    const speed = Math.hypot(v.x, v.y);
+    this.slip = speed > 1 ? Math.atan2(this.vLat, Math.abs(this.vLong)) : 0;
+    const p = body.getPosition();
+    const afloat = this.surfaceAt(p.x + fx[0] * this.model.length * 0.3, p.y + fx[1] * this.model.length * 0.3) < 0.5;
+    const on = this.engineOn ? 1 : 0;
+    // throttle ahead, brake astern (the brake is the reverse lever)
+    const lever = (c.throttle - c.brake * 0.4) * on * (afloat ? 1 : 0);
+    this.reversing = lever < -0.05 && this.vLong < 0.8;
+    this.braking = c.brake > 0.1 && this.vLong > 0.8;
+    this.gear = this.reversing ? -1 : 1;
+    const thrust = lever * B.accel * m * this.power;
+    body.applyForceToCenter({ x: fx[0] * thrust, y: fx[1] * thrust }, true);
+    // water drag along the hull: quadratic, balancing full thrust at the top speed (more astern)
+    const k = (B.accel * m) / (B.top * B.top);
+    const fl = -k * this.vLong * Math.abs(this.vLong) * (this.vLong < 0 ? 2.5 : 1) - m * 0.12 * this.vLong;
+    body.applyForceToCenter({ x: fx[0] * fl, y: fx[1] * fl }, true);
+    // the keel: sideways drift dies away
+    const lat = -this.vLat * Math.min(1, B.keel * dt) * m;
+    body.applyLinearImpulse({ x: fy[0] * lat, y: fy[1] * lat }, p, true);
+    // rudder: wants a yaw rate that grows with the flow past it; backwards it steers the other way
+    this.steerIn += Math.max(-dt * 3, Math.min(dt * 3, c.steer - this.steerIn));
+    this.steerAngle = this.steerIn * 0.5;
+    const flow = Math.min(1, (Math.abs(this.vLong) + Math.abs(lever) * 2.5) / Math.max(3, B.top * 0.35));
+    const wWant = this.steerIn * B.turn * flow * (this.vLong < -0.3 ? -1 : 1);
+    body.applyTorque(I * (wWant - w) * 3, true);
+    if (!afloat) {
+      // aground: the hull drags on the bottom
+      body.setLinearDamping(3);
+      body.setAngularDamping(4);
+    } else {
+      body.setLinearDamping(speed < 0.3 && Math.abs(lever) < 0.05 ? 0.6 : 0.05);
+      body.setAngularDamping(0.8);
+    }
+    // the engine note follows the lever and the speed
+    const h = this.h;
+    const load = Math.min(1, 0.15 + Math.abs(lever) * 0.55 + (speed / B.top) * 0.35);
+    this.rpm = this.engineOn ? h.idleRpm + (h.redline * 0.85 - h.idleRpm) * load : 0;
+    // drawing: the bow lifts under power, the hull leans out of the turn
+    this.pitch = this.pitch * 0.92 + lever * Math.min(1, speed / 4) * 0.003 * this.model.length;
+    this.roll = this.roll * 0.9 - w * Math.min(1, speed / 6) * 0.012 * this.model.width;
+    this.lean = 0;
+    for (const wh of this.wheels) (wh.slide = 0), (wh.spin = 0), (wh.surface = 0);
+  }
+
   step(body: Body, c: Controls, dt: number): void {
+    if (this.model.boat) return this.stepBoat(body, c, dt);
     const h = this.h;
     this.setInertia(body);
     const m = body.getMass();

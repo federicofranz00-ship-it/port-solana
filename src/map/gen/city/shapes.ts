@@ -122,6 +122,10 @@ export function footprint(type: BuildingType, villa: boolean, w: number, d: numb
     case 'store':
     case 'restaurant':
     case 'bar':
+    case 'fastfood':
+    case 'nightclub':
+    case 'gym':
+    case 'bank':
       list = [[rect, 5], [lBack, 2.5], [tBack, 1.5]];
       break;
     case 'warehouse':

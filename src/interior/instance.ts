@@ -6,6 +6,7 @@ import type { Physics } from '../engine/physics';
 import { CAT } from '../engine/physics';
 import { add, dist, mul, norm, right, sub } from '../map/geom';
 import { planInterior, toWorld, WALL_EXT, WALL_INT, type Door, type FloorMat, type FloorPlan, type R } from './plan';
+import { ENTRY, LANDING, RAILED_W, stairGeo, stairPoint } from './stairs';
 import { spec, type ItemType } from './furniture';
 
 /**
@@ -169,6 +170,22 @@ export class InteriorInstance {
       // low furniture: bullets and eyes pass over it (see Combat.ray)
       if (fx && !s.tall) fx.setUserData({ low: true });
     }
+    // stairwells: the handrail between the lanes, and the down lane closed off on the ground floor
+    if (!this.onRoof)
+      for (const s of p.stairs) {
+        if (s.kind !== 'stairs') continue;
+        const g = stairGeo(s.r);
+        if (g.wid < RAILED_W) continue;
+        const a = stairPoint(s.r, ENTRY, -1), b = stairPoint(s.r, LANDING, -1);
+        const ang = g.along ? 0 : Math.PI / 2;
+        box([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dist(a, b) / 2, 0.04, ang);
+        for (const lane of [0, 1] as const) {
+          const open = lane === 0 ? this.level < p.levels : this.level > 0;
+          if (open) continue;
+          const c = stairPoint(s.r, (ENTRY + LANDING) / 2, lane);
+          box(c, (g.along ? dist(a, b) : g.wid / 2 - 0.06) / 2, (g.along ? g.wid / 2 - 0.06 : dist(a, b)) / 2, 0);
+        }
+      }
     for (const d of p.doors) if (d.exterior) this.addDoor(d);
     const want = this.interiorDoors;
     this.interiorDoors = false;
@@ -427,20 +444,49 @@ export class InteriorInstance {
       g.stroke({ width: 0.05, color: 0xb8bcc2 });
       return;
     }
-    // flight of steps along the long side, darker toward the top
-    const along = w >= h;
-    const L = along ? w : h;
-    const n = Math.max(6, Math.round(L / 0.28));
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n, t1 = (i + 1) / n;
-      const shade = 0x9a948a - Math.floor((i / n) * 0x30) * 0x010101;
-      if (along) g.rect(x0 + w * t0, y0 + 0.15, w * (t1 - t0) - 0.02, h - 0.3).fill(shade);
-      else g.rect(x0 + 0.15, y0 + h * t0, w - 0.3, h * (t1 - t0) - 0.02).fill(shade);
+    // two flights split by a handrail, a landing at the far end: lane 0 climbs (lighter toward
+    // the top), lane 1 goes down (darker toward the bottom); chevrons point up the climb
+    const geo = stairGeo(r);
+    const up = this.level < this.plan.levels, down = this.level > 0;
+    // local rect from run (a0..a1) x across (c0..c1) fractions
+    const rr = (a0: number, a1: number, c0: number, c1: number) => {
+      const A0 = a0 * geo.len, A1 = a1 * geo.len, C0 = c0 * geo.wid, C1 = c1 * geo.wid;
+      return geo.along ? [x0 + A0, y0 + C0, A1 - A0, C1 - C0] : [x0 + C0, y0 + A0, C1 - C0, A1 - A0];
+    };
+    const n = Math.max(4, Math.round((geo.len * (LANDING - ENTRY)) / 0.28));
+    for (const lane of [0, 1] as const) {
+      const open = lane === 0 ? up : down;
+      const c0 = lane === 0 ? 0.04 : 0.52, c1 = lane === 0 ? 0.48 : 0.96;
+      if (!open) {
+        const [a, b, cw, ch] = rr(ENTRY, LANDING, c0, c1);
+        g.rect(a, b, cw, ch).fill(0x3a3631);
+        continue;
+      }
+      for (let i = 0; i < n; i++) {
+        const t0 = ENTRY + (i / n) * (LANDING - ENTRY), t1 = ENTRY + ((i + 1) / n) * (LANDING - ENTRY);
+        const k = lane === 0 ? i / n : 1 - i / n;
+        const shade = 0x7e786e + Math.floor(k * 0x2a) * 0x010101;
+        const [a, b, cw, ch] = rr(t0, t1 - 0.012, c0, c1);
+        g.rect(a, b, cw, ch).fill(shade);
+      }
+      // chevrons pointing the way up
+      for (const tm of [0.36, 0.58]) {
+        const dirUp = lane === 0 ? 1 : -1;
+        const p = stairPoint(r, tm, lane), q = stairPoint(r, tm + 0.07 * dirUp, lane);
+        const side = geo.wid * 0.12;
+        const [ox, oy] = geo.along ? [0, side] : [side, 0];
+        g.moveTo(p[0] - ox, p[1] - oy).lineTo(q[0], q[1]).lineTo(p[0] + ox, p[1] + oy);
+      }
+      g.stroke({ width: 0.05, color: 0xe8e2d4, alpha: 0.7 });
     }
+    // the landings
+    const [la, lb, lw, lh] = rr(LANDING, 1, 0.04, 0.96);
+    g.rect(la, lb, lw, lh).fill(0xa49e92);
+    const [ea, eb, ew, eh] = rr(0, ENTRY - 0.012, 0.04, 0.96);
+    g.rect(ea, eb, ew, eh).fill(0xa49e92);
     // handrail
-    if (along) g.moveTo(x0, y0 + h / 2).lineTo(x1, y0 + h / 2);
-    else g.moveTo(x0 + w / 2, y0).lineTo(x0 + w / 2, y1);
-    g.stroke({ width: 0.05, color: 0x4a4038 });
+    const h0 = stairPoint(r, ENTRY, -1), h1 = stairPoint(r, LANDING, -1);
+    g.moveTo(h0[0], h0[1]).lineTo(h1[0], h1[1]).stroke({ width: 0.07, color: 0x4a4038 });
   }
 
   /** Size an item is drawn at (meters, across x front-to-back). */

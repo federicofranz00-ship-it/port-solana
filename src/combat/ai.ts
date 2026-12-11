@@ -83,7 +83,9 @@ export function fightStep(game: Game, f: Fighter, dt: number, run: number, walk:
   const P: Vec = [me.x, me.y];
   const dx = tg.p[0] - P[0], dy = tg.p[1] - P[1];
   const d = Math.hypot(dx, dy) || 1e-3;
-  const sees = d < 70 && canSee(game, P, tg.p, [body, ...tg.bodies]);
+  // (never through a floor: different storeys of a building)
+  const sameFloor = (ecs.get(f.target, 'character')?.level ?? 0) === (c.level ?? 0);
+  const sees = sameFloor && d < 70 && canSee(game, P, tg.p, [body, ...tg.bodies]);
   if (sees) {
     f.seenT += dt;
     f.lastSeen = tg.p;
@@ -98,9 +100,9 @@ export function fightStep(game: Game, f: Fighter, dt: number, run: number, walk:
   let vx = 0, vy = 0;
   if (!sees) {
     if (f.lastSeen) {
-      const lx = f.lastSeen[0] - P[0], ly = f.lastSeen[1] - P[1];
-      const ld = Math.hypot(lx, ly);
-      if (ld > 1.2) (vx = (lx / ld) * run), (vy = (ly / ld) * run);
+      // to where they were last seen, round walls and through doorways
+      const dir = game.walker.toward(f.e, P, f.lastSeen, dt, 1.2);
+      if (dir) (vx = dir[0] * run), (vy = dir[1] * run);
       else f.lastSeen = null;
     }
   } else if (d > f.range[1]) {

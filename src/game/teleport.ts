@@ -22,6 +22,31 @@ export function teleport(game: Game, to: Vec): void {
   const bd = game.vehicles?.boarding;
   game.interiors?.exit();
 
+  if (bd?.driving && bd.vehicle !== null && ecs.get(bd.vehicle, 'vehicle')?.model.boat) {
+    // a boat: the nearest open water with room for the hull
+    const m = ecs.req(bd.vehicle, 'vehicle').model;
+    const r = m.length / 2 + 3;
+    const open = (q: Vec) => [0, 1, 2, 3, 4, 5, 6, 7].every((k) => wet!([q[0] + Math.cos((k * Math.PI) / 4) * r, q[1] + Math.sin((k * Math.PI) / 4) * r])) && wet!(q);
+    let spot: Vec | null = open(to) ? to : null;
+    for (let d = 10; !spot && d < 1500; d += 10)
+      for (let k = 0; k < 24 && !spot; k++) {
+        const q: Vec = [to[0] + Math.cos((k / 24) * Math.PI * 2) * d, to[1] + Math.sin((k / 24) * Math.PI * 2) * d];
+        if (open(q)) spot = q;
+      }
+    if (!spot) {
+      game.interactions.toast('No open water near there.');
+      return;
+    }
+    const b = ecs.req(bd.vehicle, 'body');
+    b.setTransform({ x: spot[0], y: spot[1] }, b.getAngle());
+    b.setLinearVelocity({ x: 0, y: 0 });
+    b.setAngularVelocity(0);
+    const ct = ecs.req(bd.vehicle, 'transform');
+    ct.x = ct.px = spot[0];
+    ct.y = ct.py = spot[1];
+    arrive(game, pe, spot);
+    return;
+  }
   if (bd?.driving && bd.vehicle !== null) {
     const hit = game.traffic?.graph.nearest(to, undefined, 600, 0);
     if (!hit) {

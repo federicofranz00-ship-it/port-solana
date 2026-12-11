@@ -1,0 +1,177 @@
+{
+ "pack": "interiors2",
+ "notes": "New shops: jewellery, electronics, fashion, fast food, bank, nightclub, gym, laundromat, barber, mall. Same rules as interiors: back at the top, front facing down, scaled to 64 px/m by post.widthMeters.",
+ "assets": [
+  {
+   "id": "int_jewel_case",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A jewellery store glass display counter: polished brass-trimmed dark wood frame with a glass top, gold necklaces, diamond rings, bracelets and luxury watches laid out on dark blue velvet trays inside. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.6
+   }
+  },
+  {
+   "id": "int_tv_wall",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A long low black media display shelf in an electronics store holding a row of three large flat-screen televisions standing on it, seen from above so the thin top edges of the TVs and their stands show, small speakers between them. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 2.4
+   }
+  },
+  {
+   "id": "int_display_table",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A white retail display table in an electronics store with smartphones, tablets and open laptops laid out in neat rows, each with a small price card. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.6
+   }
+  },
+  {
+   "id": "int_clothes_rack",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A chrome clothing rail in a fashion store with a row of shirts, jackets and dresses in assorted colours hanging on wooden hangers, the shoulders of the garments visible from above. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.6
+   }
+  },
+  {
+   "id": "int_ff_booth",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A fast-food restaurant booth: a square laminate table in the middle with a red vinyl bench seat on its left and another facing it on its right, a tray with a burger, fries and a soda cup on the table. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.8
+   }
+  },
+  {
+   "id": "int_fryer",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A commercial stainless steel double deep fryer: two wire baskets of golden fries in bubbling oil side by side, a control panel along the back edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.2
+   }
+  },
+  {
+   "id": "int_soda_fountain",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A self-serve soda fountain machine on a short counter: a row of drink dispenser nozzles and levers along the back, stacks of paper cups and lids, an ice chute, a drip tray at the front. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1
+   }
+  },
+  {
+   "id": "int_teller_counter",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A long bank teller counter: polished dark wood with a pale marble top, glass partition panels dividing it into three teller windows, a computer monitor, cash tray and pen at each window. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 4
+   }
+  },
+  {
+   "id": "int_atm",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A freestanding bank cash machine: grey and silver metal cabinet top with a small hood over the screen and keypad at the front edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 0.8
+   }
+  },
+  {
+   "id": "int_vault_door",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A massive bank vault door standing in its frame: a thick brushed-steel slab with heavy round locking bolts along its edge and a large spoked wheel handle in the middle. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.8
+   }
+  },
+  {
+   "id": "int_dance_floor",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: An illuminated nightclub dance floor seen flat from directly above: a square grid of glass floor tiles glowing in purple, magenta, blue and teal, glossy and flat, filling the whole square. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 4.5
+   }
+  },
+  {
+   "id": "int_dj_booth",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A nightclub DJ booth: a black desk with two turntables and a mixer between them, a laptop, headphones and glowing blue LED strips along the front edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 2.2
+   }
+  },
+  {
+   "id": "int_dumbbell_rack",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A gym dumbbell rack: a two-tier black steel rack holding pairs of black hexagonal rubber dumbbells in increasing sizes from left to right. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.8
+   }
+  },
+  {
+   "id": "int_lockers",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A row of four tall blue painted metal gym lockers side by side, only their flat tops visible with small vents. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.8
+   }
+  },
+  {
+   "id": "int_dryer",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A commercial laundromat tumble dryer: square white enamel top with a coin slot control panel along the back edge. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 0.75
+   }
+  },
+  {
+   "id": "int_barber_chair",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A classic barber's chair: red leather seat and padded backrest with a headrest, chrome armrests and a chrome footrest, the backrest at the top of the image. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 0.75
+   }
+  },
+  {
+   "id": "int_barber_station",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A barber's work station: a narrow counter with a mirror strip along the back edge, hair clippers, combs, scissors, spray bottles and a jar of blue disinfectant liquid. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.1
+   }
+  },
+  {
+   "id": "int_kiosk",
+   "kind": "sprite",
+   "aspect": "1:1",
+   "prompt": "Interior furniture seen exactly from directly above: A small shopping mall kiosk cart: a wooden cart counter with a striped canvas canopy covering most of it, phone cases and sunglasses on display at the edges. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 2.2
+   }
+  },
+  {
+   "id": "int_mall_bench",
+   "kind": "sprite",
+   "aspect": "16:9",
+   "prompt": "Interior furniture seen exactly from directly above: A modern shopping mall bench: a long slatted light oak seat on a brushed steel frame, no backrest. Its back edge runs along the top of the image and its front faces the bottom of the image.",
+   "post": {
+    "widthMeters": 1.8
+   }
+  }
+ ]
+}

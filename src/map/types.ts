@@ -117,7 +117,17 @@ export type BuildingType =
   | 'workshop'
   | 'hotel'
   | 'police'
-  | 'clinic';
+  | 'clinic'
+  | 'jewelry'
+  | 'mall'
+  | 'fastfood'
+  | 'bank'
+  | 'pharmacy'
+  | 'nightclub'
+  | 'gym'
+  | 'electronics'
+  | 'laundromat'
+  | 'barber';
 
 /** glass: tower tops; pastel: painted seaside roofs (tinted per building). */
 export type RoofMaterial = 'membrane' | 'tar' | 'terracotta' | 'metal' | 'gravel' | 'glass' | 'pastel';
@@ -206,6 +216,8 @@ export interface Prop {
   h?: number;
   /** Power poles: the next pole along the line (wires are drawn to it). */
   to?: Vec;
+  /** Boats: which model is moored here. */
+  variant?: string;
 }
 
 export function emptyMap(name: string): MapData {

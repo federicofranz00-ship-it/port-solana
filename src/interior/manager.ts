@@ -9,6 +9,8 @@ import { uiStore } from '../ui/store';
 import { storeName } from '../crime/stores';
 import { inventory } from '../inventory/inventory';
 import { robbable } from '../crime/stores';
+import { LANDING, stairAt, stairPoint } from './stairs';
+import { toWorld } from './plan';
 
 /**
  * Walk-in interiors for every building, in place: buildings near the player get an
@@ -30,6 +32,8 @@ const TYPE_LABEL: Record<Building['type'], string> = {
   store: 'Store', minimarket: 'Mini-market', gunshop: 'Gun shop', gas_store: 'Gas station store', restaurant: 'Restaurant', bar: 'Bar',
   house: 'House', apartment: 'Apartments', hotel: 'Hotel', office: 'Offices', clinic: 'Clinic', police: 'Police station', motel: 'Motel',
   warehouse: 'Warehouse', garage: 'Garage', workshop: 'Workshop',
+  jewelry: 'Jewellery store', mall: 'Mall', fastfood: 'Fast food', bank: 'Bank', pharmacy: 'Pharmacy', nightclub: 'Nightclub', gym: 'Gym',
+  electronics: 'Electronics store', laundromat: 'Laundromat', barber: 'Barber',
 };
 
 export class InteriorManager {
@@ -129,7 +133,8 @@ export class InteriorManager {
     }
 
     // --- which building is the player in ---------------------------------------------------
-    if (this.current && this.current.level === 0 && !pointInPoly([x, y], this.current.b.poly)) this.leave();
+    // out of the footprint (walked out, or put somewhere else: arrest, hospital, teleport)
+    if (this.current && !pointInPoly([x, y], this.current.b.poly)) this.leave();
     if (!this.current) {
       for (const inst of this.live.values())
         if (pointInPoly([x, y], inst.b.poly)) {
@@ -137,8 +142,31 @@ export class InteriorManager {
           break;
         }
     }
+    if (this.current && !this.current.onRoof) this.walkStairs(this.current, x, y);
     const cur = this.current;
     ch.level = cur ? cur.level : 0;
+    // other people inside the building you are in: drawn over its floor, and only on your floor
+    for (const e of game.ecs.query('npc', 'transform', 'character', 'view')) {
+      if (e === player) continue;
+      const pd = game.peds?.peds.get(e);
+      if (pd?.inside) continue; // occupants are handled by the people code
+      const pt = game.ecs.req(e, 'transform');
+      const pc = game.ecs.req(e, 'character');
+      const v2 = game.ecs.req(e, 'view');
+      const In = !!cur && !cur.onRoof && pointInPoly([pt.x, pt.y], cur.b.poly);
+      if (!In) {
+        // outdoors again (or in another building): back on the ground
+        if (pc.level && !this.inAnyLive(pt.x, pt.y)) pc.level = 0;
+        if (v2.zIndex === Z_INTERIOR_PLAYER) v2.zIndex = Z_CHARACTER;
+        if (this.floorHidden.delete(e)) v2.visible = true;
+        continue;
+      }
+      v2.zIndex = Z_INTERIOR_PLAYER;
+      const here = (pc.level ?? 0) === cur!.level;
+      if (!here && v2.visible) (v2.visible = false), this.floorHidden.add(e);
+      else if (here && this.floorHidden.delete(e)) v2.visible = true;
+    }
+    for (const e of this.floorHidden) if (!game.ecs.alive.has(e)) this.floorHidden.delete(e);
 
     // --- fades ----------------------------------------------------------------------------------
     const goal = cur && !cur.onRoof ? 1 : 0;
@@ -203,6 +231,11 @@ export class InteriorManager {
     this.live.delete(id);
   }
 
+  private inAnyLive(x: number, y: number): boolean {
+    for (const inst of this.live.values()) if (pointInPoly([x, y], inst.b.poly)) return true;
+    return false;
+  }
+
   private enter(inst: InteriorInstance): void {
     this.current = inst;
     inst.setInteriorDoors(true);
@@ -220,10 +253,52 @@ export class InteriorManager {
     else inst.setInteriorDoors(false);
   }
 
-  private setLevel(inst: InteriorInstance, level: number): void {
+  private setLevel(inst: InteriorInstance, level: number, blink = true): void {
     inst.build(level, true);
-    this.flash = 1;
+    if (blink) this.flash = 1;
     this.k = inst.onRoof ? 0 : this.k;
+  }
+
+  /** Stairs: walking a lane onto the landing takes you up (lane 0) or down (lane 1) a floor. */
+  private stairLane: -1 | 0 | 1 = -1;
+  /** People hidden because they are on another floor of the building you are in. */
+  private floorHidden = new Set<number>();
+  private walkStairs(inst: InteriorInstance, x: number, y: number): void {
+    if (inst.onRoof) return;
+    const [u, v] = inst.local(x, y);
+    for (const s of inst.plan.stairs) {
+      if (s.kind !== 'stairs') continue;
+      const at = stairAt(s.r, u, v);
+      if (!at.inside) continue;
+      if (at.t < LANDING) {
+        this.stairLane = at.lane;
+        return;
+      }
+      // on the landing: arrived from a lane?
+      const lane = this.stairLane;
+      this.stairLane = -1;
+      if (lane === 0 && inst.level < inst.levels) this.setLevel(inst, inst.level + 1, inst.level + 1 >= inst.levels);
+      else if (lane === 1 && inst.level > 0) this.setLevel(inst, inst.level - 1, false);
+      return;
+    }
+    this.stairLane = -1;
+  }
+
+  /** Where someone on another floor of this building should go to change floors (world point), and the floor it leads to. */
+  stairsToward(inst: InteriorInstance, from: Vec, level: number): { p: Vec; landing: Vec; to: number } | null {
+    const want = inst.level;
+    if (level === want) return null;
+    const lane = level < want ? 0 : 1;
+    let best: { p: Vec; landing: Vec; to: number } | null = null;
+    let bd = Infinity;
+    for (const s of inst.plan.stairs) {
+      if (s.kind !== 'stairs') continue;
+      const p = toWorld(inst.plan.frame, stairPoint(s.r, 0.15, lane));
+      const landing = toWorld(inst.plan.frame, stairPoint(s.r, 0.88, -1));
+      const d = dist(p, from);
+      if (d < bd) (bd = d), (best = { p, landing, to: level + (lane === 0 ? 1 : -1) });
+    }
+    return best;
   }
 
   private offerActions(inst: InteriorInstance, x: number, y: number): void {
@@ -259,10 +334,11 @@ export class InteriorManager {
       I.offer({ id: g.door.id, label: open ? 'Close the garage door' : 'Open the garage door', button: 'interact', dist: d, run: () => inst.setGarage(g, !open) });
     }
     if (!inside) return;
-    // stairs / elevator under the player
+    // elevators (and the roof hatch) under the player; stairs are walked (walkStairs)
     const [u, v] = inst.local(x, y);
     for (const s of inst.plan.stairs) {
       const r = s.r;
+      if (s.kind === 'stairs' && !inst.onRoof) continue;
       if (u < r[0] - 0.1 || u > r[2] + 0.1 || v < r[1] - 0.1 || v > r[3] + 0.1) continue;
       const top = s.kind === 'elevator' ? inst.levels - 1 : inst.levels;
       const c: Vec = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];

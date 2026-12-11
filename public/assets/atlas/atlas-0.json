@@ -215,6 +215,30 @@
     "x": 0.5,
     "y": 0.5
    }
+  },
+  "int_dance_floor": {
+   "frame": {
+    "x": 1400,
+    "y": 1522,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
   }
  },
  "meta": {

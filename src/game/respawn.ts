@@ -79,6 +79,7 @@ export function respawn(game: Game, kind: RespawnKind): void {
   const spot = placeFor(game, kind, from);
   window.setTimeout(() => {
     if (spot) {
+      game.interiors?.exit();
       const b = ecs.req(e, 'body');
       b.setPosition({ x: spot.p[0], y: spot.p[1] });
       b.setLinearVelocity({ x: 0, y: 0 });

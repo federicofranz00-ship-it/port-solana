@@ -6625,6 +6625,230 @@
       "published": {
         "main": "sprites/prop_forklift.png"
       }
+    },
+    "int_ff_booth": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_ff_booth_1.png",
+          "files": {
+            "main": "variants/int_ff_booth/v1.png"
+          },
+          "size": [
+            115,
+            72
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_ff_booth_2.png",
+          "files": {
+            "main": "variants/int_ff_booth/v2.png"
+          },
+          "size": [
+            115,
+            70
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_ff_booth.png"
+      }
+    },
+    "int_fryer": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_fryer_1.png",
+          "files": {
+            "main": "variants/int_fryer/v1.png"
+          },
+          "size": [
+            77,
+            86
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_fryer_2.png",
+          "files": {
+            "main": "variants/int_fryer/v2.png"
+          },
+          "size": [
+            77,
+            66
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_fryer.png"
+      }
+    },
+    "int_atm": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_atm_1.png",
+          "files": {
+            "main": "variants/int_atm/v1.png"
+          },
+          "size": [
+            51,
+            56
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_atm_2.png",
+          "files": {
+            "main": "variants/int_atm/v2.png"
+          },
+          "size": [
+            51,
+            51
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_atm.png"
+      }
+    },
+    "int_dance_floor": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_dance_floor_1.png",
+          "files": {
+            "main": "variants/int_dance_floor/v1.png"
+          },
+          "size": [
+            288,
+            288
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_dance_floor_2.png",
+          "files": {
+            "main": "variants/int_dance_floor/v2.png"
+          },
+          "size": [
+            288,
+            290
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_dance_floor.png"
+      }
+    },
+    "int_dryer": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_dryer_1.png",
+          "files": {
+            "main": "variants/int_dryer/v1.png"
+          },
+          "size": [
+            48,
+            49
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_dryer_2.png",
+          "files": {
+            "main": "variants/int_dryer/v2.png"
+          },
+          "size": [
+            48,
+            48
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_dryer.png"
+      }
+    },
+    "int_barber_chair": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_barber_chair_1.png",
+          "files": {
+            "main": "variants/int_barber_chair/v1.png"
+          },
+          "size": [
+            48,
+            81
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_barber_chair_2.png",
+          "files": {
+            "main": "variants/int_barber_chair/v2.png"
+          },
+          "size": [
+            48,
+            83
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_barber_chair.png"
+      }
+    },
+    "int_kiosk": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_kiosk_1.png",
+          "files": {
+            "main": "variants/int_kiosk/v1.png"
+          },
+          "size": [
+            141,
+            125
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_kiosk_2.png",
+          "files": {
+            "main": "variants/int_kiosk/v2.png"
+          },
+          "size": [
+            141,
+            110
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_kiosk.png"
+      }
     }
   }
 }

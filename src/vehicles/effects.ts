@@ -5,7 +5,7 @@ import { glowTexture } from './art';
  * Pooled particles (smoke, fire, sparks, glass, dust, speed streaks) and skid marks. Particles live in the object
  * layer above cars; skid marks are drawn on the ground into a few rolling Graphics chunks.
  */
-export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak' | 'blood' | 'muzzle' | 'puff';
+export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak' | 'blood' | 'muzzle' | 'puff' | 'foam';
 
 interface P {
   s: Sprite;
@@ -41,7 +41,7 @@ export class Effects {
       const s = this.pool.pop() ?? new Sprite(glowTexture());
       s.anchor.set(0.5);
       s.visible = true;
-      this.layer.addChild(s);
+      (kind === 'foam' ? this.ground : this.layer).addChild(s);
       const r = Math.random;
       let life = 1, size = 0.5, grow = 1, tint = 0xffffff, alpha = 1, blend: 'normal' | 'add' = 'normal';
       let jx = (r() - 0.5) * 0.6, jy = (r() - 0.5) * 0.6;
@@ -66,6 +66,13 @@ export class Effects {
           grow = 2.2;
           tint = 0xe8e6e0;
           alpha = 0.35;
+          break;
+        case 'foam':
+          life = 2.2 + r() * 1.2;
+          size = 0.8;
+          grow = 2.2;
+          tint = 0xf4fbff;
+          alpha = 0.55;
           break;
         case 'dust':
           life = 0.9 + r() * 0.5;
@@ -174,7 +181,7 @@ export class Effects {
       p.t += dt;
       if (p.t >= p.life) {
         p.s.visible = false;
-        this.layer.removeChild(p.s);
+        p.s.parent?.removeChild(p.s);
         this.pool.push(p.s);
         this.live[i] = this.live[this.live.length - 1];
         this.live.pop();

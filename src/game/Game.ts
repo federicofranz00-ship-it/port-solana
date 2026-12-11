@@ -26,11 +26,13 @@ import { InteriorManager } from '../interior/manager';
 import { VehicleManager } from '../vehicles/manager';
 import { npcSystem } from './npc';
 import { Traffic } from '../traffic/traffic';
+import { Ships } from '../vehicles/ships';
 import { Peds } from '../peds/peds';
 import { Combat } from '../combat/combat';
 import { Police } from '../police/police';
 import { respawn } from './respawn';
 import { teleport } from './teleport';
+import { Walker } from './nav';
 import { Levels } from './levels';
 import { WEAPON_ORDER, WEAPONS } from '../combat/weapons';
 
@@ -56,6 +58,7 @@ export class Game {
   interiors?: InteriorManager;
   vehicles?: VehicleManager;
   traffic?: Traffic;
+  ships?: Ships;
   peds?: Peds;
   combat?: Combat;
   police?: Police;
@@ -69,6 +72,10 @@ export class Game {
   debugDraw!: PhysicsDebugDraw;
   debug = false;
   paused = false;
+  /** Fixed steps so far (budgets per-step work such as path planning). */
+  frame = 0;
+  /** Walking routes for people on foot (nav.ts). */
+  readonly walker = new Walker(this);
   private statsTimer = 0;
 
   async init(mount: HTMLElement): Promise<void> {
@@ -112,6 +119,7 @@ export class Game {
     };
     this.traffic = new Traffic(this);
     this.traffic.prime();
+    this.ships = new Ships(this);
     uiStore.set({ density: this.traffic.density });
     settings.setDensity = (d) => {
       this.traffic?.setDensity(d);
@@ -139,6 +147,7 @@ export class Game {
   private fixedUpdate(rawDt: number): void {
     if (this.paused || this.minimap?.bigOpen) return;
     const dt = rawDt * (this.combat?.timeScale ?? 1);
+    this.frame++;
     playerControlSystem(this, dt);
     this.peds?.fixed(dt);
     npcSystem(this, dt);
@@ -193,6 +202,7 @@ export class Game {
       this.interiors?.update(dt);
       this.peds?.update(dt);
       this.vehicles?.update(dt);
+      this.ships?.update(dt);
       this.crime?.update(dt);
       this.economy?.update(dt);
     }

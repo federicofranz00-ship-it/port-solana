@@ -1,0 +1,126 @@
+{
+ "id": "tug",
+ "name": "Harbour Tug",
+ "class": "boat",
+ "art": {
+  "body": "veh_tug_body"
+ },
+ "paint": false,
+ "length": 11,
+ "width": 4.6,
+ "shape": [
+  [
+   5.5,
+   0
+  ],
+  [
+   4.2,
+   2.3
+  ],
+  [
+   -5.2,
+   2.3
+  ],
+  [
+   -5.5,
+   0
+  ],
+  [
+   -5.2,
+   -2.3
+  ],
+  [
+   4.2,
+   -2.3
+  ]
+ ],
+ "axles": {
+  "front": 3.3,
+  "rear": -3.3,
+  "halfTrack": 1.6099999999999999
+ },
+ "tire": {
+  "w": 0.2,
+  "d": 0.5
+ },
+ "doors": [
+  {
+   "id": "helm",
+   "side": -1,
+   "poly": [],
+   "hinge": [
+    0,
+    0
+   ],
+   "open": 0,
+   "seat": [
+    1.5,
+    0
+   ]
+  }
+ ],
+ "lights": {
+  "head": [
+   [
+    5.2,
+    0
+   ]
+  ],
+  "tail": [
+   [
+    -5.3,
+    0
+   ]
+  ]
+ },
+ "exhaust": [
+  -5.5,
+  0
+ ],
+ "engine": [
+  -3.3,
+  0
+ ],
+ "handling": {
+  "mass": 60000,
+  "drivetrain": "FWD",
+  "peakTorque": 275,
+  "peakRpm": 3000,
+  "idleRpm": 700,
+  "redline": 4200,
+  "gears": [
+   3.5,
+   2.1,
+   1.4,
+   1.05,
+   0.85,
+   0.7
+  ],
+  "reverse": 3.3,
+  "finalDrive": 3.9,
+  "shiftTime": 0.25,
+  "wheelRadius": 0.32,
+  "brakeTorque": 6200,
+  "brakeBias": 0.65,
+  "abs": true,
+  "grip": 1.1,
+  "rearGrip": 1,
+  "cornering": 11,
+  "steerLock": 0.62,
+  "steerSpeed": 2.6,
+  "handbrakeGrip": 0.45,
+  "cgHeight": 0.55,
+  "drag": 0.44,
+  "rolling": 0.015,
+  "fragility": 0.6
+ },
+ "colors": [
+  16777215
+ ],
+ "boat": {
+  "accel": 1.5,
+  "top": 8,
+  "turn": 0.8,
+  "keel": 4
+ }
+}

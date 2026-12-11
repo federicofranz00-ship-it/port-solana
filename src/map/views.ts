@@ -35,6 +35,16 @@ const AWNING: Partial<Record<BuildingType, number>> = {
   hotel: 0x9c7b3c,
   clinic: 0x3a8fd8,
   police: 0x22324f,
+  jewelry: 0x1e1e24,
+  fastfood: 0xe0b02a,
+  bank: 0x24533a,
+  pharmacy: 0x2ea05a,
+  nightclub: 0x2a1a3a,
+  gym: 0x3a3a3a,
+  electronics: 0x2a5ab0,
+  laundromat: 0x5ab0d8,
+  barber: 0xc03a3a,
+  mall: 0x6a4a8a,
 };
 
 /** Rotated frame of a footprint along its longest edge (good for rectangles). */
