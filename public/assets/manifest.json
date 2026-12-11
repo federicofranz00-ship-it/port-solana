@@ -7274,6 +7274,134 @@
       "published": {
         "main": "sprites/veh_tug_body.png"
       }
+    },
+    "int_vault_door": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_vault_door_1.png",
+          "files": {
+            "main": "variants/int_vault_door/v1.png"
+          },
+          "size": [
+            115,
+            68
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_vault_door_2.png",
+          "files": {
+            "main": "variants/int_vault_door/v2.png"
+          },
+          "size": [
+            115,
+            64
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_vault_door.png"
+      }
+    },
+    "int_lockers": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_lockers_1.png",
+          "files": {
+            "main": "variants/int_lockers/v1.png"
+          },
+          "size": [
+            115,
+            51
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_lockers_2.png",
+          "files": {
+            "main": "variants/int_lockers/v2.png"
+          },
+          "size": [
+            115,
+            45
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_lockers.png"
+      }
+    },
+    "int_barber_station": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_barber_station_1.png",
+          "files": {
+            "main": "variants/int_barber_station/v1.png"
+          },
+          "size": [
+            70,
+            17
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_barber_station_2.png",
+          "files": {
+            "main": "variants/int_barber_station/v2.png"
+          },
+          "size": [
+            70,
+            25
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_barber_station.png"
+      }
+    },
+    "int_mall_bench": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_mall_bench_1.png",
+          "files": {
+            "main": "variants/int_mall_bench/v1.png"
+          },
+          "size": [
+            115,
+            30
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_mall_bench_2.png",
+          "files": {
+            "main": "variants/int_mall_bench/v2.png"
+          },
+          "size": [
+            115,
+            39
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_mall_bench.png"
+      }
     }
   }
 }

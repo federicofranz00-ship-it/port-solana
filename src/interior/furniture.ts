@@ -107,13 +107,13 @@ export const ITEMS = {
   // bank
   teller_counter: { w: 4.0, d: 0.9, collide: true, color: 0x8a6a48 },
   atm: { w: 0.8, d: 0.6, collide: true, color: 0x4a5a6a, tall: true },
-  vault_door: { w: 1.8, d: 0.5, collide: true, color: 0x7a8088, tall: true },
+  vault_door: { w: 1.8, d: 0.9, collide: true, color: 0x7a8088, tall: true },
   // nightclub
   dance_floor: { w: 4.5, d: 4.5, collide: false, color: 0x6a3aa8, floor: true },
   dj_booth: { w: 2.2, d: 1.0, collide: true, color: 0x22222a },
   // gym
   dumbbell_rack: { w: 1.8, d: 0.6, collide: true, color: 0x3a3a40 },
-  lockers: { w: 1.8, d: 0.5, collide: true, color: 0x5a7a9a, tall: true },
+  lockers: { w: 1.8, d: 0.6, collide: true, color: 0x5a7a9a, tall: true },
   // laundromat, barber
   dryer: { w: 0.75, d: 0.75, collide: true, color: 0xdadcde, tall: true },
   barber_chair: { w: 0.75, d: 0.8, collide: true, color: 0xa83a32 },
