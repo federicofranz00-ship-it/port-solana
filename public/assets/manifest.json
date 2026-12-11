@@ -6849,6 +6849,143 @@
       "published": {
         "main": "sprites/int_kiosk.png"
       }
+    },
+    "int_clothes_rack": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_clothes_rack_u1.jpg",
+          "files": {
+            "main": "variants/int_clothes_rack/v1.png"
+          },
+          "size": [
+            102,
+            25
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_clothes_rack.png"
+      }
+    },
+    "int_display_table": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_display_table_u1.jpg",
+          "files": {
+            "main": "variants/int_display_table/v1.png"
+          },
+          "size": [
+            102,
+            46
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_display_table.png"
+      }
+    },
+    "int_tv_wall": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_tv_wall_u1.jpg",
+          "files": {
+            "main": "variants/int_tv_wall/v1.png"
+          },
+          "size": [
+            154,
+            24
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_tv_wall.png"
+      }
+    },
+    "int_soda_fountain": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_soda_fountain_u1.jpg",
+          "files": {
+            "main": "variants/int_soda_fountain/v1.png"
+          },
+          "size": [
+            64,
+            36
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_soda_fountain.png"
+      }
+    },
+    "int_teller_counter": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_teller_counter_u1.jpg",
+          "files": {
+            "main": "variants/int_teller_counter/v1.png"
+          },
+          "size": [
+            256,
+            82
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_teller_counter.png"
+      }
+    },
+    "int_jewel_case": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_jewel_case_u1.jpg",
+          "files": {
+            "main": "variants/int_jewel_case/v1.png"
+          },
+          "size": [
+            102,
+            45
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_jewel_case_u2.jpg",
+          "files": {
+            "main": "variants/int_jewel_case/v2.png"
+          },
+          "size": [
+            102,
+            36
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/int_jewel_case.png"
+      }
     }
   }
 }
