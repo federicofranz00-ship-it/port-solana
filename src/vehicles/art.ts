@@ -20,6 +20,8 @@ export interface PartTex {
 export interface VehicleTextures {
   w: number;
   h: number;
+  /** Pixels per metre of these textures. */
+  ppm: number;
   interior?: Texture;
   base: PartTex;
   doors: PartTex[];
@@ -85,7 +87,8 @@ export class VehicleArt {
     const engine = sub(m.art.engine);
     const trunk = sub(m.art.trunk);
     const W = body.w, H = body.h;
-    const px = (p: Vec): Vec => [p[0] * VPPM + W / 2, p[1] * VPPM + H / 2];
+    const ppm = m.art.ppm ?? VPPM;
+    const px = (p: Vec): Vec => [p[0] * ppm + W / 2, p[1] * ppm + H / 2];
 
     const draw = (src: ReturnType<typeof sourceOf>, keep: Vec[] | null, holes: Vec[][]): Texture | undefined => {
       if (!src) return undefined;
@@ -115,6 +118,7 @@ export class VehicleArt {
     const out: VehicleTextures = {
       w: W,
       h: H,
+      ppm,
       interior: draw(interior, null, []),
       base: { tex: draw(body, null, parts)!, paint: draw(paint, null, parts) },
       doors: m.doors.map((d) => part(d.poly)),

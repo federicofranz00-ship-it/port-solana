@@ -3,11 +3,12 @@
  "name": "Container Ship",
  "class": "boat",
  "art": {
-  "body": "veh_cargo_body"
+  "body": "veh_cargo_body",
+  "ppm": 24
  },
  "paint": false,
  "length": 80,
- "width": 13,
+ "width": 18.2,
  "shape": [
   [
    40,
@@ -15,25 +16,25 @@
   ],
   [
    30,
-   6.5
+   9.1
   ],
   [
    -40,
-   6.5
+   9.1
   ],
   [
    -40,
-   -6.5
+   -9.1
   ],
   [
    30,
-   -6.5
+   -9.1
   ]
  ],
  "axles": {
   "front": 24,
   "rear": -24,
-  "halfTrack": 4.55
+  "halfTrack": 6.37
  },
  "tire": {
   "w": 0.2,

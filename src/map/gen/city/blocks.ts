@@ -798,8 +798,8 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           }
           const z = zoneAt(add(p, mul(n, -6)));
           let pick: [string, number, number][];
-          if (z === 'port') pick = [['cargo', 80, 13], ['ferry', 32, 9], ['tug', 11, 4.6], ['fishing', 12, 4.2], ['fishing', 12, 4.2], ['tug', 11, 4.6]];
-          else if (MARINA.has(z) && rand() < 0.3) pick = [['speedboat', 7.2, 2.5], ['speedboat', 7.2, 2.5], ['yacht', 18, 5], ['jetski', 3.2, 1.2], ['fishing', 12, 4.2]];
+          if (z === 'port') pick = [['cargo', 80, 18.2], ['ferry', 32, 8.2], ['tug', 11, 4.2], ['fishing', 12, 3.4], ['fishing', 12, 3.4], ['tug', 11, 4.2]];
+          else if (MARINA.has(z) && rand() < 0.3) pick = [['speedboat', 7.2, 2.4], ['speedboat', 7.2, 2.4], ['yacht', 18, 5], ['jetski', 3.2, 1.25], ['fishing', 12, 3.4]];
           else continue;
           // the biggest that fits here
           const order = z === 'port' && rand() < 0.6 ? [...pick].sort((x, y) => y[1] - x[1]) : pick.sort(() => rand() - 0.5);

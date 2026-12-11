@@ -97,7 +97,8 @@ export interface VehicleModel {
   id: string;
   name: string;
   class: VehicleClass;
-  art: { body: string; interior?: string; engine?: string; trunk?: string };
+  /** Sprites; `ppm` is their pixels per metre when not the usual 64 (big ships are drawn coarser). */
+  art: { body: string; interior?: string; engine?: string; trunk?: string; ppm?: number };
   /** Paintable (has a `__paint` mask). Police cars keep their livery. */
   paint: boolean;
   /** Body length and width used for physics (m). */

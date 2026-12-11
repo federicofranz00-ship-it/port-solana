@@ -132,7 +132,8 @@ export class VehicleManager {
       if (Math.hypot(s.x - px, s.y - py) > SPAWN_R) continue;
       const e = spawnVehicle(this.game, this.model(s.model ?? 'sedan'), s.x, s.y, s.rot, {
         slot: s.id,
-        locked: !s.driver && !this.model(s.model ?? 'sedan').bike && hashUnit(s.id) < 0.45,
+        // bikes and boats have nothing to lock: they only need hotwiring
+        locked: !s.driver && !this.model(s.model ?? 'sedan').bike && !this.model(s.model ?? 'sedan').boat && hashUnit(s.id) < 0.45,
         engineOn: s.engineOn,
       });
       this.taken.add(s.id);

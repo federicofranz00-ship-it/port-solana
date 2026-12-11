@@ -55,7 +55,6 @@ export function emptyRig(m: VehicleModel): RigState {
   };
 }
 
-const S = 1 / VPPM;
 
 /** A car drawn from its cut-up textures (or vector fallback), in local meters, facing +x. */
 export class VehicleView {
@@ -82,12 +81,15 @@ export class VehicleView {
   /** People inside, seen through the windscreen (head and shoulders, faded by the glass). */
   private heads = new Graphics();
   private headsKey = '';
+  /** Metres per texture pixel. */
+  private readonly S: number;
 
   constructor(
     readonly model: VehicleModel,
     private tex: VehicleTextures | null,
     public color: number,
   ) {
+    this.S = 1 / (tex?.ppm ?? VPPM);
     const m = model;
     const hl = m.length / 2, hw = m.width / 2;
     // contact shadow
@@ -123,7 +125,7 @@ export class VehicleView {
       const sprite = (t: Texture, parent: Container = this.sprung) => {
         const s = new Sprite(t);
         s.anchor.set(0.5);
-        s.scale.set(S);
+        s.scale.set(this.S);
         parent.addChild(s);
         return s;
       };
@@ -207,7 +209,7 @@ export class VehicleView {
       if (tex?.glass) {
         const mask = new Sprite(tex.glass);
         mask.anchor.set(0.5);
-        mask.scale.set(S);
+        mask.scale.set(this.S);
         this.sprung.addChild(mask);
         this.heads.mask = mask;
       }
@@ -222,10 +224,10 @@ export class VehicleView {
   private headX(seat: Vec): number {
     const t = this.tex;
     if (!t) return seat[0] + 0.3;
-    const row = Math.round(seat[1] * VPPM + t.h / 2);
+    const row = Math.round(seat[1] * t.ppm + t.h / 2);
     if (row < 0 || row >= t.h) return seat[0] + 0.3;
-    for (let x = seat[0]; x < seat[0] + 2.2; x += 1 / VPPM) {
-      const col = Math.round(x * VPPM + t.w / 2);
+    for (let x = seat[0]; x < seat[0] + 2.2; x += 1 / t.ppm) {
+      const col = Math.round(x * t.ppm + t.w / 2);
       if (col >= t.w) break;
       if (t.glassA[row * t.w + col] > 128) return x + 0.07;
     }
@@ -253,13 +255,13 @@ export class VehicleView {
   private addPart(pt: PartTex, parent: Container): void {
     const b = new Sprite(pt.tex);
     b.anchor.set(0.5);
-    b.scale.set(S);
+    b.scale.set(this.S);
     parent.addChild(b);
     this.bodySprites.push(b);
     if (pt.paint) {
       const p = new Sprite(pt.paint);
       p.anchor.set(0.5);
-      p.scale.set(S);
+      p.scale.set(this.S);
       p.blendMode = 'multiply';
       parent.addChild(p);
       this.paintSprites.push(p);

@@ -96,144 +96,24 @@
     "y": 0.5
    }
   },
-  "prop_fountain": {
+  "veh_cargo_body": {
    "frame": {
     "x": 2,
     "y": 1522,
-    "w": 384,
-    "h": 385
+    "w": 1920,
+    "h": 438
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 384,
-    "h": 385
+    "w": 1920,
+    "h": 438
    },
    "sourceSize": {
-    "w": 384,
-    "h": 385
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veg_mangrove": {
-   "frame": {
-    "x": 390,
-    "y": 1522,
-    "w": 384,
-    "h": 383
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 384,
-    "h": 383
-   },
-   "sourceSize": {
-    "w": 384,
-    "h": 383
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veg_palm": {
-   "frame": {
-    "x": 778,
-    "y": 1522,
-    "w": 384,
-    "h": 374
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 384,
-    "h": 374
-   },
-   "sourceSize": {
-    "w": 384,
-    "h": 374
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "int_car_lift": {
-   "frame": {
-    "x": 1802,
-    "y": 2,
-    "w": 192,
-    "h": 335
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 335
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 335
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "prop_lifeguard_tower": {
-   "frame": {
-    "x": 1166,
-    "y": 1522,
-    "w": 230,
-    "h": 333
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 230,
-    "h": 333
-   },
-   "sourceSize": {
-    "w": 230,
-    "h": 333
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "int_dance_floor": {
-   "frame": {
-    "x": 1400,
-    "y": 1522,
-    "w": 288,
-    "h": 288
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 288
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 288
+    "w": 1920,
+    "h": 438
    },
    "anchor": {
     "x": 0.5,

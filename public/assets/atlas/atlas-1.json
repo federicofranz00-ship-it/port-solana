@@ -1,9 +1,225 @@
 {
  "frames": {
-  "prop_container": {
+  "veh_ferry_body": {
    "frame": {
     "x": 2,
     "y": 2,
+    "w": 1536,
+    "h": 392
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 392
+   },
+   "sourceSize": {
+    "w": 1536,
+    "h": 392
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "prop_fountain": {
+   "frame": {
+    "x": 1542,
+    "y": 2,
+    "w": 384,
+    "h": 385
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 385
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 385
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_mangrove": {
+   "frame": {
+    "x": 2,
+    "y": 398,
+    "w": 384,
+    "h": 383
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 383
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 383
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_palm": {
+   "frame": {
+    "x": 390,
+    "y": 398,
+    "w": 384,
+    "h": 374
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 374
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 374
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "int_car_lift": {
+   "frame": {
+    "x": 778,
+    "y": 398,
+    "w": 192,
+    "h": 335
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 335
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 335
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "prop_lifeguard_tower": {
+   "frame": {
+    "x": 974,
+    "y": 398,
+    "w": 230,
+    "h": 333
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 333
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 333
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_yacht_body": {
+   "frame": {
+    "x": 2,
+    "y": 785,
+    "w": 1152,
+    "h": 323
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1152,
+    "h": 323
+   },
+   "sourceSize": {
+    "w": 1152,
+    "h": 323
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "int_dance_floor": {
+   "frame": {
+    "x": 1208,
+    "y": 398,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_tug_body": {
+   "frame": {
+    "x": 1158,
+    "y": 785,
+    "w": 704,
+    "h": 271
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 704,
+    "h": 271
+   },
+   "sourceSize": {
+    "w": 704,
+    "h": 271
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "prop_container": {
+   "frame": {
+    "x": 2,
+    "y": 1112,
     "w": 781,
     "h": 236
    },
@@ -27,7 +243,7 @@
   "veh_bus_body": {
    "frame": {
     "x": 787,
-    "y": 2,
+    "y": 1112,
     "w": 768,
     "h": 217
    },
@@ -51,7 +267,7 @@
   "veh_bus_interior": {
    "frame": {
     "x": 2,
-    "y": 242,
+    "y": 1352,
     "w": 768,
     "h": 217
    },
@@ -72,10 +288,34 @@
     "y": 0.5
    }
   },
-  "veh_heli_body": {
+  "veh_fishing_body": {
    "frame": {
     "x": 774,
-    "y": 242,
+    "y": 1352,
+    "w": 768,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 768,
+    "h": 216
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_heli_body": {
+   "frame": {
+    "x": 2,
+    "y": 1573,
     "w": 736,
     "h": 203
    },
@@ -98,8 +338,8 @@
   },
   "prop_food_truck": {
    "frame": {
-    "x": 1559,
-    "y": 2,
+    "x": 1500,
+    "y": 398,
     "w": 416,
     "h": 187
    },
@@ -122,8 +362,8 @@
   },
   "prop_boat": {
    "frame": {
-    "x": 2,
-    "y": 463,
+    "x": 742,
+    "y": 1573,
     "w": 576,
     "h": 173
    },
@@ -146,8 +386,8 @@
   },
   "prop_umbrella": {
    "frame": {
-    "x": 1514,
-    "y": 242,
+    "x": 1866,
+    "y": 785,
     "w": 166,
     "h": 165
    },
@@ -170,8 +410,8 @@
   },
   "prop_tractor": {
    "frame": {
-    "x": 1684,
-    "y": 242,
+    "x": 1559,
+    "y": 1112,
     "w": 269,
     "h": 164
    },
@@ -194,8 +434,8 @@
   },
   "int_pool_table": {
    "frame": {
-    "x": 582,
-    "y": 463,
+    "x": 1930,
+    "y": 2,
     "w": 90,
     "h": 164
    },
@@ -218,8 +458,8 @@
   },
   "prop_cafe_set": {
    "frame": {
-    "x": 676,
-    "y": 463,
+    "x": 1832,
+    "y": 1112,
     "w": 166,
     "h": 163
    },
@@ -242,8 +482,8 @@
   },
   "veh_van_body": {
    "frame": {
-    "x": 846,
-    "y": 463,
+    "x": 1546,
+    "y": 1352,
     "w": 346,
     "h": 159
    },
@@ -266,8 +506,8 @@
   },
   "veh_van_body__paint": {
    "frame": {
-    "x": 1196,
-    "y": 463,
+    "x": 1322,
+    "y": 1573,
     "w": 346,
     "h": 159
    },
@@ -290,8 +530,8 @@
   },
   "veh_van_engine": {
    "frame": {
-    "x": 1546,
-    "y": 463,
+    "x": 1672,
+    "y": 1573,
     "w": 346,
     "h": 159
    },
@@ -315,7 +555,7 @@
   "veh_van_interior": {
    "frame": {
     "x": 2,
-    "y": 640,
+    "y": 1780,
     "w": 346,
     "h": 159
    },
@@ -339,7 +579,7 @@
   "veh_pickup_body": {
    "frame": {
     "x": 352,
-    "y": 640,
+    "y": 1780,
     "w": 352,
     "h": 155
    },
@@ -363,7 +603,7 @@
   "veh_pickup_body__paint": {
    "frame": {
     "x": 708,
-    "y": 640,
+    "y": 1780,
     "w": 352,
     "h": 155
    },
@@ -387,7 +627,7 @@
   "veh_pickup_engine": {
    "frame": {
     "x": 1064,
-    "y": 640,
+    "y": 1780,
     "w": 352,
     "h": 155
    },
@@ -411,7 +651,7 @@
   "veh_pickup_interior": {
    "frame": {
     "x": 1420,
-    "y": 640,
+    "y": 1780,
     "w": 352,
     "h": 155
    },
@@ -426,1254 +666,6 @@
    "sourceSize": {
     "w": 352,
     "h": 155
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "prop_crates": {
-   "frame": {
-    "x": 1776,
-    "y": 640,
-    "w": 154,
-    "h": 152
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 154,
-    "h": 152
-   },
-   "sourceSize": {
-    "w": 154,
-    "h": 152
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "prop_shed": {
-   "frame": {
-    "x": 2,
-    "y": 803,
-    "w": 192,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 150
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "int_exam_bed": {
-   "frame": {
-    "x": 1979,
-    "y": 2,
-    "w": 51,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 51,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 51,
-    "h": 150
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_super_body": {
-   "frame": {
-    "x": 198,
-    "y": 803,
-    "w": 294,
-    "h": 149
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 294,
-    "h": 149
-   },
-   "sourceSize": {
-    "w": 294,
-    "h": 149
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_super_body__paint": {
-   "frame": {
-    "x": 496,
-    "y": 803,
-    "w": 294,
-    "h": 149
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 294,
-    "h": 149
-   },
-   "sourceSize": {
-    "w": 294,
-    "h": 149
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_super_engine": {
-   "frame": {
-    "x": 794,
-    "y": 803,
-    "w": 294,
-    "h": 149
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 294,
-    "h": 149
-   },
-   "sourceSize": {
-    "w": 294,
-    "h": 149
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_super_frunk": {
-   "frame": {
-    "x": 1092,
-    "y": 803,
-    "w": 294,
-    "h": 149
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 294,
-    "h": 149
-   },
-   "sourceSize": {
-    "w": 294,
-    "h": 149
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_super_interior": {
-   "frame": {
-    "x": 1390,
-    "y": 803,
-    "w": 294,
-    "h": 149
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 294,
-    "h": 149
-   },
-   "sourceSize": {
-    "w": 294,
-    "h": 149
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_stallion_body": {
-   "frame": {
-    "x": 1688,
-    "y": 803,
-    "w": 317,
-    "h": 148
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 148
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 148
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_stallion_body__paint": {
-   "frame": {
-    "x": 2,
-    "y": 957,
-    "w": 317,
-    "h": 148
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 148
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 148
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_stallion_engine": {
-   "frame": {
-    "x": 323,
-    "y": 957,
-    "w": 317,
-    "h": 148
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 148
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 148
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_stallion_interior": {
-   "frame": {
-    "x": 644,
-    "y": 957,
-    "w": 317,
-    "h": 148
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 148
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 148
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_stallion_trunk": {
-   "frame": {
-    "x": 965,
-    "y": 957,
-    "w": 317,
-    "h": 148
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 148
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 148
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_boxtruck_body": {
-   "frame": {
-    "x": 1286,
-    "y": 957,
-    "w": 486,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 486,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 486,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_boxtruck_body__paint": {
-   "frame": {
-    "x": 2,
-    "y": 1109,
-    "w": 486,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 486,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 486,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_boxtruck_interior": {
-   "frame": {
-    "x": 492,
-    "y": 1109,
-    "w": 486,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 486,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 486,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_policesuv_body": {
-   "frame": {
-    "x": 982,
-    "y": 1109,
-    "w": 317,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_policesuv_engine": {
-   "frame": {
-    "x": 1303,
-    "y": 1109,
-    "w": 317,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_policesuv_interior": {
-   "frame": {
-    "x": 1624,
-    "y": 1109,
-    "w": 317,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "prop_patio_set": {
-   "frame": {
-    "x": 1896,
-    "y": 463,
-    "w": 147,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 147,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 147,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_compact_body": {
-   "frame": {
-    "x": 1776,
-    "y": 957,
-    "w": 256,
-    "h": 146
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 146
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 146
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_compact_body__paint": {
-   "frame": {
-    "x": 2,
-    "y": 1260,
-    "w": 256,
-    "h": 146
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 146
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 146
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_compact_engine": {
-   "frame": {
-    "x": 262,
-    "y": 1260,
-    "w": 256,
-    "h": 146
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 146
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 146
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_compact_interior": {
-   "frame": {
-    "x": 522,
-    "y": 1260,
-    "w": 256,
-    "h": 146
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 256,
-    "h": 146
-   },
-   "sourceSize": {
-    "w": 256,
-    "h": 146
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_taxi_body": {
-   "frame": {
-    "x": 782,
-    "y": 1260,
-    "w": 307,
-    "h": 144
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 144
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 144
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_taxi_engine": {
-   "frame": {
-    "x": 1093,
-    "y": 1260,
-    "w": 307,
-    "h": 144
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 144
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 144
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_taxi_interior": {
-   "frame": {
-    "x": 1404,
-    "y": 1260,
-    "w": 307,
-    "h": 144
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 144
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 144
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_taxi_trunk": {
-   "frame": {
-    "x": 1715,
-    "y": 1260,
-    "w": 307,
-    "h": 144
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 144
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 144
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_suv_body": {
-   "frame": {
-    "x": 2,
-    "y": 1410,
-    "w": 314,
-    "h": 143
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 314,
-    "h": 143
-   },
-   "sourceSize": {
-    "w": 314,
-    "h": 143
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_suv_body__paint": {
-   "frame": {
-    "x": 320,
-    "y": 1410,
-    "w": 314,
-    "h": 143
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 314,
-    "h": 143
-   },
-   "sourceSize": {
-    "w": 314,
-    "h": 143
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_suv_engine": {
-   "frame": {
-    "x": 638,
-    "y": 1410,
-    "w": 314,
-    "h": 143
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 314,
-    "h": 143
-   },
-   "sourceSize": {
-    "w": 314,
-    "h": 143
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_suv_interior": {
-   "frame": {
-    "x": 956,
-    "y": 1410,
-    "w": 314,
-    "h": 143
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 314,
-    "h": 143
-   },
-   "sourceSize": {
-    "w": 314,
-    "h": 143
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sports_body": {
-   "frame": {
-    "x": 1274,
-    "y": 1410,
-    "w": 288,
-    "h": 142
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 142
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 142
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sports_body__paint": {
-   "frame": {
-    "x": 1566,
-    "y": 1410,
-    "w": 288,
-    "h": 142
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 142
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 142
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sports_engine": {
-   "frame": {
-    "x": 2,
-    "y": 1557,
-    "w": 288,
-    "h": 142
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 142
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 142
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sports_frunk": {
-   "frame": {
-    "x": 294,
-    "y": 1557,
-    "w": 288,
-    "h": 142
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 142
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 142
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sports_interior": {
-   "frame": {
-    "x": 586,
-    "y": 1557,
-    "w": 288,
-    "h": 142
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 142
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 142
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sedan_body": {
-   "frame": {
-    "x": 878,
-    "y": 1557,
-    "w": 307,
-    "h": 140
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 140
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 140
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sedan_body__paint": {
-   "frame": {
-    "x": 1189,
-    "y": 1557,
-    "w": 307,
-    "h": 140
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 140
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 140
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sedan_engine": {
-   "frame": {
-    "x": 1500,
-    "y": 1557,
-    "w": 307,
-    "h": 140
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 140
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 140
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sedan_interior": {
-   "frame": {
-    "x": 2,
-    "y": 1703,
-    "w": 307,
-    "h": 140
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 140
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 140
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_sedan_trunk": {
-   "frame": {
-    "x": 313,
-    "y": 1703,
-    "w": 307,
-    "h": 140
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 307,
-    "h": 140
-   },
-   "sourceSize": {
-    "w": 307,
-    "h": 140
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_lux_body": {
-   "frame": {
-    "x": 624,
-    "y": 1703,
-    "w": 330,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 330,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 330,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_lux_body__paint": {
-   "frame": {
-    "x": 958,
-    "y": 1703,
-    "w": 330,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 330,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 330,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_lux_engine": {
-   "frame": {
-    "x": 1292,
-    "y": 1703,
-    "w": 330,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 330,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 330,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_lux_interior": {
-   "frame": {
-    "x": 1626,
-    "y": 1703,
-    "w": 330,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 330,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 330,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_lux_trunk": {
-   "frame": {
-    "x": 2,
-    "y": 1847,
-    "w": 330,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 330,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 330,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_crossover_body": {
-   "frame": {
-    "x": 336,
-    "y": 1847,
-    "w": 288,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_crossover_body__paint": {
-   "frame": {
-    "x": 628,
-    "y": 1847,
-    "w": 288,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_crossover_engine": {
-   "frame": {
-    "x": 920,
-    "y": 1847,
-    "w": 288,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_crossover_interior": {
-   "frame": {
-    "x": 1212,
-    "y": 1847,
-    "w": 288,
-    "h": 139
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 288,
-    "h": 139
-   },
-   "sourceSize": {
-    "w": 288,
-    "h": 139
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_rustler_body": {
-   "frame": {
-    "x": 1504,
-    "y": 1847,
-    "w": 336,
-    "h": 137
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 336,
-    "h": 137
-   },
-   "sourceSize": {
-    "w": 336,
-    "h": 137
    },
    "anchor": {
     "x": 0.5,

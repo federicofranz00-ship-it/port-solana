@@ -6986,6 +6986,294 @@
       "published": {
         "main": "sprites/int_jewel_case.png"
       }
+    },
+    "veh_jetski_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_jetski_body_1.png",
+          "files": {
+            "main": "variants/veh_jetski_body/v1.png"
+          },
+          "size": [
+            205,
+            81
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_jetski_body_2.png",
+          "files": {
+            "main": "variants/veh_jetski_body/v2.png"
+          },
+          "size": [
+            205,
+            82
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_jetski_body.png"
+      }
+    },
+    "veh_speedboat_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_speedboat_body_1.png",
+          "files": {
+            "main": "variants/veh_speedboat_body/v1.png"
+          },
+          "size": [
+            461,
+            153
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_speedboat_body_2.png",
+          "files": {
+            "main": "variants/veh_speedboat_body/v2.png"
+          },
+          "size": [
+            461,
+            153
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_speedboat_body.png"
+      }
+    },
+    "veh_yacht_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_yacht_body_1.png",
+          "files": {
+            "main": "variants/veh_yacht_body/v1.png"
+          },
+          "size": [
+            1152,
+            323
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_yacht_body_2.png",
+          "files": {
+            "main": "variants/veh_yacht_body/v2.png"
+          },
+          "size": [
+            1152,
+            311
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_yacht_body.png"
+      }
+    },
+    "veh_fishing_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_fishing_body_1.png",
+          "files": {
+            "main": "variants/veh_fishing_body/v1.png"
+          },
+          "size": [
+            768,
+            239
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_fishing_body_2.png",
+          "files": {
+            "main": "variants/veh_fishing_body/v2.png"
+          },
+          "size": [
+            768,
+            216
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_fishing_body.png"
+      }
+    },
+    "veh_ferry_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_ferry_body_1.png",
+          "files": {
+            "main": "variants/veh_ferry_body/v1.png"
+          },
+          "size": [
+            1536,
+            392
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_ferry_body_2.png",
+          "files": {
+            "main": "variants/veh_ferry_body/v2.png"
+          },
+          "size": [
+            1536,
+            377
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_ferry_body.png"
+      }
+    },
+    "veh_cargo_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_cargo_body_1.png",
+          "files": {
+            "main": "variants/veh_cargo_body/v1.png"
+          },
+          "size": [
+            1920,
+            379
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_cargo_body_2.png",
+          "files": {
+            "main": "variants/veh_cargo_body/v2.png"
+          },
+          "size": [
+            1920,
+            438
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_cargo_body.png"
+      }
+    },
+    "int_dj_booth": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_dj_booth_1.png",
+          "files": {
+            "main": "variants/int_dj_booth/v1.png"
+          },
+          "size": [
+            141,
+            56
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_dj_booth_2.png",
+          "files": {
+            "main": "variants/int_dj_booth/v2.png"
+          },
+          "size": [
+            141,
+            54
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_dj_booth.png"
+      }
+    },
+    "int_dumbbell_rack": {
+      "pack": "interiors2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "int_dumbbell_rack_1.png",
+          "files": {
+            "main": "variants/int_dumbbell_rack/v1.png"
+          },
+          "size": [
+            115,
+            51
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "int_dumbbell_rack_2.png",
+          "files": {
+            "main": "variants/int_dumbbell_rack/v2.png"
+          },
+          "size": [
+            115,
+            44
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/int_dumbbell_rack.png"
+      }
+    },
+    "veh_tug_body": {
+      "pack": "boats",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_tug_body_1.png",
+          "files": {
+            "main": "variants/veh_tug_body/v1.png"
+          },
+          "size": [
+            704,
+            294
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_tug_body_2.png",
+          "files": {
+            "main": "variants/veh_tug_body/v2.png"
+          },
+          "size": [
+            704,
+            271
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_tug_body.png"
+      }
     }
   }
 }

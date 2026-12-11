@@ -59,7 +59,8 @@
    "prompt": "An original passenger ferry pointing straight up with the bow at the top of the image, seen exactly from above: white superstructure with a bridge near the bow, an open upper deck with rows of blue bench seats, orange lifeboats along both sides, a funnel toward the stern at the bottom. About 3.5 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
    "post": {
     "rotate": 90,
-    "lengthMeters": 32
+    "lengthMeters": 32,
+    "pxPerMeter": 48
    }
   },
   {
@@ -69,7 +70,8 @@
    "prompt": "An original container ship pointing straight up with the bow at the top of the image, seen exactly from above: long dark red hull, a short forecastle at the bow, the deck packed with neat rows of shipping containers in red, blue, green, orange and grey, a white accommodation block with the bridge near the stern at the bottom. Very long and narrow, about 6 times longer than wide. The vessel fills about 85 percent of the image height and is perfectly centered and symmetric. No water, no wake.",
    "post": {
     "rotate": 90,
-    "lengthMeters": 80
+    "lengthMeters": 80,
+    "pxPerMeter": 24
    }
   }
  ]

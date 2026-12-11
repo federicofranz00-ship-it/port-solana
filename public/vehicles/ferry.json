@@ -3,11 +3,12 @@
  "name": "Bay Ferry",
  "class": "boat",
  "art": {
-  "body": "veh_ferry_body"
+  "body": "veh_ferry_body",
+  "ppm": 48
  },
  "paint": false,
  "length": 32,
- "width": 9,
+ "width": 8.2,
  "shape": [
   [
    16,
@@ -15,25 +16,25 @@
   ],
   [
    9.6,
-   4.5
+   4.1
   ],
   [
    -16,
-   4.140000000000001
+   3.77
   ],
   [
    -16,
-   -4.140000000000001
+   -3.77
   ],
   [
    9.6,
-   -4.5
+   -4.1
   ]
  ],
  "axles": {
   "front": 9.6,
   "rear": -9.6,
-  "halfTrack": 3.15
+  "halfTrack": 2.87
  },
  "tire": {
   "w": 0.2,
