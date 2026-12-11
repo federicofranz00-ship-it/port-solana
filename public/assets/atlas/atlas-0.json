@@ -48,10 +48,34 @@
     "y": 0.5
    }
   },
-  "veg_tree": {
+  "prop_tank": {
    "frame": {
     "x": 1158,
     "y": 2,
+    "w": 640,
+    "h": 640
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 640
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 640
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_tree": {
+   "frame": {
+    "x": 1414,
+    "y": 802,
     "w": 448,
     "h": 451
    },
@@ -72,10 +96,34 @@
     "y": 0.5
    }
   },
+  "prop_fountain": {
+   "frame": {
+    "x": 2,
+    "y": 1522,
+    "w": 384,
+    "h": 385
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 385
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 385
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
   "veg_mangrove": {
    "frame": {
-    "x": 1610,
-    "y": 2,
+    "x": 390,
+    "y": 1522,
     "w": 384,
     "h": 383
    },
@@ -98,8 +146,8 @@
   },
   "veg_palm": {
    "frame": {
-    "x": 1414,
-    "y": 802,
+    "x": 778,
+    "y": 1522,
     "w": 384,
     "h": 374
    },
@@ -123,7 +171,7 @@
   "int_car_lift": {
    "frame": {
     "x": 1802,
-    "y": 802,
+    "y": 2,
     "w": 192,
     "h": 335
    },
@@ -146,7 +194,7 @@
   },
   "prop_lifeguard_tower": {
    "frame": {
-    "x": 2,
+    "x": 1166,
     "y": 1522,
     "w": 230,
     "h": 333
@@ -162,54 +210,6 @@
    "sourceSize": {
     "w": 230,
     "h": 333
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "prop_container": {
-   "frame": {
-    "x": 236,
-    "y": 1522,
-    "w": 781,
-    "h": 236
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 781,
-    "h": 236
-   },
-   "sourceSize": {
-    "w": 781,
-    "h": 236
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_bus_body": {
-   "frame": {
-    "x": 1021,
-    "y": 1522,
-    "w": 768,
-    "h": 217
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 768,
-    "h": 217
-   },
-   "sourceSize": {
-    "w": 768,
-    "h": 217
    },
    "anchor": {
     "x": 0.5,

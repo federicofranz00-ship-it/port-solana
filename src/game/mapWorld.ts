@@ -194,9 +194,21 @@ const RADIUS: Partial<Record<Prop['type'], number>> = {
   stop_sign: 0.08,
   hydrant: 0.22,
   bin: 0.32,
+  tank: 5,
+  fountain: 3,
+  hay_bale: 0.8,
+  barrels: 0.95,
+  planter: 0.9,
+  wheelie_bins: 0.55,
+  power_pole: 0.15,
+  mailbox: 0.12,
+  parking_light: 0.15,
+  trampoline: 1.8,
+  cafe_set: 0.45,
+  patio_set: 0.95,
 };
 
-const BOXED = new Set<Prop['type']>(['bench', 'gas_pump', 'bus_stop', 'container', 'lifeguard_tower', 'road_closed']);
+const BOXED = new Set<Prop['type']>(['bench', 'gas_pump', 'bus_stop', 'container', 'lifeguard_tower', 'road_closed', 'dumpster', 'food_truck', 'tractor', 'forklift', 'crates', 'pallets', 'shed', 'bike_rack']);
 const hasCollider = (p: Prop) => !!RADIUS[p.type] || BOXED.has(p.type);
 
 function addPropCollider(game: Game, p: Prop): Body | null {
@@ -209,6 +221,9 @@ function addPropCollider(game: Game, p: Prop): Body | null {
   if (p.type === 'container') return box(p.w ?? 12.2, p.h ?? 2.44);
   if (p.type === 'lifeguard_tower') return box(3.2, 3.2);
   if (p.type === 'road_closed') return box(p.w ?? 8, 0.7);
+  const SIZE: Partial<Record<Prop['type'], [number, number]>> = { dumpster: [2, 1.15], food_truck: [6.5, 2.4], tractor: [4.2, 2.3], forklift: [3.2, 1.3], crates: [2.4, 2.4], pallets: [1.4, 1.4], shed: [3, 3], bike_rack: [2.8, 0.7] };
+  const sz = SIZE[p.type];
+  if (sz) return box(...sz);
   // parked cars are real vehicles, spawned by the vehicle manager
   return null;
 }

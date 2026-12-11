@@ -27,7 +27,7 @@ export interface MapData {
 
 export interface Wall {
   id: string;
-  kind: 'fence' | 'wall' | 'barrier';
+  kind: 'fence' | 'wall' | 'barrier' | 'hedge' | 'chainlink';
   pts: Vec[];
 }
 
@@ -168,7 +168,31 @@ export type PropType =
   | 'lifeguard_tower'
   | 'umbrella'
   /** Swamp shrub (a tree with a different canopy). */
-  | 'mangrove';
+  | 'mangrove'
+  // themed street, yard, industrial, farm and waterfront props
+  | 'planter'
+  | 'dumpster'
+  | 'wheelie_bins'
+  | 'bike_rack'
+  | 'cafe_set'
+  | 'food_truck'
+  | 'pallets'
+  | 'barrels'
+  | 'crates'
+  | 'hay_bale'
+  | 'tractor'
+  | 'lounger'
+  | 'patio_set'
+  | 'fountain'
+  | 'shed'
+  | 'tank'
+  | 'boat'
+  | 'forklift'
+  /** Wooden utility pole; `node` links it to the next pole for the wires. */
+  | 'power_pole'
+  | 'mailbox'
+  | 'trampoline'
+  | 'parking_light';
 
 export interface Prop {
   id: string;
@@ -180,6 +204,8 @@ export interface Prop {
   /** Footprint for sized props (canopy, parked car), meters. */
   w?: number;
   h?: number;
+  /** Power poles: the next pole along the line (wires are drawn to it). */
+  to?: Vec;
 }
 
 export function emptyMap(name: string): MapData {

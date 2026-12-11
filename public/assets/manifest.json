@@ -6049,6 +6049,582 @@
       "published": {
         "main": "sprites/tex_crops.png"
       }
+    },
+    "prop_planter": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_planter_1.png",
+          "files": {
+            "main": "variants/prop_planter/v1.png"
+          },
+          "size": [
+            115,
+            115
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_planter_2.png",
+          "files": {
+            "main": "variants/prop_planter/v2.png"
+          },
+          "size": [
+            115,
+            115
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_planter.png"
+      }
+    },
+    "prop_dumpster": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_dumpster_1.png",
+          "files": {
+            "main": "variants/prop_dumpster/v1.png"
+          },
+          "size": [
+            128,
+            58
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_dumpster_2.png",
+          "files": {
+            "main": "variants/prop_dumpster/v2.png"
+          },
+          "size": [
+            128,
+            69
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_dumpster.png"
+      }
+    },
+    "prop_wheelie_bins": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_wheelie_bins_1.png",
+          "files": {
+            "main": "variants/prop_wheelie_bins/v1.png"
+          },
+          "size": [
+            90,
+            55
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_wheelie_bins_2.png",
+          "files": {
+            "main": "variants/prop_wheelie_bins/v2.png"
+          },
+          "size": [
+            90,
+            49
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_wheelie_bins.png"
+      }
+    },
+    "prop_bike_rack": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_bike_rack_1.png",
+          "files": {
+            "main": "variants/prop_bike_rack/v1.png"
+          },
+          "size": [
+            179,
+            114
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_bike_rack_2.png",
+          "files": {
+            "main": "variants/prop_bike_rack/v2.png"
+          },
+          "size": [
+            179,
+            105
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_bike_rack.png"
+      }
+    },
+    "prop_cafe_set": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_cafe_set_1.png",
+          "files": {
+            "main": "variants/prop_cafe_set/v1.png"
+          },
+          "size": [
+            166,
+            163
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_cafe_set_2.png",
+          "files": {
+            "main": "variants/prop_cafe_set/v2.png"
+          },
+          "size": [
+            166,
+            166
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_cafe_set.png"
+      }
+    },
+    "prop_food_truck": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_food_truck_1.png",
+          "files": {
+            "main": "variants/prop_food_truck/v1.png"
+          },
+          "size": [
+            416,
+            187
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_food_truck_2.png",
+          "files": {
+            "main": "variants/prop_food_truck/v2.png"
+          },
+          "size": [
+            416,
+            178
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_food_truck.png"
+      }
+    },
+    "prop_pallets": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_pallets_1.png",
+          "files": {
+            "main": "variants/prop_pallets/v1.png"
+          },
+          "size": [
+            90,
+            90
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_pallets_2.png",
+          "files": {
+            "main": "variants/prop_pallets/v2.png"
+          },
+          "size": [
+            90,
+            94
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_pallets.png"
+      }
+    },
+    "prop_barrels": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_barrels_1.png",
+          "files": {
+            "main": "variants/prop_barrels/v1.png"
+          },
+          "size": [
+            122,
+            113
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_barrels_2.png",
+          "files": {
+            "main": "variants/prop_barrels/v2.png"
+          },
+          "size": [
+            122,
+            82
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_barrels.png"
+      }
+    },
+    "prop_crates": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_crates_1.png",
+          "files": {
+            "main": "variants/prop_crates/v1.png"
+          },
+          "size": [
+            154,
+            152
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_crates_2.png",
+          "files": {
+            "main": "variants/prop_crates/v2.png"
+          },
+          "size": [
+            154,
+            154
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_crates.png"
+      }
+    },
+    "prop_hay_bale": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_hay_bale_1.png",
+          "files": {
+            "main": "variants/prop_hay_bale/v1.png"
+          },
+          "size": [
+            102,
+            102
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_hay_bale_2.png",
+          "files": {
+            "main": "variants/prop_hay_bale/v2.png"
+          },
+          "size": [
+            102,
+            100
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_hay_bale.png"
+      }
+    },
+    "prop_tractor": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_tractor_1.png",
+          "files": {
+            "main": "variants/prop_tractor/v1.png"
+          },
+          "size": [
+            269,
+            164
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_tractor_2.png",
+          "files": {
+            "main": "variants/prop_tractor/v2.png"
+          },
+          "size": [
+            269,
+            168
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_tractor.png"
+      }
+    },
+    "prop_lounger": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_lounger_1.png",
+          "files": {
+            "main": "variants/prop_lounger/v1.png"
+          },
+          "size": [
+            134,
+            108
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_lounger_2.png",
+          "files": {
+            "main": "variants/prop_lounger/v2.png"
+          },
+          "size": [
+            134,
+            94
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_lounger.png"
+      }
+    },
+    "prop_patio_set": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_patio_set_1.png",
+          "files": {
+            "main": "variants/prop_patio_set/v1.png"
+          },
+          "size": [
+            147,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_patio_set_2.png",
+          "files": {
+            "main": "variants/prop_patio_set/v2.png"
+          },
+          "size": [
+            147,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_patio_set.png"
+      }
+    },
+    "prop_fountain": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_fountain_1.png",
+          "files": {
+            "main": "variants/prop_fountain/v1.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_fountain_2.png",
+          "files": {
+            "main": "variants/prop_fountain/v2.png"
+          },
+          "size": [
+            384,
+            385
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_fountain.png"
+      }
+    },
+    "prop_shed": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_shed_1.png",
+          "files": {
+            "main": "variants/prop_shed/v1.png"
+          },
+          "size": [
+            192,
+            150
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_shed_2.png",
+          "files": {
+            "main": "variants/prop_shed/v2.png"
+          },
+          "size": [
+            192,
+            127
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_shed.png"
+      }
+    },
+    "prop_tank": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_tank_1.png",
+          "files": {
+            "main": "variants/prop_tank/v1.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_tank_2.png",
+          "files": {
+            "main": "variants/prop_tank/v2.png"
+          },
+          "size": [
+            640,
+            608
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_tank.png"
+      }
+    },
+    "prop_boat": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_boat_1.png",
+          "files": {
+            "main": "variants/prop_boat/v1.png"
+          },
+          "size": [
+            576,
+            173
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_boat_2.png",
+          "files": {
+            "main": "variants/prop_boat/v2.png"
+          },
+          "size": [
+            576,
+            168
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_boat.png"
+      }
+    },
+    "prop_forklift": {
+      "pack": "props2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_forklift_1.png",
+          "files": {
+            "main": "variants/prop_forklift/v1.png"
+          },
+          "size": [
+            205,
+            85
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_forklift_2.png",
+          "files": {
+            "main": "variants/prop_forklift/v2.png"
+          },
+          "size": [
+            205,
+            77
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_forklift.png"
+      }
     }
   }
 }

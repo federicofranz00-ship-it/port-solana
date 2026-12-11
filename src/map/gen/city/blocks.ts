@@ -4,6 +4,7 @@ import { roadWidth } from '../../build';
 import { PolySet, waterTest } from '../../water';
 import type { Net } from './streets';
 import { WORLD, districtAt, type Zone } from './geo';
+import { footprint, type Footprint } from './shapes';
 
 /**
  * Everything built along the streets: buildings on every frontage (type and size by district),
@@ -81,12 +82,19 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     const up = lv(a) || lv(b);
     return { r, line, half: roadWidth(r) / 2 + r.sidewalk + (up ? 4 : 0), up: !!up };
   });
-  const segs = new Hash<{ a: Vec; b: Vec; clear: number }>(48);
-  for (const { line, half } of lines)
+  const segs = new Hash<{ a: Vec; b: Vec; clear: number; L?: unknown }>(48);
+  for (const Lx of lines) {
+    const { line, half } = Lx;
     for (let k = 1; k < line.pts.length; k++) {
       const a = line.pts[k - 1], b = line.pts[k];
-      segs.add({ a, b, clear: half }, Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half);
+      segs.add({ a, b, clear: half, L: Lx }, Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half);
     }
+  }
+  /** Is p inside the road space (carriageway + sidewalks) of any road but `own`? */
+  const onOtherRoad = (p: Vec, own: unknown, pad = 0.3) => {
+    for (const sg of segs.query(p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1)) if (sg.L !== own && segDist(p, sg.a, sg.b) < sg.clear + pad) return true;
+    return false;
+  };
   for (const n of data.nodes)
     if (n.control === 'roundabout') {
       const R = (n.radius ?? 20) + 12;
@@ -138,6 +146,36 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     buildings.push(b);
     reserve(poly);
     return b;
+  };
+  /** A shaped building in a front rect's frame (u along the street, v away from it). */
+  const addShaped = (fr: ReturnType<typeof frontRect>, w: number, d: number, fp: Footprint, type: BuildingType, floors: number, extra: Partial<Building> = {}) => {
+    const W = (q: Vec): Vec => add(fr.center, add(mul(fr.t, q[0] - w / 2), mul(fr.n, q[1] - d / 2)));
+    const poly = clockwise(round(fp.pts.map(W)));
+    const edgeOf = ([a, b]: [Vec, Vec]) => {
+      const A = W(a), B = W(b);
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        if ((dist(p, A) < 0.05 && dist(q, B) < 0.05) || (dist(p, B) < 0.05 && dist(q, A) < 0.05)) return i;
+      }
+      return 0;
+    };
+    const entrances: Entrance[] = [{ edge: edgeOf(fp.front), t: 0.35 + rand() * 0.3, kind: type === 'garage' || type === 'workshop' ? 'garage' : 'front' }];
+    if (fp.garage) entrances.push({ edge: edgeOf(fp.garage), t: 0.5, kind: 'garage', width: 2.8 });
+    if (type !== 'house' || rand() < 0.5) {
+      // back door on the longest wall facing away from the street
+      let best = 0, bi = -1;
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const e = norm(sub(b, a)), out: Vec = [e[1], -e[0]];
+        const len = dist(a, b);
+        if (out[0] * fr.n[0] + out[1] * fr.n[1] > 0.9 && len > best && len > 2.5) (best = len), (bi = i);
+      }
+      if (bi >= 0) entrances.push({ edge: bi, t: 0.3 + rand() * 0.4, kind: type === 'house' ? 'back' : 'service' });
+    }
+    const b: Building = { id: `b${bid++}`, type, poly, floors, entrances, ...extra };
+    buildings.push(b);
+    reserve(fr.poly);
+    return { b, W };
   };
   const addLot = (poly: Vec[], kind: Lot['kind'], surface: Lot['surface'], reserveIt = true) => {
     lots.push({ id: `l${lid++}`, kind, surface, poly: clockwise(round(poly)) });
@@ -252,13 +290,17 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       case 'garage':
         return { w: 14 + rand() * 8, d: 12 + rand() * 8, set: 3 + rand() * 3, gap: 3 + rand() * 5, floors: 1 };
       case 'motel':
-        return { w: 30 + rand() * 12, d: 11, set: 7, gap: 6, floors: 2 };
+        return { w: 34 + rand() * 12, d: 24 + rand() * 4, set: 3, gap: 6, floors: 2 };
       case 'hotel':
         if (z === 'deco') return { w: 22 + rand() * 16, d: 16 + rand() * 10, set: 1.5 + rand() * 3, gap: 1.5 + rand() * 3, floors: 3 + Math.floor(rand() * 3) };
         return { w: 30 + rand() * 20, d: 22 + rand() * 12, set: 3, gap: 4, floors: tall(8, 32) };
       case 'office':
       case 'apartment':
-        if (big) return { w: 22 + rand() * 24, d: 22 + rand() * 18, set: 1 + rand() * 2, gap: 2 + rand() * 4, floors: tall(z === 'financial' ? 10 : 5, 50) };
+        if (big) {
+          const floors = tall(z === 'financial' ? 10 : 5, 50);
+          // the taller towers often stand back behind a plaza
+          return { w: 22 + rand() * 24, d: 22 + rand() * 18, set: floors >= 12 && rand() < 0.45 ? 6 + rand() * 8 : 1 + rand() * 2, gap: 2 + rand() * 4, floors };
+        }
         if (z === 'resort' || z === 'condo') return { w: 28 + rand() * 18, d: 20 + rand() * 12, set: 4 + rand() * 4, gap: 6 + rand() * 8, floors: tall(5, 34) };
         return { w: 14 + rand() * 14, d: 13 + rand() * 10, set: 1 + rand() * 3, gap: 2 + rand() * 4, floors: 2 + Math.floor(rand() * 4) };
       default:
@@ -269,6 +311,25 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   };
   /** Yard trees wait until every building stands, then go only where the ground is free. */
   const yard: ['palm' | 'tree', Vec][] = [];
+  /**
+   * District dressing waits too: yard, sidewalk and lot props (`walk`: on a sidewalk or in a lot,
+   * so roads and lots don't rule it out; `water`: must float), fences and hedges round yards.
+   */
+  interface Dress { type: Prop['type']; p: Vec; rot: number; r: number; walk?: boolean; water?: boolean; extra?: Partial<Prop> }
+  const dress: Dress[] = [];
+  const fences: { kind: Wall['kind']; pts: Vec[] }[] = [];
+  const SUBURB = new Set<Z>(['suburb', 'westside', 'northside', 'tilted', 'uptown']);
+  const LUSH = new Set<Z>(['grove', 'gables', 'villas', 'island']);
+  const URBAN = new Set<Z>(['downtown', 'financial', 'midtown', 'havana', 'deco']);
+  const CAFE = new Set<Z>(['deco', 'havana', 'midtown', 'downtown', 'resort', 'grove', 'financial']);
+  const IND = new Set<Z>(['industrial', 'port', 'mixed']);
+  const FARM = new Set<Z>(['rural', 'farm']);
+  /** A row of street lamps down the middle of a car park (local frame of a front rect). */
+  const lotLights = (fr: ReturnType<typeof frontRect>, w: number, d: number) => {
+    for (let u = 10; u < w - 6; u += 22)
+      dress.push({ type: 'parking_light', p: add(fr.center, add(mul(fr.t, u - w / 2), mul(fr.n, 0))), rot: Math.atan2(fr.t[1], fr.t[0]), r: 0.3, walk: true });
+    void d;
+  };
   const TREES: Partial<Record<Z, number>> = { suburb: 0.6, gables: 0.75, grove: 0.85, westside: 0.5, villas: 0.9, northside: 0.4, tilted: 0.4, uptown: 0.4, island: 0.5 };
   for (const L of lines) {
     if (L.up || L.r.kind === 'alley' || L.r.kind === 'highway') continue;
@@ -281,6 +342,55 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           s += 30;
           continue;
         }
+        // instead of a building: a car park in town, a strip mall on a suburban main road, a tank farm
+        const big4 = L.r.kind === 'avenue' || L.r.lanesF + L.r.lanesB >= 4;
+        const roll = rand();
+        if (URBAN.has(z) && roll < 0.045) {
+          const w = 24 + rand() * 18, dd = 22 + rand() * 12;
+          const fr = frontRect(L, s, side, w, dd, 0.5);
+          if (s + w < L.line.length - 4 && !blocked(fr.poly, 0.3)) {
+            addLot(fr.poly, 'parking', 'parking');
+            parkCars(fr.poly, 0.6);
+            lotLights(fr, w, dd);
+            s += w + 2;
+            continue;
+          }
+        }
+        if ((SUBURB.has(z) || z === 'westside' || z === 'mixed' || z === 'havana') && big4 && roll < 0.1) {
+          // a strip mall: a car park in front, a row of shops behind it
+          const nShops = 3 + Math.floor(rand() * 4), sw = 9 + rand() * 4, W2 = nShops * sw, lotD = 20 + rand() * 6, shopD = 14 + rand() * 4;
+          const whole = frontRect(L, s, side, W2, lotD + shopD, 0.5);
+          if (s + W2 < L.line.length - 4 && !blocked(whole.poly, 0.4)) {
+            const lot = frontRect(L, s, side, W2, lotD, 0.5);
+            addLot(lot.poly, 'parking', 'parking', false);
+            parkCars(lot.poly, 0.45);
+            lotLights(lot, W2, lotD);
+            const kinds: BuildingType[] = ['store', 'store', 'restaurant', 'store', 'bar', 'store', 'restaurant'];
+            for (let k = 0; k < nShops; k++) {
+              const sh = frontRect(L, s + k * sw, side, sw, shopD, 0.5 + lotD);
+              addBuilding(sh.poly, kinds[Math.floor(rand() * kinds.length)], 1, sh.facing, { roof: 'membrane' });
+            }
+            // the service lane behind: dumpsters
+            for (let k = 0; k < nShops; k += 2) dress.push({ type: 'dumpster', p: add(whole.center, add(mul(whole.t, (k + 0.5) * sw - W2 / 2), mul(whole.n, (lotD + shopD) / 2 + 2))), rot: Math.atan2(whole.t[1], whole.t[0]), r: 1.2 });
+            reserve(whole.poly);
+            s += W2 + 3;
+            continue;
+          }
+        }
+        if (z === 'industrial' && roll < 0.06) {
+          // tank farm behind a chain-link fence
+          const w = 26 + rand() * 14, dd = 24 + rand() * 10;
+          const fr = frontRect(L, s, side, w, dd, 3);
+          if (s + w < L.line.length - 4 && !blocked(fr.poly, 0.5)) {
+            addLot(fr.poly, 'generic', 'concrete');
+            const n = 1 + Math.floor(rand() * 3);
+            for (let k = 0; k < n; k++) dress.push({ type: 'tank', p: add(fr.center, mul(fr.t, ((k + 0.5) / n - 0.5) * w)), rot: 0, r: 0.5, walk: true });
+            const [a, b, c2, d2] = fr.poly;
+            fences.push({ kind: 'chainlink', pts: [mul(add(a, b), 0.5), b, c2, d2, a, add(a, mul(sub(b, a), 0.35))] });
+            s += w + 4;
+            continue;
+          }
+        }
         const t = pick(z);
         const d = dims(z, t);
         let placed = false;
@@ -291,19 +401,52 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           if (blocked(r.poly, 0.3)) continue;
           const extra: Partial<Building> = {};
           if (t === 'house' && rand() < (z === 'villas' || z === 'grove' || z === 'gables' ? 0.85 : 0.55)) extra.roof = 'terracotta';
+          // modern villas: flat white roofs
+          if (t === 'house' && (z === 'villas' || z === 'gables') && rand() < 0.3) extra.roof = 'membrane';
           // glass towers; painted roofs in the beach quarter
           if ((t === 'office' || t === 'apartment' || t === 'hotel') && d.floors >= 12 && rand() < 0.7) extra.roof = 'glass';
           else if (z === 'deco' && t !== 'house') extra.roof = 'pastel';
           else if ((z === 'resort' || z === 'condo' || z === 'havana' || z === 'grove') && t !== 'house' && rand() < 0.35) extra.roof = 'pastel';
-          addBuilding(r.poly, t, d.floors, r.facing, extra);
+          const fp = footprint(t, z === 'villas' || (t === 'house' && w > 18), w, dd, d.floors, rand);
+          const { W: toW, b: bld } = addShaped(r, w, dd, fp, t, d.floors, extra);
+          const lrect = (q: [number, number, number, number]) => [toW([q[0], q[1]]), toW([q[2], q[1]]), toW([q[2], q[3]]), toW([q[0], q[3]])];
+          if (fp.garage) {
+            // a driveway from the garage door to the street, often with the car on it
+            const [g0, g1] = fp.garage;
+            const dw = lrect([Math.min(g0[0], g1[0]) - 0.3, -d.set + 0.05, Math.max(g0[0], g1[0]) + 0.3, g0[1]]);
+            addLot(dw, 'generic', 'concrete');
+            if (rand() < 0.45) {
+              const mid = toW([(g0[0] + g1[0]) / 2, g0[1] - 3]);
+              const ang = Math.atan2(r.n[1], r.n[0]);
+              prop('parked_car', mid, ang);
+            }
+          }
+          if (fp.court && t === 'motel') {
+            const c = fp.court;
+            const pk = lrect([c[0] + 0.5, 0.2, c[2] - 0.5, c[3] - 0.5]);
+            addLot(pk, 'parking', 'parking', false);
+            // cars nose-in along the rooms
+            for (let u = c[0] + 2; u < c[2] - 2; u += 2.7) if (rand() < 0.5) prop('parked_car', toW([u, c[3] - 3.2]), Math.atan2(-r.n[1], -r.n[0]) + Math.PI);
+          }
+          if (fp.court && t === 'house') {
+            // a pool in the villa's courtyard
+            const c = fp.court;
+            const m = 1.6;
+            if (c[2] - c[0] > 5 && c[3] - c[1] > 5) addLot(lrect([c[0] + m, c[1] + m, c[2] - m, c[3] - m]), 'water', 'water', false);
+          }
+          dressBuilding(L, r, w, dd, d.set, fp, toW, bld, t, z);
           // back yard: a pool, trees
           const pool = POOL_ZONES[z] ?? 0;
-          if (t === 'house' && rand() < pool) {
+          if (t === 'house' && !fp.court && rand() < pool) {
             const pw = z === 'villas' ? 6 + rand() * 4 : 3.5 + rand() * 2, pl = z === 'villas' ? 10 + rand() * 6 : 6 + rand() * 3;
             const c = add(r.center, mul(r.n, dd / 2 + 3 + pw / 2));
             const poly = clockwise(rectPoly(add(c, mul(r.t, (rand() - 0.5) * (w - pl) * 0.6)), pl, pw, Math.atan2(r.t[1], r.t[0])));
             if (!blocked(poly, 0.8)) {
               addLot(poly, 'water', 'water');
+              // sun loungers beside the pool
+              const ang = Math.atan2(r.t[1], r.t[0]);
+              const pc = centroid(poly);
+              for (const k of [-1, 1]) if (rand() < 0.7) dress.push({ type: 'lounger', p: add(add(pc, mul(r.n, pw / 2 + 1.7)), mul(r.t, k * pl * 0.25)), rot: ang + Math.PI / 2, r: 1.1 });
             }
           }
           if (rand() < (TREES[z] ?? 0.15)) yard.push([rand() < 0.55 ? 'palm' : 'tree', add(add(r.center, mul(r.n, dd / 2 + 6 + rand() * 6)), mul(r.t, (rand() - 0.5) * w))]);
@@ -324,6 +467,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   }
 
   for (const [type, p] of yard) if (!blocked(rectPoly(p, 2.5, 2.5), 0.3)) prop(type, p);
+  placeDressing();
 
   // --- street trees, sidewalk furniture, farm fields --------------------------------------------------
   for (const L of lines) {
@@ -368,6 +512,181 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
 
   // ======================================================================================================
 
+  /** Yard, street and work-yard props for one building, by district. */
+  function dressBuilding(L: L, fr: ReturnType<typeof frontRect>, w: number, dd: number, set: number, fp: Footprint, toW: (q: Vec) => Vec, b: Building, t: BuildingType, z: Z): void {
+    const at = (u: number, v: number) => toW([u, v]);
+    const ang = Math.atan2(fr.t[1], fr.t[0]), angIn = Math.atan2(fr.n[1], fr.n[0]);
+    const D = (type: Prop['type'], u: number, v: number, rot: number, rad: number, more: Partial<Dress> = {}) => dress.push({ type, p: at(u, v), rot, r: rad, ...more });
+    const fe = b.entrances[0];
+    const door: Vec = add(b.poly[fe.edge], mul(sub(b.poly[(fe.edge + 1) % b.poly.length], b.poly[fe.edge]), fe.t));
+    const frontV = fp.front[0][1];
+
+    if (t === 'house' && !FARM.has(z)) {
+      const villa = z === 'villas' || w > 18;
+      const Y = (villa ? 14 : 9) + rand() * 5;
+      const backV = dd + Y;
+      // the back yard fenced or hedged
+      const kind: Wall['kind'] = LUSH.has(z) || villa ? (rand() < 0.75 ? 'hedge' : 'wall') : z === 'havana' ? 'wall' : rand() < 0.65 ? 'fence' : rand() < 0.6 ? 'hedge' : 'chainlink';
+      if (rand() < (LUSH.has(z) ? 0.85 : 0.7)) fences.push({ kind, pts: [at(-1.4, dd * 0.55), at(-1.4, backV), at(w + 1.4, backV), at(w + 1.4, dd * 0.55)] });
+      // front: a path to the door, mailbox, bins, shrubs under the windows
+      const fountain = villa && set >= 11 && rand() < 0.45;
+      if (fountain) D('fountain', w / 2, -set / 2, 0, 3.1);
+      else {
+        const len = set + frontV;
+        const p0 = door, p1 = add(door, mul(fr.n, -(len - 0.05)));
+        if (len > 1.5) addLot([add(p0, mul(fr.t, -0.65)), add(p0, mul(fr.t, 0.65)), add(p1, mul(fr.t, 0.65)), add(p1, mul(fr.t, -0.65))], 'generic', 'concrete', false);
+      }
+      if (rand() < 0.55) D('mailbox', rand() < 0.5 ? 0.9 : w - 0.9, -set + 0.6, angIn, 0.3);
+      if (rand() < 0.6) {
+        const gr = fp.garage ? Math.max(fp.garage[0][0], fp.garage[1][0]) > w / 2 : rand() < 0.5;
+        D('wheelie_bins', gr ? w + 0.9 : -0.9, fp.garage ? 1.2 : dd * 0.3, ang, 0.8);
+      }
+      for (let u = 1.2; u < w - 1; u += 2.2 + rand() * 1.2) {
+        const p = at(u, frontV - 1.1);
+        if (dist(p, door) > 1.8 && (!fp.garage || u < Math.min(fp.garage[0][0], fp.garage[1][0]) - 1 || u > Math.max(fp.garage[0][0], fp.garage[1][0]) + 1) && rand() < 0.75)
+          dress.push({ type: 'bush', p, rot: 0, r: 0.9 });
+      }
+      if (villa && (LUSH.has(z) || z === 'villas')) {
+        // a hedge along the street, open at the path and the drive
+        const gaps: [number, number][] = [];
+        const du = dot2(sub(door, at(0, 0)), fr.t);
+        gaps.push([du - 1.6, du + 1.6]);
+        if (fp.garage) gaps.push([Math.min(fp.garage[0][0], fp.garage[1][0]) - 0.6, Math.max(fp.garage[0][0], fp.garage[1][0]) + 0.6]);
+        if (fountain) gaps.push([w / 2 - 2.5, w / 2 + 2.5]);
+        let u0 = -1.4;
+        for (const [a, b2] of gaps.sort((x, y) => x[0] - y[0])) {
+          if (a - u0 > 1) fences.push({ kind: 'hedge', pts: [at(u0, -set + 0.7), at(a, -set + 0.7)] });
+          u0 = Math.max(u0, b2);
+        }
+        if (w + 1.4 - u0 > 1) fences.push({ kind: 'hedge', pts: [at(u0, -set + 0.7), at(w + 1.4, -set + 0.7)] });
+      }
+      // back yard things
+      if (rand() < 0.35) D('shed', rand() < 0.5 ? 1.9 : w - 1.9, backV - 2.1, ang + (rand() < 0.5 ? 0 : Math.PI / 2), 1.8);
+      if (rand() < 0.45) D('patio_set', w * (0.25 + rand() * 0.5), dd + 2.3, rand(), 1.25);
+      if (rand() < 0.12) D('trampoline', w * (0.3 + rand() * 0.4), dd + Y * 0.62, 0, 1.95);
+      // a boat at the bottom of a waterfront garden
+      if (z === 'villas' || z === 'island' || villa)
+        for (let v = dd + 4; v < dd + 40; v += 2)
+          if (wet(at(w / 2, v)) && wet(at(w / 2 - 5, v + 3)) && wet(at(w / 2 + 5, v + 3)) && wet(at(w / 2, v + 5))) {
+            if (rand() < 0.7) D('boat', w / 2, v + 3, ang + (rand() < 0.5 ? 0 : Math.PI), 4.6, { water: true });
+            break;
+          }
+      return;
+    }
+    // shops and bars: tables out on the sidewalk, bins behind
+    if ((t === 'restaurant' || t === 'bar' || (t === 'hotel' && z === 'deco')) && CAFE.has(z) && L.r.sidewalk >= 3) {
+      for (let u = 1.6; u < w - 1.3; u += 2.9) if (rand() < 0.85) D('cafe_set', u, -set - 1.45, ang, 1.3, { walk: true });
+    }
+    if ((t === 'store' || t === 'office') && URBAN.has(z) && L.r.sidewalk >= 3.5 && rand() < 0.22) D('bike_rack', w * (0.2 + rand() * 0.6), -set - 0.55, ang, 1.4, { walk: true });
+    if ((t === 'store' || t === 'restaurant' || t === 'bar' || t === 'minimarket') && rand() < 0.55) D('dumpster', w * (0.2 + rand() * 0.6), dd + 1.8, ang, 1.2);
+    // towers in town: a plaza out front with planters and a fountain
+    if ((t === 'office' || t === 'apartment' || t === 'hotel') && set >= 5) {
+      addLot([at(0, -set + 0.05), at(w, -set + 0.05), at(w, 0), at(0, 0)], 'plaza', 'plaza', false);
+      for (let u = 1.5; u < w - 1; u += 4.5) if (Math.abs(dot2(sub(at(u, 0), door), fr.t)) > 3) D('planter', u, -set + 1.3, ang, 1.1);
+      if (set >= 9 && w >= 20) D('fountain', w * (rand() < 0.5 ? 0.28 : 0.72), -set / 2, 0, 3.1);
+      for (let u = 4; u < w - 3; u += 9) if (rand() < 0.6) D('bench', u, -1.6, ang, 1);
+    }
+    // work yards behind warehouses and workshops
+    if ((t === 'warehouse' || t === 'workshop' || t === 'garage') && (IND.has(z) || FARM.has(z))) {
+      const Y = 10 + rand() * 10;
+      const yardPoly = [at(-1, dd + 0.3), at(w + 1, dd + 0.3), at(w + 1, dd + Y), at(-1, dd + Y)];
+      if (!blocked(yardPoly, 0.3)) {
+        addLot(yardPoly, 'generic', FARM.has(z) ? 'dirt' : 'concrete');
+        if (rand() < 0.7) fences.push({ kind: FARM.has(z) ? 'fence' : 'chainlink', pts: [at(-1.3, dd * 0.4), at(-1.3, dd + Y + 0.3), at(w + 1.3, dd + Y + 0.3), at(w + 1.3, dd * 0.4)] });
+        const spot = () => [1.5 + rand() * (w - 3), dd + 1.5 + rand() * (Y - 3)] as const;
+        if (FARM.has(z)) {
+          for (let k = 0; k < 3 + Math.floor(rand() * 5); k++) D('hay_bale', ...spot(), 0, 0.9, { walk: true });
+          if (rand() < 0.5) D('tractor', ...spot(), rand() * 6, 2.3, { walk: true });
+        } else {
+          for (let k = 0; k < 2 + Math.floor(rand() * 4); k++) D('pallets', ...spot(), ang + (rand() < 0.3 ? 0.3 : 0), 0.85, { walk: true });
+          for (let k = 0; k < Math.floor(rand() * 3); k++) D('barrels', ...spot(), rand() * 6, 1, { walk: true });
+          for (let k = 0; k < Math.floor(rand() * 3); k++) D('crates', ...spot(), ang, 1.3, { walk: true });
+          if (rand() < 0.7) D('dumpster', ...spot(), ang, 1.2, { walk: true });
+          if (rand() < 0.3) D('forklift', ...spot(), rand() * 6, 1.7, { walk: true });
+        }
+      }
+    }
+  }
+
+  /** Puts down the dressing, fences, power lines and street trees, keeping clear of everything. */
+  function placeDressing(): void {
+    const used = new Hash<{ p: Vec; r: number }>(16);
+    for (const p of props) if (p.type === 'palm' || p.type === 'tree' || p.type === 'parked_car') used.add({ p: [p.x, p.y], r: p.type === 'parked_car' ? 2.4 : 0.8 }, p.x - 3, p.y - 3, p.x + 3, p.y + 3);
+    const clash = (p: Vec, r: number) => {
+      for (const o of used.query(p[0] - r - 3, p[1] - r - 3, p[0] + r + 3, p[1] + r + 3)) if (dist(o.p, p) < o.r + r + 0.15) return true;
+      return false;
+    };
+    const claim = (p: Vec, r: number) => used.add({ p, r }, p[0] - r, p[1] - r, p[0] + r, p[1] + r);
+    for (const d of dress) {
+      if (clash(d.p, d.r)) continue;
+      if (d.water) {
+        if (!wet(d.p)) continue;
+      } else if (d.walk) {
+        if (wet(d.p)) continue;
+      } else if (blocked(rectPoly(d.p, d.r * 1.6, d.r * 1.6), 0.15)) continue;
+      claim(d.p, d.r);
+      prop(d.type, d.p, d.rot, d.extra);
+    }
+    // fences and hedges, piece by piece, wherever the ground is free
+    for (const fc of fences) {
+      const line = new Polyline(fc.pts);
+      let run: Vec[] = [];
+      const flush = () => {
+        if (run.length >= 2 && dist(run[0], run[run.length - 1]) > 1.2) walls.push({ id: `w${wid++}`, kind: fc.kind, pts: run.map((q) => [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100] as Vec) });
+        run = [];
+      };
+      const step = 1.2;
+      for (let s0 = 0; s0 < line.length; s0 += step) {
+        const a = line.at(s0).p, b = line.at(Math.min(line.length, s0 + step)).p;
+        const mid = mul(add(a, b), 0.5);
+        const bad = blocked(rectPoly(mid, step, 0.6, Math.atan2(b[1] - a[1], b[0] - a[0])), 0.05) || clash(mid, 0.4);
+        if (bad) flush();
+        else {
+          if (!run.length) run.push(a);
+          // keep corners: add a point at every original vertex
+          run.push(b);
+        }
+      }
+      flush();
+    }
+    // power lines along suburban, rural and industrial streets
+    for (const L of lines) {
+      if (L.up || L.r.kind === 'highway' || L.r.kind === 'alley' || L.line.length < 60) continue;
+      const z = zoneAt(L.line.at(L.line.length / 2).p);
+      if (!(SUBURB.has(z) || FARM.has(z) || IND.has(z) || z === 'westside')) continue;
+      const side = (L.line.length * 7) % 2 < 1 ? 1 : -1;
+      let last: Prop | null = null;
+      for (let s = 12; s < L.line.length - 12; s += 36) {
+        const { p, t: tt } = L.line.at(s);
+        const q = add(p, mul(right(tt), side * (L.half + 0.7)));
+        if (wet(q) || clash(q, 0.4) || blocked(rectPoly(q, 0.5, 0.5), 0.1, false)) {
+          last = null;
+          continue;
+        }
+        claim(q, 0.4);
+        prop('power_pole', q, Math.atan2(tt[1], tt[0]));
+        const cur = props[props.length - 1];
+        if (last && dist([last.x, last.y], q) < 45) last.to = [cur.x, cur.y];
+        last = cur;
+      }
+    }
+    // street trees in the sidewalks of the town quarters
+    for (const L of lines) {
+      if (L.up || L.r.kind === 'highway' || L.r.kind === 'alley' || L.r.sidewalk < 3.4) continue;
+      const z = zoneAt(L.line.at(L.line.length / 2).p);
+      if (!URBAN.has(z) && z !== 'resort' && z !== 'condo') continue;
+      const kerb = L.half - L.r.sidewalk + 0.95;
+      for (const sd of [1, -1])
+        for (let s = 18; s < L.line.length - 18; s += 15 + rand() * 6) {
+          const { p, t: tt } = L.line.at(s);
+          const q = add(p, mul(right(tt), sd * kerb));
+          if (onOtherRoad(q, L, 1.5) || clash(q, 0.9) || wet(q)) continue;
+          claim(q, 0.9);
+          prop(z === 'deco' || z === 'resort' || z === 'condo' || rand() < 0.35 ? 'palm' : 'tree', q);
+        }
+    }
+  }
+
   function airport(poly: Vec[]): void {
     // the site is a turned rectangle: work in its own frame (u along it, v across, from the centre)
     const [p0, p1, , p3] = poly;
@@ -395,7 +714,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     }
     // perimeter fence, open at a gate on the gate side; a car park outside the terminal
     const e = 10;
-    walls.push({ id: `w${wid++}`, kind: 'fence', pts: [at(220, H / 2 - e), at(W / 2 - e, H / 2 - e), at(W / 2 - e, -H / 2 + e), at(-W / 2 + e, -H / 2 + e), at(-W / 2 + e, H / 2 - e), at(250, H / 2 - e)] });
+    walls.push({ id: `w${wid++}`, kind: 'chainlink', pts: [at(220, H / 2 - e), at(W / 2 - e, H / 2 - e), at(W / 2 - e, -H / 2 + e), at(-W / 2 + e, -H / 2 + e), at(-W / 2 + e, H / 2 - e), at(250, H / 2 - e)] });
     addLot(rect(235, H / 2 - 30, 30, 50), 'parking', 'asphalt', false);
     reserve(poly);
   }
@@ -468,6 +787,10 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
         }
       }
   }
+}
+
+function dot2(a: Vec, b: Vec): number {
+  return a[0] * b[0] + a[1] * b[1];
 }
 
 function bboxOf(p: Vec[]) {

@@ -5,6 +5,7 @@ import { defaultRoof } from './roof';
 import { roofUnits } from '../interior/plan';
 import { add, centroid, dist, hashStr, mul, norm, pointInPoly, rng, sub } from './geom';
 import { paintLamp, signalLamps, type Lamp } from '../traffic/signals';
+import { worldParts, type Rect } from './shape';
 
 /** Draw order inside the object layer (characters are 20). */
 export const Z = { GROUND_PROP: 5, CAR: 8, BUILDING: 10, CANOPY: 24, POLE: 26, TREE: 30 } as const;
@@ -71,7 +72,7 @@ export function buildingView(b: Building, art: MapArt): Container {
   const rand = rng(hashStr(b.id));
   const shade = 0.9 + rand() * 0.18;
   const tex = art.texture(`tex_roof_${mat}`);
-  const base = mat === 'pastel' ? PASTEL[Math.floor(rand() * PASTEL.length)] : 0xffffff;
+  const base = mat === 'pastel' ? PASTEL[Math.floor(rand() * PASTEL.length)] : mat === 'terracotta' ? TILE_TINT[Math.floor(rand() * TILE_TINT.length)] : 0xffffff;
   const roofSprite = b.roofSprite ? art.sprite(b.roofSprite) : undefined;
 
   if (roofSprite) {
@@ -140,11 +141,11 @@ function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMateria
   const f = frame(b.poly);
   const at = (u: number, v: number): Vec => add(f.c, add(mul(f.ax, u * f.w), mul(f.ay, v * f.h)));
   if (mat === 'terracotta') {
-    // ridge line along the long axis
-    const p = at(-0.42, 0), q = at(0.42, 0);
-    g.moveTo(p[0], p[1]).lineTo(q[0], q[1]).stroke({ width: 0.25, color: 0x8f4a2c, alpha: 0.8 });
+    hipRoofs(g, b.poly);
     return;
   }
+  const units = roofUnits(b);
+  flatRoofDetails(g, b, mat, rand, f, units.map((u) => u.p));
   if (mat === 'metal') {
     for (let k = -0.45; k <= 0.45; k += 0.06) {
       const p = at(k, -0.47), q = at(k, 0.47);
@@ -154,7 +155,6 @@ function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMateria
   }
   // AC units come from the roof floor plan, which also gives them collision up there
   const acTex = art.sprite('prop_ac_unit');
-  const units = roofUnits(b);
   for (const { p, angle } of units) {
     if (acTex) {
       const s = new Sprite(acTex);
@@ -178,6 +178,115 @@ function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMateria
   }
 }
 
+/** Tile colours: classic orange clay, brown, red, weathered grey concrete tile, sand. */
+const TILE_TINT = [0xffffff, 0xffffff, 0xe6c9b8, 0xd7a99a, 0xbdbab5, 0xf3d2a6, 0xc98f7a];
+
+/**
+ * Hipped roofs, one per rectangle of the footprint: four slopes meeting at a ridge, each shaded by
+ * the way it faces (light from the top-left). Smaller wings first, each pushed into its neighbour
+ * so the bigger roof drawn after it covers the joint.
+ */
+function hipRoofs(g: Graphics, poly: Vec[]): void {
+  const { rects, o, ax, ay } = worldParts(poly);
+  const W = (x: number, y: number): Vec => [o[0] + ax[0] * x + ay[0] * y, o[1] + ax[1] * x + ay[1] * y];
+  const order = rects.map((r, i) => ({ r, i, a: (r[2] - r[0]) * (r[3] - r[1]) })).sort((p, q) => p.a - q.a);
+  const touches = (a: Rect, b: Rect, side: 0 | 1 | 2 | 3) => {
+    const E = 0.05;
+    const overlapY = Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5, overlapX = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5;
+    if (side === 0) return overlapY && Math.abs(a[0] - b[2]) < E;
+    if (side === 2) return overlapY && Math.abs(a[2] - b[0]) < E;
+    if (side === 1) return overlapX && Math.abs(a[1] - b[3]) < E;
+    return overlapX && Math.abs(a[3] - b[1]) < E;
+  };
+  const light: Vec = [-Math.SQRT1_2, -Math.SQRT1_2];
+  for (const { r, i } of order) {
+    const big = rects.filter((q, k) => k !== i && (q[2] - q[0]) * (q[3] - q[1]) >= (r[2] - r[0]) * (r[3] - r[1]));
+    const e: Rect = [...r];
+    const reach = Math.min(r[2] - r[0], r[3] - r[1]) / 2;
+    if (big.some((q) => touches(r, q, 0))) e[0] -= reach;
+    if (big.some((q) => touches(r, q, 2))) e[2] += reach;
+    if (big.some((q) => touches(r, q, 1))) e[1] -= reach;
+    if (big.some((q) => touches(r, q, 3))) e[3] += reach;
+    const w = e[2] - e[0], h = e[3] - e[1];
+    const k = Math.min(w, h) / 2;
+    const alongX = w >= h;
+    // ridge end points
+    const r0: Vec = alongX ? [e[0] + k, (e[1] + e[3]) / 2] : [(e[0] + e[2]) / 2, e[1] + k];
+    const r1: Vec = alongX ? [e[2] - k, (e[1] + e[3]) / 2] : [(e[0] + e[2]) / 2, e[3] - k];
+    const c00: Vec = [e[0], e[1]], c10: Vec = [e[2], e[1]], c11: Vec = [e[2], e[3]], c01: Vec = [e[0], e[3]];
+    // faces with their outward direction (local)
+    const faces: [Vec[], Vec][] = alongX
+      ? [[[c00, c10, r1, r0], [0, -1]], [[c10, c11, r1], [1, 0]], [[c11, c01, r0, r1], [0, 1]], [[c01, c00, r0], [-1, 0]]]
+      : [[[c00, c10, r0], [0, -1]], [[c10, c11, r1, r0], [1, 0]], [[c11, c01, r1], [0, 1]], [[c01, c00, r0, r1], [-1, 0]]];
+    for (const [pts, n] of faces) {
+      const wn: Vec = [ax[0] * n[0] + ay[0] * n[1], ax[1] * n[0] + ay[1] * n[1]];
+      const lit = wn[0] * light[0] + wn[1] * light[1];
+      g.poly(pts.flatMap((p) => W(p[0], p[1]))).fill(lit > 0 ? { color: 0xffffff, alpha: 0.16 * lit } : { color: 0x1a0d08, alpha: -0.3 * lit });
+    }
+    // ridge and hips
+    const R0 = W(...r0), R1 = W(...r1);
+    g.moveTo(R0[0], R0[1]).lineTo(R1[0], R1[1]);
+    for (const [c, rr] of [[c00, r0], [c01, r0], [c10, r1], [c11, r1]] as [Vec, Vec][]) {
+      const C = W(...c), Q = W(...rr);
+      g.moveTo(C[0], C[1]).lineTo(Q[0], Q[1]);
+    }
+    g.stroke({ width: 0.14, color: 0x4a2414, alpha: 0.45 });
+  }
+}
+
+/** Flat roofs: skylights, solar panels, a rooftop pool and terrace, a helipad on the tallest towers. */
+function flatRoofDetails(g: Graphics, b: Building, mat: RoofMaterial, rand: () => number, f: { c: Vec; ax: Vec; ay: Vec; w: number; h: number }, units: Vec[]): void {
+  const at = (u: number, v: number): Vec => add(f.c, add(mul(f.ax, u), mul(f.ay, v)));
+  const box = (u: number, v: number, w: number, h: number): number[] => [...at(u - w / 2, v - h / 2), ...at(u + w / 2, v - h / 2), ...at(u + w / 2, v + h / 2), ...at(u - w / 2, v + h / 2)];
+  const inside = (u: number, v: number, w: number, h: number) =>
+    [at(u - w / 2, v - h / 2), at(u + w / 2, v - h / 2), at(u + w / 2, v + h / 2), at(u - w / 2, v + h / 2)].every((q) => pointInPoly(q, b.poly)) &&
+    units.every((p) => {
+      const d = sub(p, at(u, v));
+      return Math.abs(d[0] * f.ax[0] + d[1] * f.ax[1]) > w / 2 + 1 || Math.abs(d[0] * f.ay[0] + d[1] * f.ay[1]) > h / 2 + 1;
+    });
+  const roll = rand();
+  const tall = b.floors >= 20, mid = b.floors >= 6;
+  if (tall && mat === 'glass' && f.w > 18 && f.h > 18 && roll < 0.45 && inside(0, 0, 15, 15)) {
+    // helipad
+    g.circle(...at(0, 0), 7).fill(0x3b3f45).stroke({ width: 0.35, color: 0xf2c230 });
+    g.circle(...at(0, 0), 5.6).stroke({ width: 0.25, color: 0xf4f4f1, alpha: 0.9 });
+    g.poly(box(-1.8, 0, 0.7, 5)).fill(0xf4f4f1).poly(box(1.8, 0, 0.7, 5)).fill(0xf4f4f1).poly(box(0, 0, 3.6, 0.7)).fill(0xf4f4f1);
+    return;
+  }
+  if ((b.type === 'hotel' || (b.type === 'apartment' && mid)) && f.w > 16 && f.h > 12 && roll < 0.55) {
+    // rooftop pool on a wood deck, with loungers
+    const pw = Math.min(10, f.w * 0.45), ph = Math.min(5, f.h * 0.3);
+    const u = (rand() - 0.5) * (f.w - pw - 4) * 0.6, v = (rand() - 0.5) * (f.h - ph - 4) * 0.6;
+    if (inside(u, v, pw + 3, ph + 3)) {
+      g.poly(box(u, v, pw + 3, ph + 3)).fill(0xb08458);
+      for (let x = -pw / 2 - 1.3; x < pw / 2 + 1.4; x += 0.35) g.poly(box(u + x, v, 0.04, ph + 3)).fill({ color: 0x6e4f30, alpha: 0.5 });
+      g.poly(box(u, v, pw, ph)).fill(0x3fc1d8).stroke({ width: 0.2, color: 0xe9f6f8 });
+      g.poly(box(u - pw * 0.15, v - ph * 0.1, pw * 0.4, ph * 0.25)).fill({ color: 0xffffff, alpha: 0.18 });
+      for (let k = 0; k < Math.floor(pw / 1.4); k++) g.poly(box(u - pw / 2 + 0.6 + k * 1.4, v + ph / 2 + 1.0, 0.7, 1.8)).fill(0xf4f1e8).stroke({ width: 0.05, color: 0x8a8f96 });
+      return;
+    }
+  }
+  if ((b.type === 'warehouse' || b.type === 'store' || b.type === 'office' || b.type === 'house') && roll < 0.5) {
+    // solar panels in neat rows
+    const rows = Math.floor((f.h * 0.6) / 2.4), cols = Math.floor((f.w * 0.7) / 1.2);
+    for (let i = 0; i < rows; i++)
+      for (let j = 0; j < cols; j++) {
+        const u = -cols * 0.6 + j * 1.2 + 0.6, v = -rows * 1.2 + i * 2.4 + 1.2;
+        if (!inside(u, v, 1.4, 2.4)) continue;
+        g.poly(box(u, v, 1.05, 2.0)).fill(0x1f2f4a).stroke({ width: 0.05, color: 0xa7b3c2 });
+      }
+    return;
+  }
+  if (mat !== 'glass' && roll < 0.8) {
+    // skylights
+    const n = 1 + Math.floor(rand() * 4);
+    for (let i = 0; i < n; i++) {
+      const u = (rand() - 0.5) * f.w * 0.6, v = (rand() - 0.5) * f.h * 0.6;
+      if (inside(u, v, 2.4, 1.6)) g.poly(box(u, v, 2, 1.3)).fill(0x8fb6c9).stroke({ width: 0.12, color: 0xe8ecef });
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------------------
 
 const SPRITE_FOR: Partial<Record<Prop['type'], [string, number]>> = {
@@ -193,6 +302,38 @@ const SPRITE_FOR: Partial<Record<Prop['type'], [string, number]>> = {
   umbrella: ['prop_umbrella', 2.6],
   lifeguard_tower: ['prop_lifeguard_tower', 3.6],
   mangrove: ['veg_mangrove', 6],
+  planter: ['prop_planter', 1.8],
+  dumpster: ['prop_dumpster', 2.0],
+  wheelie_bins: ['prop_wheelie_bins', 1.4],
+  bike_rack: ['prop_bike_rack', 2.8],
+  cafe_set: ['prop_cafe_set', 2.6],
+  food_truck: ['prop_food_truck', 6.5],
+  pallets: ['prop_pallets', 1.4],
+  barrels: ['prop_barrels', 1.9],
+  crates: ['prop_crates', 2.4],
+  hay_bale: ['prop_hay_bale', 1.6],
+  tractor: ['prop_tractor', 4.2],
+  lounger: ['prop_lounger', 2.1],
+  patio_set: ['prop_patio_set', 2.3],
+  fountain: ['prop_fountain', 6],
+  shed: ['prop_shed', 3],
+  tank: ['prop_tank', 10],
+  boat: ['prop_boat', 9],
+  forklift: ['prop_forklift', 3.2],
+};
+
+/** Props that stand up off the ground: a soft drop shadow toward the bottom-right. */
+const SHADOWED = new Set<Prop['type']>(['planter', 'dumpster', 'wheelie_bins', 'bike_rack', 'cafe_set', 'food_truck', 'pallets', 'barrels', 'crates', 'hay_bale', 'tractor', 'lounger', 'patio_set', 'shed', 'tank', 'boat', 'forklift']);
+const PROP_Z: Partial<Record<Prop['type'], number>> = {
+  cafe_set: Z.CANOPY,
+  food_truck: Z.CAR,
+  tractor: Z.CAR,
+  forklift: Z.CAR,
+  boat: Z.CAR,
+  shed: Z.BUILDING,
+  tank: Z.BUILDING,
+  power_pole: Z.POLE,
+  parking_light: Z.POLE,
 };
 
 const VEG = new Set<Prop['type']>(['palm', 'tree', 'bush', 'mangrove']);
@@ -205,7 +346,7 @@ export function propView(p: Prop, art: MapArt): Container {
   const rand = rng(hashStr(p.id));
   const spr = SPRITE_FOR[p.type];
   const tex = spr ? art.sprite(spr[0]) : undefined;
-  c.zIndex = p.type === 'palm' || p.type === 'tree' || p.type === 'mangrove' ? Z.TREE : p.type === 'container' ? Z.BUILDING : p.type === 'umbrella' || p.type === 'lifeguard_tower' ? Z.CANOPY : Z.GROUND_PROP;
+  c.zIndex = p.type === 'palm' || p.type === 'tree' || p.type === 'mangrove' ? Z.TREE : p.type === 'container' ? Z.BUILDING : p.type === 'umbrella' || p.type === 'lifeguard_tower' ? Z.CANOPY : PROP_Z[p.type] ?? Z.GROUND_PROP;
 
   if (tex && spr) {
     const s = new Sprite(tex);
@@ -222,6 +363,18 @@ export function propView(p: Prop, art: MapArt): Container {
       c.addChild(new Graphics().circle(0.4, 0.4, 1.3).fill({ color: 0x0b0d14, alpha: 0.18 }));
     } else if (p.type === 'lifeguard_tower') {
       c.addChild(new Graphics().rect(-1.1, -1.1, 3.2, 3.2).fill({ color: 0x0b0d14, alpha: 0.22 }));
+    }
+    if (SHADOWED.has(p.type)) {
+      // the same sprite in black, shifted toward the bottom-right whatever the prop's turn
+      const sh = new Sprite(tex);
+      sh.anchor.set(0.5);
+      sh.scale.copyFrom(s.scale);
+      sh.tint = 0x000000;
+      sh.alpha = 0.28;
+      const off = p.type === 'tank' ? 2.2 : p.type === 'shed' ? 0.9 : 0.35;
+      const cs = Math.cos(-c.rotation), sn = Math.sin(-c.rotation);
+      sh.position.set(off * cs - off * sn, off * sn + off * cs);
+      c.addChild(sh);
     }
     if (VEG.has(p.type)) {
       s.rotation = rand() * Math.PI * 2;
@@ -380,6 +533,104 @@ export function propView(p: Prop, art: MapArt): Container {
       g.rect(-1.6, -1.6, 3.2, 3.2).fill(LIFEGUARD[Math.floor(rand() * LIFEGUARD.length)]).stroke({ width: 0.12, color: 0xffffff });
       g.poly([-1.6, -1.6, 0, -0.3, 1.6, -1.6]).fill({ color: 0xffffff, alpha: 0.35 });
       g.rect(-0.5, 1.6, 1, 2.2).fill(0xc9b48a);
+      break;
+    case 'power_pole': {
+      // wooden pole with a cross-arm; three wires to the next pole
+      g.circle(0, 0, 0.16).fill(0x6b5032);
+      g.rect(-0.08, -1.1, 0.16, 2.2).fill(0x5a4128);
+      if (p.to) {
+        const cs = Math.cos(-c.rotation), sn = Math.sin(-c.rotation);
+        const dx = p.to[0] - p.x, dy = p.to[1] - p.y;
+        const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+        for (const k of [-0.95, 0, 0.95]) g.moveTo(0, k).lineTo(lx, ly + k);
+        g.stroke({ width: 0.05, color: 0x1b1d20, alpha: 0.7 });
+      }
+      break;
+    }
+    case 'parking_light':
+      g.circle(0, 0, 0.14).fill(0x50545a);
+      g.rect(-1.3, -0.06, 2.6, 0.12).fill(0x50545a);
+      for (const x of [-1.3, 1.3]) g.roundRect(x - 0.35, -0.22, 0.7, 0.44, 0.1).fill(0xd8dbe0);
+      break;
+    case 'mailbox':
+      g.rect(-0.05, -0.05, 0.1, 0.5).fill(0x5a4128);
+      g.roundRect(-0.25, -0.45, 0.5, 0.4, 0.12).fill(0x3a3f47).stroke({ width: 0.03, color: 0x111111 });
+      g.rect(0.18, -0.45, 0.05, 0.2).fill(0xc8352b);
+      break;
+    case 'trampoline':
+      g.circle(0.3, 0.3, 1.9).fill({ color: 0x0b0d14, alpha: 0.18 });
+      g.circle(0, 0, 1.8).fill(0x2f7fc1);
+      g.circle(0, 0, 1.45).fill(0x16181b);
+      g.circle(0, 0, 1.8).stroke({ width: 0.04, color: 0x8a9096 });
+      break;
+    case 'planter':
+      g.rect(-0.9, -0.9, 1.8, 1.8).fill(0xb7b2a8);
+      g.circle(0, 0, 0.7).fill(0x4f7f34);
+      break;
+    case 'dumpster':
+      g.rect(-1, -0.6, 2, 1.2).fill(0x2f5d3d).stroke({ width: 0.06, color: 0x1d3a26 });
+      g.moveTo(0, -0.6).lineTo(0, 0.6).stroke({ width: 0.05, color: 0x111111 });
+      break;
+    case 'wheelie_bins':
+      g.roundRect(-0.65, -0.35, 0.6, 0.7, 0.08).fill(0x3a3f47);
+      g.roundRect(0.05, -0.35, 0.6, 0.7, 0.08).fill(0x2f6fb3);
+      break;
+    case 'bike_rack':
+      for (let x = -1.2; x <= 1.2; x += 0.6) g.rect(x - 0.03, -0.4, 0.06, 0.8).fill(0x9aa1a8);
+      break;
+    case 'cafe_set':
+      g.rect(-1.25, -1.25, 2.5, 2.5).fill(0xf1e6cf).stroke({ width: 0.05, color: 0xbfae8c });
+      g.moveTo(-1.25, -1.25).lineTo(1.25, 1.25).moveTo(1.25, -1.25).lineTo(-1.25, 1.25).stroke({ width: 0.04, color: 0xbfae8c });
+      break;
+    case 'food_truck':
+      g.roundRect(-3.25, -1.2, 6.5, 2.4, 0.3).fill(0xf4f4f1).stroke({ width: 0.06, color: 0x8a8f96 });
+      g.rect(1.9, -1.1, 1.2, 2.2).fill(0x2a2f36);
+      g.rect(-3, -1.2, 4.5, 0.35).fill(0xf08a4b);
+      break;
+    case 'pallets':
+      g.rect(-0.6, -0.6, 1.2, 1.2).fill(0xb9955f);
+      for (let x = -0.5; x < 0.6; x += 0.25) g.rect(x, -0.6, 0.04, 1.2).fill(0x7d5c3a);
+      break;
+    case 'barrels':
+      for (const [x, y, col] of [[-0.45, -0.3, 0x2f5f8a], [0.45, -0.3, 0xa8322d], [0, 0.45, 0xc78a2a]] as [number, number, number][]) g.circle(x, y, 0.3).fill(col).stroke({ width: 0.04, color: 0x222222 });
+      break;
+    case 'crates':
+      for (const [x, y] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) g.rect(x - 0.55, y - 0.55, 1.1, 1.1).fill(0xb08a58).stroke({ width: 0.05, color: 0x6e4f30 });
+      break;
+    case 'hay_bale':
+      g.circle(0, 0, 0.8).fill(0xd8b45a).stroke({ width: 0.05, color: 0xa8843a });
+      break;
+    case 'tractor':
+      g.rect(-2, -1.15, 0.9, 0.5).fill(0x111111).rect(-2, 0.65, 0.9, 0.5).fill(0x111111);
+      g.roundRect(-1.4, -0.8, 3.4, 1.6, 0.2).fill(0x2d7a3a);
+      break;
+    case 'lounger':
+      g.roundRect(-1.0, -0.65, 2, 0.55, 0.1).fill(0xf4f4f1);
+      g.roundRect(-1.0, 0.1, 2, 0.55, 0.1).fill(0xf4f4f1);
+      break;
+    case 'patio_set':
+      g.circle(0, 0, 0.55).fill(0x9a7448);
+      for (let k = 0; k < 4; k++) g.circle(Math.cos((k * Math.PI) / 2) * 0.9, Math.sin((k * Math.PI) / 2) * 0.9, 0.25).fill(0x3a3530);
+      break;
+    case 'fountain':
+      g.circle(0, 0, 3).fill(0xd8d2c4);
+      g.circle(0, 0, 2.6).fill(0x3fa7c0);
+      g.circle(0, 0, 0.8).fill(0xd8d2c4);
+      break;
+    case 'shed':
+      g.rect(-1.5, -1.5, 3, 3).fill(0x6f7a6a).stroke({ width: 0.08, color: 0xeeeeee });
+      g.moveTo(-1.5, 0).lineTo(1.5, 0).stroke({ width: 0.08, color: 0x4a5248 });
+      break;
+    case 'tank':
+      g.circle(0, 0, 5).fill(0xe8e8e4).stroke({ width: 0.2, color: 0x9aa1a8 });
+      break;
+    case 'boat':
+      g.poly([-4.5, -1.4, 2.5, -1.4, 4.5, 0, 2.5, 1.4, -4.5, 1.4]).fill(0xf4f4f1).stroke({ width: 0.08, color: 0x8a8f96 });
+      g.rect(-1.5, -0.9, 2.5, 1.8).fill(0x2a2f36);
+      break;
+    case 'forklift':
+      g.rect(-1.6, -0.65, 2.2, 1.3).fill(0xe8b828);
+      g.rect(0.6, -0.5, 1.0, 0.12).fill(0x55595f).rect(0.6, 0.38, 1.0, 0.12).fill(0x55595f);
       break;
     case 'umbrella': {
       c.zIndex = Z.CANOPY;

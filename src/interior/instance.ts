@@ -661,6 +661,85 @@ function drawItem(g: Graphics, type: ItemType, w: number, d: number, col: number
       g.rect(x0 + w * 0.74, y0 + 10, w * 0.14, d - 20).fill(col).stroke(outline);
       g.rect(x0, y0, w, d).stroke({ width: 6, color: 0xe8c24a, alpha: 0.8 });
       break;
+    case 'floor_lamp':
+      g.circle(0, 0, w * 0.48).fill({ color: 0xfff4d0, alpha: 0.25 });
+      g.circle(0, 0, w * 0.34).fill(col).stroke(outline);
+      g.circle(0, 0, w * 0.12).fill(0xfff8e0);
+      break;
+    case 'side_table':
+      g.circle(0, 0, w * 0.46).fill(col).stroke(outline);
+      g.circle(-w * 0.1, -w * 0.08, w * 0.12).fill(0xf2f2f2);
+      break;
+    case 'ottoman':
+      body(14);
+      g.roundRect(x0 + 8, y0 + 8, w - 16, d - 16, 10).fill(light);
+      break;
+    case 'kitchen_island':
+      body(4);
+      g.rect(x0 + 4, y0 + 4, w - 8, d - 8).fill(0xf2eee8);
+      g.roundRect(x0 + w * 0.12, y0 + 10, w * 0.26, d * 0.42, 6).fill(0xb8c0c8).stroke({ width: 1.5, color: 0x6a7078 });
+      for (let i = 0; i < 3; i++) g.circle(x0 + w * (0.25 + i * 0.25), y0 + d + 16, 15).fill(0x3a3a3e);
+      break;
+    case 'piano':
+      body(3);
+      g.rect(x0 + 6, y0 + d * 0.55, w - 12, d * 0.3).fill(0xf6f6f2);
+      for (let x = x0 + 10; x < x0 + w - 10; x += 9) g.rect(x, y0 + d * 0.55, 4, d * 0.17).fill(0x111111);
+      g.roundRect(-22, y0 + d + 6, 44, 26, 5).fill(0x2a2a2e);
+      break;
+    case 'aquarium':
+      body(3);
+      g.rect(x0 + 5, y0 + 5, w - 10, d - 10).fill(0x3a9ac8);
+      for (let i = 0; i < 5; i++) g.ellipse(x0 + w * (0.15 + i * 0.17), y0 + d * (0.35 + (i % 2) * 0.3), 6, 3).fill([0xf08a3a, 0xf2e04a, 0xe85a8a][i % 3]);
+      g.rect(x0 + 5, y0 + d - 12, w - 10, 6).fill(0xd8c8a0);
+      break;
+    case 'bar_cart':
+      body(4);
+      for (let i = 0; i < 4; i++) g.circle(x0 + w * (0.2 + i * 0.2), 0, 6).fill([0x6a3a2a, 0x3a6a3a, 0xd8c060, 0xeeeeee][i]);
+      break;
+    case 'home_desk':
+      g.roundRect(x0, y0, w, d * 0.52, 4).fill(col).stroke(outline);
+      g.rect(-w * 0.2, y0 + 6, w * 0.26, d * 0.22).fill(0x9aa0a8).stroke({ width: 1.5, color: 0x3a3a3e });
+      g.circle(w * 0.25, y0 + d * 0.18, 8).fill(0x8a5a3a);
+      g.roundRect(-d * 0.2, y0 + d * 0.6, d * 0.4, d * 0.34, 8).fill(0x3a3a40);
+      break;
+    case 'treadmill':
+      body(6);
+      g.roundRect(x0 + 10, y0 + 30, w - 20, d - 40, 4).fill(0x111114);
+      g.rect(x0 + 6, y0 + 4, w - 12, 18).fill(0x5a5f66);
+      break;
+    case 'weight_bench':
+      g.roundRect(-14, y0 + 10, 28, d - 20, 6).fill(0x8a2a2a).stroke(outline);
+      g.rect(x0, y0 + 12, w, 5).fill(0x9aa0a8);
+      for (const sx of [-1, 1]) g.roundRect(sx * (w / 2 - 10) - 8, y0, 16, 30, 3).fill(0x1a1a1e);
+      break;
+    case 'toy_box':
+      body(4);
+      g.circle(x0 + w * 0.3, 0, 8).fill(0xf2e04a);
+      g.rect(x0 + w * 0.55, -8, 16, 16).fill(0x3a8ad8);
+      break;
+    case 'play_mat':
+      g.roundRect(x0, y0, w, d, 10).fill({ color: col, alpha: 0.85 });
+      for (let i = 0; i < 4; i++) g.circle(x0 + w * (0.2 + i * 0.2), y0 + d * (0.3 + (i % 2) * 0.4), 14).fill([0xf2e04a, 0xe85a4a, 0x6ac86a, 0xf0f0f0][i]);
+      break;
+    case 'crib':
+      g.rect(x0, y0, w, d).fill(col).stroke(outline);
+      g.rect(x0 + 6, y0 + 6, w - 12, d - 12).fill(0xdceaf6);
+      for (let y = y0 + 4; y < y0 + d; y += 12) g.rect(x0, y, 4, 6).fill(shade(col, 0.8)).rect(x0 + w - 4, y, 4, 6).fill(shade(col, 0.8));
+      break;
+    case 'console_table':
+    case 'shoe_rack':
+      body(3);
+      if (type === 'shoe_rack') for (let x = x0 + 8; x < x0 + w - 12; x += 16) g.ellipse(x + 6, 0, 6, d * 0.32).fill([0x2a2a2e, 0x8a5a3a, 0xe8e8e8][Math.floor((x - x0) / 16) % 3]);
+      else g.circle(x0 + w * 0.25, 0, 7).fill(0x4a7a4a);
+      break;
+    case 'laundry_basket':
+      g.roundRect(x0, y0, w, d, 10).fill(col).stroke(outline);
+      g.roundRect(x0 + 6, y0 + 6, w - 12, d - 12, 8).fill(0xf2f2f2);
+      g.circle(-6, -4, 9).fill(0x5a7aa8);
+      break;
+    case 'ironing_board':
+      g.moveTo(x0, y0 + 6).lineTo(x0 + w - 18, y0 + 6).lineTo(x0 + w, 0).lineTo(x0 + w - 18, y0 + d - 6).lineTo(x0, y0 + d - 6).closePath().fill(col).stroke(outline);
+      break;
     default:
       body(4);
   }

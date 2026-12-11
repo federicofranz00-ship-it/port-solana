@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import type { MapData } from '../src/map/types';
 import { planInterior, type FloorPlan, type R } from '../src/interior/plan';
 import { spec } from '../src/interior/furniture';
+import { pointInPoly } from '../src/map/geom';
 
 const args = process.argv.slice(2);
 const mapName = args.find((a) => a.startsWith('map='))?.slice(4) ?? 'city';
@@ -94,9 +95,10 @@ for (const b of data.buildings) {
       }
     }
     // rooms inside the footprint
-    const { W, D } = p.frame;
     for (const r of p.rooms) {
-      if (r.r[0] < -0.02 || r.r[1] < -0.02 || r.r[2] > W + 0.02 || r.r[3] > D + 0.02) fail(`${tag} ${L}: room ${r.id} outside footprint`);
+      const m = 0.05;
+      const corners: [number, number][] = [[r.r[0] + m, r.r[1] + m], [r.r[2] - m, r.r[1] + m], [r.r[2] - m, r.r[3] - m], [r.r[0] + m, r.r[3] - m]];
+      if (!corners.every((q) => pointInPoly(q, p.frame.outline))) fail(`${tag} ${L}: room ${r.id} outside footprint`);
       if (r.r[2] - r.r[0] < 0.9 || r.r[3] - r.r[1] < 0.9) fail(`${tag} ${L}: room ${r.id} (${r.kind}) too small`);
     }
     // furniture inside its room, not on top of other furniture or stairs

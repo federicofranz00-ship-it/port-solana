@@ -1,4 +1,5 @@
-import type { Building, Control, MapData, MapNode, Prop, Road, Vec } from './types';
+import type { Building, Control, MapData, MapNode, Prop, Road, Vec, Wall } from './types';
+import { worldParts } from './shape';
 import { EMBANK_AT, LevelIndex, RAIL_AT, SegHash, type Elevation } from './levels';
 import { waterEdges, type Shoreline } from './water';
 import {
@@ -278,7 +279,7 @@ export function buildMap(data: MapData): MapGeometry {
       }
     } else junctionShapes(ng, shapes);
   }
-  for (const b of data.buildings) shapes.push(buildingShadow(b));
+  for (const b of data.buildings) shapes.push(...buildingShadow(b));
 
   shapes.forEach((s, i) => ((s as Shape & { i: number }).i = i));
   shapes.sort((a, b) => a.layer - b.layer || (a as Shape & { i: number }).i - (b as Shape & { i: number }).i);
@@ -290,7 +291,11 @@ export function buildMap(data: MapData): MapGeometry {
   for (const ng of nodes.values()) junctionDecor(ng, decor);
   for (const rg of roads.values()) streetDecor(rg, decor);
   // nothing generated stands under a deck (poles would draw over it)
-  const clear = decor.filter((d) => !levels.covered([d.x, d.y], 1.5));
+  // nor on top of a placed prop (cafe tables, bike racks, street trees, power poles)
+  const solid = new SegHash(16);
+  for (const p of data.props) if (p.type !== 'parked_car' && p.type !== 'boat') solid.add([p.x, p.y], [p.x, p.y], 1.4);
+  const onProp = (d: DecorProp) => (d.type === 'streetlight' || d.type === 'hydrant') && solid.hit([d.x, d.y]);
+  const clear = decor.filter((d) => !levels.covered([d.x, d.y], 1.5) && !onProp(d));
   decor.length = 0;
   decor.push(...clear);
   const busStops = placeBusStops(roads, lanes, decor).filter((b) => !levels.covered(b.p, 3));
@@ -327,11 +332,23 @@ function deckEdges(rg: RoadGeom, sa: number, sb: number, shapes: Shape[]): void 
   shapes.push({ layer: LAYER.SHADOW, mat: 'shadow', pts: line.strip(-hw - 0.5, hw + 0.5, s0, s1, 3).map(([x, y]) => [x + DECK_SHADOW, y + DECK_SHADOW] as Vec) });
 }
 
-function wallShapes(pts: Vec[], kind: 'fence' | 'wall' | 'barrier', shapes: Shape[]): void {
+function wallShapes(pts: Vec[], kind: Wall['kind'], shapes: Shape[]): void {
   if (pts.length < 2) return;
   const line = new Polyline(pts);
-  const w = kind === 'fence' ? 0.22 : kind === 'wall' ? 0.4 : 0.6;
+  const w = kind === 'fence' ? 0.22 : kind === 'wall' ? 0.4 : kind === 'hedge' ? 1.1 : kind === 'chainlink' ? 0.12 : 0.6;
+  if (kind === 'hedge') {
+    // a clipped hedge: dark base, lighter top
+    shapes.push({ layer: LAYER.PAINT, mat: 'hedge_base', pts: line.strip(-w / 2, w / 2, 0, line.length, 2) });
+    shapes.push({ layer: LAYER.PAINT, mat: 'hedge', pts: line.strip(-w / 2 + 0.18, w / 2 - 0.12, 0, line.length, 2) });
+    return;
+  }
   shapes.push({ layer: LAYER.PAINT, mat: kind === 'barrier' ? 'barrier' : kind, pts: line.strip(-w / 2, w / 2, 0, line.length, 2) });
+  if (kind === 'fence')
+    // posts
+    for (let s = 0; s <= line.length; s += 2.4) {
+      const { p, t } = line.at(s);
+      shapes.push({ layer: LAYER.PAINT, mat: 'fence_post', pts: [add(p, mul(t, -0.12)), add(add(p, mul(t, -0.12)), mul(right(t), 0.2)), add(add(p, mul(t, 0.12)), mul(right(t), 0.2)), add(p, mul(t, 0.12))].map((q) => add(q, mul(right(t), -0.1))) });
+    }
 }
 
 /** Runway paint on a runway lot (a long rectangle): centre dashes, edge lines, threshold bars. */
@@ -592,10 +609,13 @@ function parkingStalls(poly: Vec[]): Shape[] {
   return out;
 }
 
-function buildingShadow(b: Building): Shape {
+function buildingShadow(b: Building): Shape[] {
   const k = Math.min(7, 0.8 + b.floors * 1.1);
-  const moved = b.poly.map(([x, y]) => [x + k, y + k] as Vec);
-  return { layer: LAYER.SHADOW, mat: 'shadow', pts: convexHull([...b.poly, ...moved]) };
+  // per rectangle of an L / T / U footprint, so courtyards stay lit
+  return worldParts(b.poly).parts.map((part) => {
+    const moved = part.map(([x, y]) => [x + k, y + k] as Vec);
+    return { layer: LAYER.SHADOW, mat: 'shadow', pts: convexHull([...part, ...moved]) };
+  });
 }
 
 function convexHull(pts: Vec[]): Vec[] {

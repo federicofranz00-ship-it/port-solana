@@ -5,6 +5,7 @@ import { handmadePlan } from './handmade';
 import { defaultRoof } from '../map/roof';
 import { robbable, storeKind } from '../crime/stores';
 import { isHome } from '../economy/home';
+import { isOrtho, mainAndWings, onOutline, subtract } from '../map/shape';
 
 /**
  * Procedural floor plans. Everything is generated in the building's local frame: u runs along the
@@ -34,6 +35,8 @@ export interface Frame {
   angle: number;
   /** Footprint in local coordinates. */
   outline: Vec[];
+  /** Rooms outside the main body W x D (L, T and U shaped footprints), local rects. */
+  wings: R[];
 }
 
 export interface Room {
@@ -116,9 +119,39 @@ export function frameOf(b: Building): Frame {
   const W = dist(p0, p1);
   let D = 0;
   for (const p of b.poly) D = Math.max(D, dot(sub(p, p0), v));
-  const f: Frame = { o: p0, u, v, W, D, angle: Math.atan2(u[1], u[0]), outline: [] };
+  const f: Frame = { o: p0, u, v, W, D, angle: Math.atan2(u[1], u[0]), outline: [], wings: [] };
   f.outline = b.poly.map((p) => toLocal(f, p));
+  if (b.poly.length > 4) f.outline = snapOutline(f.outline, W);
+  if (b.poly.length > 4 && isOrtho(f.outline)) {
+    // the main body behind the front wall is laid out as usual; the rest are wings
+    const { main, wings } = mainAndWings(f.outline, W);
+    f.D = main[3];
+    f.wings = wings.filter((w) => w[2] - w[0] > 0.5 && w[3] - w[1] > 0.5);
+  }
   return f;
+}
+
+/**
+ * Corners rounded to 1 cm in the world drift a little in a turned frame: values within 10 cm of
+ * each other become one (0 and W stay exact), so walls and wings line up with the main body.
+ */
+function snapOutline(outline: Vec[], W: number): Vec[] {
+  const snap = (vals: number[], fixed: number[]) => {
+    const groups: number[][] = [];
+    for (const v of [...vals].sort((a, b) => a - b)) {
+      const g = groups[groups.length - 1];
+      if (g && v - g[g.length - 1] < 0.1) g.push(v);
+      else groups.push([v]);
+    }
+    return (v: number) => {
+      const g = groups.find((q) => v >= q[0] - 1e-9 && v <= q[q.length - 1] + 1e-9)!;
+      const fx = fixed.find((x) => g.some((q) => Math.abs(q - x) < 0.1));
+      return fx ?? Math.round((g.reduce((s, q) => s + q, 0) / g.length) * 1000) / 1000;
+    };
+  };
+  const sx = snap(outline.map((p) => p[0]), [0, W]);
+  const sy = snap(outline.map((p) => p[1]), [0]);
+  return outline.map(([x, y]) => [sx(x), sy(y)]);
 }
 
 export const toWorld = (f: Frame, [x, y]: Vec): Vec => add(f.o, add(mul(f.u, x), mul(f.v, y)));
@@ -583,11 +616,64 @@ function layoutUpper(ctx: Ctx): void {
 function layoutRoof(ctx: Ctx): void {
   const { W, D } = ctx;
   const roof = ctx.room('roof', [0, 0, W, D]);
+  // wing roofs open onto the main roof (or a wing that does)
+  const linked = [roof];
+  const left = ctx.f.wings.map((w) => ctx.room('roof', w));
+  for (let pass = 0; pass < 4 && left.length; pass++)
+    for (let i = left.length - 1; i >= 0; i--)
+      if (linked.some((o) => ctx.connect(left[i], o, 'arch', 0.5, 1.4))) linked.push(...left.splice(i, 1));
   const fam = FAMILY[ctx.b.type];
   let sr: R;
   if (fam === 'house') sr = [W - 3, Math.round(D * 0.52 * 10) / 10, W, Math.round(D * 0.52 * 10) / 10 + 1.3];
   else sr = coreRect(ctx);
   ctx.addStairs(sr, 'stairs', roof);
+}
+
+// --- wings of L, T and U shaped buildings ---------------------------------------------------
+
+/** What a wing holds, by building family and floor (its main body is laid out as usual). */
+function layoutWings(ctx: Ctx, fam: Family): void {
+  const { level } = ctx;
+  ctx.f.wings.forEach((w, i) => {
+    const ww = w[2] - w[0], wd = w[3] - w[1];
+    const long = Math.max(ww, wd), short = Math.min(ww, wd);
+    const atFront = w[1] < 0.5;
+    let kind: RoomKind;
+    switch (fam) {
+      case 'house':
+        kind = level === 0 ? (atFront && short >= 3 && long >= 5.5 && i === 0 ? 'garage' : (['dining', 'bedroom', 'office', 'living'] as RoomKind[])[i % 4]) : 'bedroom';
+        if (short < 2.6) kind = level === 0 ? 'storage' : 'bathroom';
+        break;
+      case 'retail':
+      case 'restaurant':
+      case 'bar':
+        kind = level > 0 ? 'office' : short >= 5 ? (fam === 'retail' ? 'sales' : 'dining') : 'storage';
+        break;
+      case 'hall':
+        kind = ctx.b.type === 'warehouse' ? 'warehouse' : ctx.b.type === 'garage' ? 'garage' : 'workshop';
+        break;
+      default: {
+        // apartments, hotels, offices, motels: a corridor down the wing with units on both sides
+        const unitKind = UNIT_KIND[ctx.b.type] ?? 'office';
+        if (short >= 7.5 && long >= 9) {
+          const vert = wd >= ww;
+          const c0 = (vert ? w[0] + w[2] : w[1] + w[3]) / 2 - CORR / 2;
+          const corr = ctx.room('corridor', vert ? [c0, w[1], c0 + CORR, w[3]] : [w[0], c0, w[2], c0 + CORR]);
+          const uw = UNIT_W[ctx.b.type] ?? 5;
+          const n = Math.max(1, Math.round(long / uw));
+          for (const side of [0, 1])
+            for (let k = 0; k < n; k++) {
+              const a = (vert ? w[1] : w[0]) + (long / n) * k, b = a + long / n;
+              const r: R = vert ? (side ? [c0 + CORR, a, w[2], b] : [w[0], a, c0, b]) : side ? [a, c0 + CORR, b, w[3]] : [a, w[1], b, c0];
+              ctx.connect(ctx.room(unitKind, r), corr);
+            }
+          return;
+        }
+        kind = short >= 4 ? unitKind : 'storage';
+      }
+    }
+    ctx.room(kind, w);
+  });
 }
 
 // --- post-processing: walls, gaps, windows, furniture, lights ---------------------------------
@@ -600,7 +686,8 @@ function deriveWalls(ctx: Ctx): Seg[] {
   for (let i = 0; i < n; i++) walls.push({ a: f.outline[i], b: f.outline[(i + 1) % n], exterior: true });
   // interior: group axis-aligned edges by line, union intervals
   const lines = new Map<string, { axis: 'u' | 'v'; at: number; iv: [number, number][] }>();
-  const onBoundary = (axis: 'u' | 'v', at: number) => (axis === 'u' ? at < EPS || Math.abs(at - f.W) < EPS : at < EPS || Math.abs(at - f.D) < EPS);
+  // (an edge that is partly on the footprint keeps only its inner part)
+  const inner = (axis: 'u' | 'v', at: number, lo: number, hi: number) => subtract(lo, hi, onOutline(f.outline, axis === 'u' ? 'x' : 'y', at, lo, hi));
   for (const r of ctx.rooms) {
     if (r.kind === 'roof') continue;
     const edges: ['u' | 'v', number, number, number][] = [
@@ -609,13 +696,14 @@ function deriveWalls(ctx: Ctx): Seg[] {
       ['u', r.r[0], r.r[1], r.r[3]],
       ['u', r.r[2], r.r[1], r.r[3]],
     ];
-    for (const [axis, at, lo, hi] of edges) {
-      if (onBoundary(axis, at) || hi - lo < EPS) continue;
-      const k = `${axis}:${at.toFixed(2)}`;
-      let l = lines.get(k);
-      if (!l) lines.set(k, (l = { axis, at, iv: [] }));
-      l.iv.push([lo, hi]);
-    }
+    for (const [axis, at, lo0, hi0] of edges)
+      for (const [lo, hi] of inner(axis, at, lo0, hi0)) {
+        if (hi - lo < EPS) continue;
+        const k = `${axis}:${at.toFixed(2)}`;
+        let l = lines.get(k);
+        if (!l) lines.set(k, (l = { axis, at, iv: [] }));
+        l.iv.push([lo, hi]);
+      }
   }
   for (const l of lines.values()) {
     l.iv.sort((a, b) => a[0] - b[0]);
@@ -705,7 +793,8 @@ class Placer {
     const { f } = this.ctx;
     const m = (ext: boolean) => (ext ? WALL_EXT + 0.02 : WALL_INT / 2 + 0.02);
     const r = room.r;
-    return [r[0] + m(r[0] < EPS), r[1] + m(r[1] < EPS), r[2] - m(Math.abs(r[2] - f.W) < EPS), r[3] - m(Math.abs(r[3] - f.D) < EPS)];
+    const on = (axis: 'x' | 'y', at: number, lo: number, hi: number) => onOutline(f.outline, axis, at, lo, hi).length > 0;
+    return [r[0] + m(on('x', r[0], r[1], r[3])), r[1] + m(on('y', r[1], r[0], r[2])), r[2] - m(on('x', r[2], r[1], r[3])), r[3] - m(on('y', r[3], r[0], r[2]))];
   }
   free(r: R, room: Room, ignoreClear = false): boolean {
     const ir = this.inner(room);
@@ -813,12 +902,21 @@ function furnish(ctx: Ctx): void {
         P.wall('armchair', room, ['left', 'right']);
         P.wall('plant', room, ['left', 'right', 'top'], 0.05);
         if (area(room) > 16) P.wall('bookshelf', room, ['right', 'left']);
+        P.wall('floor_lamp', room, ['left', 'right'], 0.08);
+        P.wall('side_table', room, ['bottom', 'top', 'left'], 0.08);
+        if (area(room) > 14 && rnd() < 0.5) P.center('ottoman', room, 0, false, [1.3, 0]);
+        if (area(room) > 22 && rnd() < 0.35) P.wall('piano', room, ['right', 'left', 'top']);
+        if (rnd() < 0.2) P.wall('aquarium', room, ['left', 'right', 'top']);
+        if (area(room) > 18 && rnd() < 0.3) P.wall('bar_cart', room, ['right', 'left'], 0.9);
         break;
       case 'kitchen':
         P.wall('kitchen_counter', room, ['top', 'bottom', 'left', 'right'], 0.3);
         P.wall('stove', room, ['top', 'bottom', 'left', 'right'], 0.6);
         P.wall('fridge', room, ['right', 'left', 'top', 'bottom'], 0.1);
+        P.wall('kitchen_counter', room, ['top', 'bottom', 'left', 'right'], 0.75);
+        if (area(room) > 15 && P.center('kitchen_island', room, isLong(room) ? 0 : Math.PI / 2, false, [0, -0.3])) break;
         if (area(room) > 9) P.center('dining_set', room);
+        if (rnd() < 0.5) P.wall('plant', room, ['bottom', 'left'], 0.05);
         break;
       case 'bedroom':
         P.wall(area(room) > 9 ? 'bed_double' : 'bed_single', room, ['top', 'bottom', 'left', 'right']);
@@ -826,6 +924,18 @@ function furnish(ctx: Ctx): void {
         P.wall('wardrobe', room, ['right', 'left', 'bottom']);
         if (area(room) > 11) P.wall('dresser', room, ['left', 'right', 'bottom']);
         P.wall('plant', room, ['bottom', 'right'], 0.95);
+        if (ctx.b.type === 'house') {
+          const kids = area(room) <= 11 && rnd() < 0.55;
+          if (kids) {
+            P.center('play_mat', room, 0, true, [0, 0.4]);
+            P.wall('toy_box', room, ['bottom', 'left', 'right'], 0.3);
+            if (rnd() < 0.25) P.wall('crib', room, ['left', 'right'], 0.8);
+          } else {
+            P.wall('floor_lamp', room, ['left', 'right'], 0.05);
+            if (rnd() < 0.4) P.wall('ottoman', room, ['bottom'], 0.5);
+          }
+          if (rnd() < 0.35) P.wall('laundry_basket', room, ['right', 'left', 'bottom'], 0.92);
+        }
         break;
       case 'bathroom':
         P.wall('toilet', room, ['top', 'bottom', 'left', 'right'], 0.15);
@@ -845,10 +955,25 @@ function furnish(ctx: Ctx): void {
           P.wall('wardrobe', room, ['right', 'left', 'bottom', 'top'], 0.5);
           break;
         }
+        if (ctx.b.type === 'house') {
+          // a home office, or a home gym
+          if (area(room) > 10 && rnd() < 0.35) {
+            P.wall('treadmill', room, ['left', 'right', 'top'], 0.2);
+            P.center('weight_bench', room);
+            P.wall('plant', room, ['bottom', 'right'], 0.9);
+          } else {
+            P.wall('home_desk', room, ['top', 'bottom', 'left', 'right']);
+            P.wall('bookshelf', room, ['right', 'left', 'bottom']);
+            P.wall('floor_lamp', room, ['left', 'right'], 0.9);
+            P.wall('plant', room, ['bottom', 'left'], 0.9);
+            if (rnd() < 0.4) P.wall('ironing_board', room, ['bottom', 'right'], 0.5);
+          }
+          break;
+        }
         P.wall('desk_set', room, ['top', 'bottom', 'left', 'right']);
         P.wall('filing_cabinet', room, ['right', 'left', 'top'], 0.1);
         // stores that can be held up always keep a safe in the back
-        if (robbable(ctx.b) ? !ctx.items.some((i) => i.type === 'safe') : ctx.b.type !== 'house' && rnd() < 0.4) P.wall('safe', room, ['left', 'right', 'bottom'], 0.9);
+        if (robbable(ctx.b) ? !ctx.items.some((i) => i.type === 'safe') : rnd() < 0.4) P.wall('safe', room, ['left', 'right', 'bottom'], 0.9);
         P.wall('plant', room, ['left', 'bottom'], 0.9);
         break;
       case 'storage':
@@ -881,6 +1006,15 @@ function furnish(ctx: Ctx): void {
         break;
       }
       case 'dining':
+        if (ctx.b.type === 'house') {
+          // a dining room: the table, a sideboard, a drinks cart
+          P.center('rug', room, 0, true);
+          P.center('dining_set', room);
+          P.wall('dresser', room, ['top', 'bottom', 'left', 'right'], 0.5);
+          P.wall('plant', room, ['left', 'right'], 0.05);
+          if (rnd() < 0.4) P.wall('bar_cart', room, ['right', 'left'], 0.9);
+          break;
+        }
         P.wall('reception_desk', room, ['top'], entranceU(ctx) > ctx.W / 2 ? 0.25 : 0.75);
         P.grid('table_4', room, 0, 1.2, 1.2, 1.2);
         P.wall('plant', room, ['left', 'right'], 0.1);
@@ -943,8 +1077,8 @@ function furnish(ctx: Ctx): void {
         break;
       case 'workshop':
       case 'garage':
-        if (isHome(ctx.b)) {
-          // the safehouse garage: benches on the walls, the floor kept for your cars
+        if (isHome(ctx.b) || ctx.b.type === 'house') {
+          // a house's garage or the safehouse: benches on the walls, the floor kept for cars
           P.wall('workbench', room, ['bottom', 'left', 'right'], 0.15);
           P.wall('tool_cabinet', room, ['left', 'right', 'bottom'], 0.15);
           break;
@@ -959,6 +1093,10 @@ function furnish(ctx: Ctx): void {
       case 'corridor':
       case 'hall':
         if (area(room) > 12 && rnd() < 0.6) P.wall('plant', room, ['top', 'bottom'], 0.05);
+        if (ctx.b.type === 'house') {
+          if (rnd() < 0.6) P.wall('console_table', room, ['top', 'bottom', 'left', 'right'], 0.5);
+          if (rnd() < 0.5) P.wall('shoe_rack', room, ['left', 'right', 'top'], 0.1);
+        }
         break;
       default:
         break;
@@ -995,6 +1133,7 @@ export function planInterior(b: Building, level: number): FloorPlan {
     else if (fam === 'motel') layoutMotel(ctx);
     else layoutHall(ctx);
   }
+  if (level < levels && !handmade) layoutWings(ctx, fam);
   if (level === 0) exteriorDoors(ctx, fam);
   if (level < levels) linkUnreachable(ctx);
   let walls = level >= levels ? parapet(ctx) : deriveWalls(ctx);
