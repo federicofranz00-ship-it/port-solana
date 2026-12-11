@@ -87,15 +87,22 @@ export interface ShopLine {
   qty: number;
   price: number;
   desc: string;
+  /** Shown instead of the count (e.g. "fitted"), and the line can't be bought. */
+  note?: string;
+  off?: boolean;
 }
+
+export type ShopTab = 'sell' | 'buy' | 'mods';
 
 export interface ShopHud {
   title: string;
   sub: string;
-  tab: 'sell' | 'buy';
-  tabs: ('sell' | 'buy')[];
+  tab: ShopTab;
+  tabs: ShopTab[];
   sell: ShopLine[];
   buy: ShopLine[];
+  /** Gun attachments (gun shops). */
+  mods: ShopLine[];
   cash: number;
 }
 
@@ -121,9 +128,17 @@ export const outfitActions = {
 export const shopActions = {
   sell: (_id: string, _all: boolean): void => {},
   buy: (_id: string): void => {},
-  tab: (_t: 'sell' | 'buy'): void => {},
+  tab: (_t: ShopTab): void => {},
   close: (): void => {},
 };
+
+/** The person the player is focused on (peds/focus.ts). */
+export interface FocusHud {
+  name: string;
+  bio: string;
+  mood: string;
+  log: { who: 'you' | 'them'; text: string }[];
+}
 
 export interface UIState {
   debug: boolean;
@@ -145,6 +160,7 @@ export interface UIState {
   radio: RadioHud[];
   minigame: MgHud | null;
   shop: ShopHud | null;
+  focus: FocusHud | null;
   /** Casing a store, 0..1 (null when not). */
   casing: number | null;
   money: { cash: number; bank: number } | null;
@@ -166,7 +182,7 @@ export const settings = {
 type Listener = (s: UIState) => void;
 
 class Store {
-  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, casing: null, money: null, atm: null, outfit: null, saved: 0, drift: null };
+  state: UIState = { debug: false, paused: false, stats: null, prompts: [], location: '', vehicle: null, toast: null, density: 1, clock: '', combat: null, wheel: null, banner: null, wanted: null, radio: [], minigame: null, shop: null, focus: null, casing: null, money: null, atm: null, outfit: null, saved: 0, drift: null };
   private listeners = new Set<Listener>();
 
   set(patch: Partial<UIState>): void {

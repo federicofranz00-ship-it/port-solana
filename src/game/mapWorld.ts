@@ -7,6 +7,7 @@ import { MapRenderer } from '../map/render';
 import { rectPoly } from '../map/geom';
 import { CAT } from '../engine/physics';
 import type { MapData, Prop } from '../map/types';
+import { BREAKABLE, knocked } from '../map/knocked';
 
 /** The loaded map: data + generated geometry + art + renderer. */
 export class MapWorld {
@@ -20,6 +21,8 @@ export class MapWorld {
   private loaded = new Map<number, Body[]>();
   private centre = '';
   showLanes = false;
+  /** Street furniture a car can knock over, by prop id. */
+  readonly breakable = new Map<string, Prop>();
 
   private constructor(
     readonly geo: MapGeometry,
@@ -90,13 +93,24 @@ export class MapWorld {
     for (const r of elev.rails) putLine(r, (p) => P.staticChain(p, false, CAT.RAIL, CAT.UP, { kind: 'rail' }));
     for (const e of elev.embank) put(mid(e)[0], mid(e)[1], () => P.staticPolygon(e, { kind: 'ramp' }));
     for (const p of elev.pillars) put(p[0], p[1], () => P.staticCircle(p[0], p[1], 0.9, { kind: 'pillar' }));
-    for (const p of [...data.props, ...this.geo.decor]) if (hasCollider(p)) put(p.x, p.y, () => addPropCollider(game, p));
+    for (const p of [...data.props, ...this.geo.decor]) {
+      if (BREAKABLE.has(p.type)) this.breakable.set(p.id, p);
+      if (hasCollider(p)) put(p.x, p.y, () => (knocked.has(p.id) ? null : addPropCollider(game, p)));
+    }
     const { x0, y0, x1, y1 } = data.bounds;
     const t = 4;
     P.staticBox((x0 + x1) / 2, y0 - t / 2, x1 - x0 + 2 * t, t);
     P.staticBox((x0 + x1) / 2, y1 + t / 2, x1 - x0 + 2 * t, t);
     P.staticBox(x0 - t / 2, (y0 + y1) / 2, t, y1 - y0);
     P.staticBox(x1 + t / 2, (y0 + y1) / 2, t, y1 - y0);
+  }
+
+  /** A car knocked a pole (hydrant, bin...) over: its collider goes, it is drawn lying down. */
+  knock(p: Prop, fall: number, body: Body): void {
+    if (knocked.has(p.id)) return;
+    knocked.set(p.id, fall);
+    body.setActive(false);
+    this.renderer.redrawProp(p);
   }
 
   /** Builds the cells around `at` and drops the ones left far behind. */

@@ -148,7 +148,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     return b;
   };
   /** A shaped building in a front rect's frame (u along the street, v away from it). */
-  const addShaped = (fr: ReturnType<typeof frontRect>, w: number, d: number, fp: Footprint, type: BuildingType, floors: number, extra: Partial<Building> = {}) => {
+  const addShaped = (fr: ReturnType<typeof frontRect>, w: number, d: number, fp: Footprint, type: BuildingType, floors: number, extra: Partial<Building> = {}, doorT?: number) => {
     const W = (q: Vec): Vec => add(fr.center, add(mul(fr.t, q[0] - w / 2), mul(fr.n, q[1] - d / 2)));
     const poly = clockwise(round(fp.pts.map(W)));
     const edgeOf = ([a, b]: [Vec, Vec]) => {
@@ -159,7 +159,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       }
       return 0;
     };
-    const entrances: Entrance[] = [{ edge: edgeOf(fp.front), t: 0.35 + rand() * 0.3, kind: type === 'garage' || type === 'workshop' ? 'garage' : 'front' }];
+    const entrances: Entrance[] = [{ edge: edgeOf(fp.front), t: doorT ?? 0.35 + rand() * 0.3, kind: type === 'garage' || type === 'workshop' ? 'garage' : 'front' }];
     if (fp.garage) entrances.push({ edge: edgeOf(fp.garage), t: 0.5, kind: 'garage', width: 2.8 });
     if (type !== 'house' || rand() < 0.5) {
       // back door on the longest wall facing away from the street
@@ -286,13 +286,13 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       case 'house':
         if (z === 'villas') return { w: 20 + rand() * 12, d: 16 + rand() * 8, set: 10 + rand() * 8, gap: 12 + rand() * 12, floors: rand() < 0.6 ? 2 : 1 };
         if (z === 'rural') return { w: 12 + rand() * 6, d: 10 + rand() * 5, set: 15 + rand() * 25, gap: 120 + rand() * 260, floors: 1 };
-        return { w: 10 + rand() * 6, d: 9 + rand() * 6, set: 5 + rand() * 4, gap: 5 + rand() * 7, floors: rand() < 0.3 ? 2 : 1 };
+        return { w: 10 + rand() * 6, d: 9 + rand() * 6, set: 3.5 + rand() * 3, gap: 2.5 + rand() * 4, floors: rand() < 0.3 ? 2 : 1 };
       case 'warehouse':
         if (z === 'rural') return { w: 18 + rand() * 12, d: 14 + rand() * 8, set: 20 + rand() * 30, gap: 200 + rand() * 300, floors: 1 };
-        return { w: 26 + rand() * 30, d: 22 + rand() * 20, set: 4 + rand() * 4, gap: 4 + rand() * 8, floors: 1 };
+        return { w: 26 + rand() * 30, d: 22 + rand() * 20, set: 3 + rand() * 3, gap: 2.5 + rand() * 4, floors: 1 };
       case 'workshop':
       case 'garage':
-        return { w: 14 + rand() * 8, d: 12 + rand() * 8, set: 3 + rand() * 3, gap: 3 + rand() * 5, floors: 1 };
+        return { w: 14 + rand() * 8, d: 12 + rand() * 8, set: 2 + rand() * 2.5, gap: 1.5 + rand() * 3, floors: 1 };
       case 'motel':
         return { w: 34 + rand() * 12, d: 24 + rand() * 4, set: 3, gap: 6, floors: 2 };
       case 'hotel':
@@ -303,14 +303,14 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
         if (big) {
           const floors = tall(z === 'financial' ? 10 : 5, 50);
           // the taller towers often stand back behind a plaza
-          return { w: 22 + rand() * 24, d: 22 + rand() * 18, set: floors >= 12 && rand() < 0.45 ? 6 + rand() * 8 : 1 + rand() * 2, gap: 2 + rand() * 4, floors };
+          return { w: 22 + rand() * 24, d: 22 + rand() * 18, set: floors >= 12 && rand() < 0.45 ? 6 + rand() * 8 : 1 + rand() * 2, gap: 1 + rand() * 3, floors };
         }
-        if (z === 'resort' || z === 'condo') return { w: 28 + rand() * 18, d: 20 + rand() * 12, set: 4 + rand() * 4, gap: 6 + rand() * 8, floors: tall(5, 34) };
-        return { w: 14 + rand() * 14, d: 13 + rand() * 10, set: 1 + rand() * 3, gap: 2 + rand() * 4, floors: 2 + Math.floor(rand() * 4) };
+        if (z === 'resort' || z === 'condo') return { w: 28 + rand() * 18, d: 20 + rand() * 12, set: 3 + rand() * 4, gap: 3 + rand() * 5, floors: tall(5, 34) };
+        return { w: 14 + rand() * 14, d: 14 + rand() * 12, set: 1 + rand() * 2, gap: 1 + rand() * 2.5, floors: 2 + Math.floor(rand() * 4) };
       default:
         return z === 'havana' || z === 'midtown' || z === 'deco' || big
           ? { w: 10 + rand() * 14, d: 12 + rand() * 10, set: 0.6, gap: 0.8 + rand() * 1.5, floors: 1 + Math.floor(rand() * 3) }
-          : { w: 11 + rand() * 9, d: 10 + rand() * 6, set: 2 + rand() * 3, gap: 3 + rand() * 4, floors: 1 + Math.floor(rand() * 2) };
+          : { w: 11 + rand() * 9, d: 10 + rand() * 7, set: 1.5 + rand() * 2, gap: 1.5 + rand() * 2.5, floors: 1 + Math.floor(rand() * 2) };
     }
   };
   /** Yard trees wait until every building stands, then go only where the ground is free. */
@@ -470,6 +470,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     }
   }
 
+  // two passes: the second finds the rows further back, its paths running past the first's
+  infill();
+  infill();
   for (const [type, p] of yard) if (!blocked(rectPoly(p, 2.5, 2.5), 0.3)) prop(type, p);
   placeDressing();
 
@@ -515,6 +518,101 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   void wid;
 
   // ======================================================================================================
+
+  /**
+   * The middles of town blocks: a second row of buildings (and small car parks) behind the street
+   * frontage, each with a footpath (or a drive) out to the street between the front buildings.
+   */
+  function infill(): void {
+    const INFILL: Partial<Record<Z, [BuildingType | 'lot', number][]>> = {
+      downtown: [['apartment', 4], ['office', 2], ['garage', 0.8], ['store', 0.6], ['lot', 1.4]],
+      financial: [['apartment', 3], ['office', 3], ['lot', 1.4]],
+      midtown: [['apartment', 4], ['garage', 1], ['workshop', 0.8], ['store', 0.6], ['house', 0.8], ['lot', 1.2]],
+      havana: [['apartment', 3], ['house', 2], ['garage', 0.6], ['store', 0.5], ['lot', 0.8]],
+      deco: [['apartment', 4], ['hotel', 1], ['lot', 1]],
+      resort: [['apartment', 3], ['hotel', 1], ['lot', 1]],
+      condo: [['apartment', 4], ['lot', 1]],
+      uptown: [['apartment', 2], ['garage', 0.6], ['lot', 0.6]],
+      mixed: [['warehouse', 3], ['workshop', 2], ['garage', 1.5], ['lot', 1]],
+      industrial: [['warehouse', 4], ['workshop', 2], ['garage', 1], ['lot', 1]],
+      port: [['warehouse', 4], ['workshop', 1], ['lot', 1]],
+    };
+    // fenced back yards stay yards
+    const yards = new Hash<Vec[]>(48);
+    for (const f of fences) {
+      if (f.pts.length !== 4) continue;
+      const xs = f.pts.map((p) => p[0]), ys = f.pts.map((p) => p[1]);
+      yards.add(f.pts, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    }
+    const inYard = (poly: Vec[]) => {
+      const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+      for (const y of yards.query(Math.min(...xs) - 2, Math.min(...ys) - 2, Math.max(...xs) + 2, Math.max(...ys) + 2)) if (convexOverlap(poly, y, 1.5)) return true;
+      return false;
+    };
+    const choose = (list: [BuildingType | 'lot', number][]) => {
+      let k = rand() * list.reduce((s, [, w]) => s + w, 0);
+      for (const [t, w] of list) if ((k -= w) <= 0) return t;
+      return list[0][0];
+    };
+    for (const L of lines) {
+      if (L.up || L.r.kind === 'alley' || L.r.kind === 'highway') continue;
+      for (const side of [1, -1] as const) {
+        let s = 8 + rand() * 6;
+        while (s < L.line.length - 14) {
+          const z = zoneAt(L.line.at(s).p);
+          const list = INFILL[z];
+          if (!list) {
+            s += 20;
+            continue;
+          }
+          const t = choose(list);
+          const ind = t === 'warehouse';
+          const w = t === 'lot' ? 18 + rand() * 12 : ind ? 22 + rand() * 18 : t === 'house' ? 10 + rand() * 5 : 13 + rand() * 12;
+          const d = t === 'lot' ? 16 + rand() * 6 : ind ? 18 + rand() * 14 : t === 'house' ? 9 + rand() * 5 : 12 + rand() * 9;
+          if (s + w > L.line.length - 6) break;
+          let done = false;
+          for (let back = 16; back <= 110 && !done; back += 6) {
+            const fr = frontRect(L, s, side, w, d, back);
+            if (blocked(fr.poly, t === 'lot' ? 1.5 : 2.5) || inYard(fr.poly)) continue;
+            // the way out to the street, straight from the door between whatever is in front
+            const fp = t === 'lot' ? null : footprint(t, false, w, d, 1, rand);
+            const W = (q: Vec): Vec => add(fr.center, add(mul(fr.t, q[0] - w / 2), mul(fr.n, q[1] - d / 2)));
+            // a car park needs a drive; a building, a footpath to wherever its door lines up with a gap
+            const halfW = t === 'lot' ? 1.9 : 0.85;
+            let doorT = 0.5, door: Vec = [0, 0], path: Vec[] | null = null;
+            for (const k of t === 'lot' ? [0.5, 0.25, 0.75, 0.12, 0.88] : [0.5, 0.3, 0.7, 0.18, 0.82, 0.4, 0.6]) {
+              const dl: Vec = fp ? add(fp.front[0], mul(sub(fp.front[1], fp.front[0]), k)) : [w * k, 0];
+              const dw = W(dl);
+              const p1 = add(dw, mul(fr.n, -(back + dl[1] - 0.7)));
+              const pp = clockwise([add(dw, mul(fr.t, -halfW)), add(dw, mul(fr.t, halfW)), add(p1, mul(fr.t, halfW)), add(p1, mul(fr.t, -halfW))]);
+              if (blocked(pp, 0.15) || inYard(pp)) continue;
+              (doorT = k), (door = dw), (path = pp);
+              break;
+            }
+            if (!path) continue;
+            if (t === 'lot') {
+              addLot(fr.poly, 'parking', 'parking');
+              parkCars(fr.poly, 0.5);
+              lotLights(fr, w, d);
+            } else {
+              const floors = t === 'apartment' ? 2 + Math.floor(rand() * (z === 'downtown' || z === 'financial' || z === 'resort' || z === 'condo' ? 8 : 4)) : t === 'office' ? 3 + Math.floor(rand() * 8) : t === 'hotel' ? 3 + Math.floor(rand() * 5) : t === 'house' && rand() < 0.4 ? 2 : 1;
+              const extra: Partial<Building> = {};
+              if (t === 'house') extra.roof = 'terracotta';
+              else if (z === 'deco') extra.roof = 'pastel';
+              else if ((z === 'havana' || z === 'resort' || z === 'condo') && rand() < 0.35) extra.roof = 'pastel';
+              const { W: toW } = addShaped(fr, w, d, fp!, t, floors, extra, doorT);
+              // a bin or two round the side
+              if (rand() < 0.6) dress.push({ type: ind || t === 'garage' || t === 'workshop' ? 'dumpster' : 'wheelie_bins', p: toW([w + 1.3, d * 0.5]), rot: Math.atan2(fr.t[1], fr.t[0]) + Math.PI / 2, r: 1.1 });
+              if ((t === 'garage' || t === 'workshop') && rand() < 0.5) prop('parked_car', add(door, mul(fr.n, -3.5)), Math.atan2(fr.n[1], fr.n[0]));
+            }
+            addLot(path, 'generic', 'concrete');
+            done = true;
+          }
+          s += done ? w + 2 + rand() * 4 : 10;
+        }
+      }
+    }
+  }
 
   /** Yard, street and work-yard props for one building, by district. */
   function dressBuilding(L: L, fr: ReturnType<typeof frontRect>, w: number, dd: number, set: number, fp: Footprint, toW: (q: Vec) => Vec, b: Building, t: BuildingType, z: Z): void {

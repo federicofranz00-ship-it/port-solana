@@ -5,7 +5,7 @@ import { glowTexture } from './art';
  * Pooled particles (smoke, fire, sparks, glass, dust, speed streaks) and skid marks. Particles live in the object
  * layer above cars; skid marks are drawn on the ground into a few rolling Graphics chunks.
  */
-export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak' | 'blood' | 'muzzle' | 'puff' | 'foam';
+export type ParticleKind = 'smoke' | 'blacksmoke' | 'tiresmoke' | 'fire' | 'spark' | 'glass' | 'dust' | 'flash' | 'debris' | 'streak' | 'blood' | 'muzzle' | 'puff' | 'foam' | 'spray';
 
 interface P {
   s: Sprite;
@@ -147,6 +147,16 @@ export class Effects {
           alpha = 0.5;
           jx *= 1.5;
           jy *= 1.5;
+          break;
+        case 'spray':
+          // water from a broken hydrant: a fountain falling all round it
+          life = 0.6 + r() * 0.5;
+          size = 0.22;
+          grow = 3;
+          tint = 0xe2f4ff;
+          alpha = 0.6;
+          jx *= 9;
+          jy *= 9;
           break;
         case 'flash':
           life = 0.35;

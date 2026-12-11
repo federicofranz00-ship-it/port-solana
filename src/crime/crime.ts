@@ -9,7 +9,9 @@ import { inventory } from '../inventory/inventory';
 import { Grid } from '../inventory/grid';
 import { item } from '../inventory/items';
 import { cashCarried, payCash } from '../game/respawn';
-import { uiStore, shopActions, type ShopHud, type ShopLine } from '../ui/store';
+import { uiStore, shopActions, type ShopHud, type ShopLine, type ShopTab } from '../ui/store';
+import { MODS, MOD_ORDER, fit, hasMod, type ModId } from '../combat/mods';
+import { WEAPONS, WEAPON_ORDER, type WeaponId } from '../combat/weapons';
 import type { Ped } from '../peds/peds';
 import { canSee } from '../combat/ai';
 import { Hotwire, Lockpick, Minigames, modal, RegisterFill, SafeCrack, SkimmerFit, tone } from './minigames';
@@ -84,6 +86,8 @@ interface Atm {
 }
 
 type ShopKind = 'pawn' | 'fence' | 'gun' | 'store';
+/** "pistol", "assault rifle", but "SMG". */
+const gunName = (w: WeaponId) => (WEAPONS[w].name === WEAPONS[w].name.toUpperCase() ? WEAPONS[w].name : WEAPONS[w].name.toLowerCase());
 /** What each shop sells: item, price, how many for that price. */
 const BUY: Record<ShopKind, [string, number, number][]> = {
   pawn: [['lockpick', 60, 1], ['crowbar', 45, 1], ['bolt_cutters', 70, 1], ['drill', 320, 1], ['toolbox', 150, 1], ['gas_can', 40, 1], ['medkit', 90, 1]],
@@ -98,7 +102,7 @@ const SHOP_TITLE: Record<ShopKind, string> = { pawn: 'Pawn shop', fence: 'The fe
 const SHOP_SUB: Record<ShopKind, string> = {
   pawn: 'Pays 40 % for jewellery and electronics, less for guns and tools. No questions… mostly.',
   fence: 'Pays 60 % for anything, and buys cloned cards. Cash only, no receipts.',
-  gun: 'Handguns, shotguns, rifles, ammunition and body armour. Cash only.',
+  gun: 'Handguns, shotguns, rifles, ammunition, body armour and attachments: suppressors, extended magazines, scopes and grips. Cash only.',
   store: 'Snacks, drinks and first aid.',
 };
 
@@ -110,7 +114,7 @@ export class Crime {
   private atmView = new Graphics();
   private fence: { p: Vec; face: number; pd: Ped | null } | null = null;
   private gfx = new Map<InteriorInstance, { g: Graphics; key: string }>();
-  private shop: { kind: ShopKind; at: Vec; tab: 'sell' | 'buy'; rev: number } | null = null;
+  private shop: { kind: ShopKind; at: Vec; tab: ShopTab; rev: number } | null = null;
   /** Someone uses an ATM (the economy opens the bank screen). */
   readonly atmUse: ((p: Vec) => void)[] = [];
   private casingShown = -1;
@@ -795,9 +799,19 @@ export class Crime {
     }
     const buy: ShopLine[] = BUY[s.kind].map(([id, price, n]) => ({ id, name: n > 1 ? `${item(id).name} ×${n}` : item(id).name, qty: inventory.count(id), price, desc: item(id).desc }));
     const selling = s.kind === 'pawn' || s.kind === 'fence';
+    const mods: ShopLine[] = [];
+    if (s.kind === 'gun')
+      for (const w of WEAPON_ORDER)
+        for (const m of MOD_ORDER) {
+          const price = MODS[m].fits[w];
+          if (price === undefined) continue;
+          const on = hasMod(w, m), own = inventory.count(w) > 0;
+          mods.push({ id: `mod:${w}:${m}`, name: `${MODS[m].name}: ${gunName(w)}`, qty: 0, price, desc: MODS[m].desc, note: on ? 'fitted' : own ? '' : 'need the gun', off: on || !own });
+        }
+    const tabs: ShopTab[] = selling ? ['sell', 'buy'] : s.kind === 'gun' ? ['buy', 'mods'] : ['buy'];
     const hud: ShopHud = {
       title: SHOP_TITLE[s.kind], sub: SHOP_SUB[s.kind],
-      tab: s.tab, tabs: selling ? ['sell', 'buy'] : ['buy'], sell, buy, cash: cashCarried(),
+      tab: s.tab, tabs, sell, buy, mods, cash: cashCarried(),
     };
     uiStore.set({ shop: hud });
   }
@@ -817,6 +831,18 @@ export class Crime {
   private buy(id: string): void {
     const s = this.shop;
     if (!s) return;
+    if (id.startsWith('mod:')) {
+      const [, w, m] = id.split(':') as [string, WeaponId, ModId];
+      const price = MODS[m]?.fits[w];
+      if (price === undefined || hasMod(w, m)) return;
+      if (inventory.count(w) <= 0) return this.toast(`You need a ${gunName(w)} for that.`);
+      if (cashCarried() < price) return this.toast(`That's ${price}. You don't have it.`);
+      payCash(price);
+      fit(w, m);
+      s.rev = -1;
+      tone(520, 0.12, 0.07, 'square', 1.5);
+      return this.toast(`${MODS[m].name} fitted to your ${gunName(w)}`);
+    }
     const line = BUY[s.kind].find((l) => l[0] === id);
     if (!line) return;
     if (cashCarried() < line[1]) return this.toast(`That's ${line[1]}. You don't have it.`);

@@ -1470,8 +1470,11 @@ function linkUnreachable(ctx: Ctx): void {
     grow();
     const lost = ctx.rooms.filter((r) => !seen.has(r.id));
     if (!lost.length) return;
-    const cands = [...seen].map((id) => ctx.rooms[id]).sort((a, b) => rank(a.kind) - rank(b.kind));
-    const fixed = lost.find((r) => cands.some((c) => ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9)));
+    // not through a stairwell if there is any other way (it is entered at its foot, the far end is
+    // the landing); only a room with no other way in gets a door off the stairwell
+    const all = [...seen].map((id) => ctx.rooms[id]).sort((a, b) => rank(a.kind) - rank(b.kind));
+    const cands = all.filter((r) => r.kind !== 'stairs');
+    const fixed = lost.find((r) => cands.some((c) => ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9))) ?? lost.find((r) => all.some((c) => c.kind === 'stairs' && ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9)));
     if (!fixed) return;
     start.push(fixed.id);
   }

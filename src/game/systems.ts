@@ -129,21 +129,19 @@ export function cameraSystem(game: Game, dt: number, alpha: number): void {
 }
 
 /**
- * After the physics step: a character that hits something solid at sprint speed is knocked
- * down (ragdoll-lite).
+ * After the physics step: running into something solid only stops you (a small bump of the
+ * camera for the player); nobody falls over from it. Being hit by a moving car is handled by the
+ * vehicles.
  */
 export function impactSystem(game: Game): void {
   const { ecs } = game;
   for (const [e, pre] of preStep) {
+    if (!ecs.has(e, 'player')) continue;
     const b = ecs.get(e, 'body');
-    const rig = ecs.get(e, 'rig');
-    if (!b || !rig) continue;
+    if (!b) continue;
     const before = Math.hypot(pre.x, pre.y);
     const v = b.getLinearVelocity();
-    if (before > 5.2 && Math.hypot(v.x, v.y) < before * 0.35 && !rig.fallen) {
-      rig.fall(1.5);
-      game.camera.shake(0.12);
-    }
+    if (before > 5.2 && Math.hypot(v.x, v.y) < before * 0.35) game.camera.shake(0.05);
   }
 }
 

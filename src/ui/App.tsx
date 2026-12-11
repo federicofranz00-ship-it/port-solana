@@ -4,7 +4,7 @@ import { InventoryScreen } from './Inventory';
 import { CasingBar, MinigameView, ShopView } from './Crime';
 import { AtmView, Money, OutfitView, SavedMark } from './Economy';
 import type { DriftHud } from '../vehicles/drift';
-import { BannerView, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
+import { BannerView, FocusCard, HurtFlash, Radio, Stars, Vitals, Wheel } from './Hud';
 
 export function App() {
   const [s, setS] = useState<UIState>(uiStore.state);
@@ -28,6 +28,7 @@ export function App() {
       {s.outfit && <OutfitView o={s.outfit} />}
       <SavedMark at={s.saved} />
       {s.clock && <div class="clock">{s.clock}</div>}
+      {s.focus && <FocusCard f={s.focus} />}
       {s.prompts.length > 0 && (
         <div class="prompts">
           {s.prompts.map((p) => (
@@ -183,6 +184,7 @@ function Controls({ driving }: { driving: boolean }) {
       <div><kbd>WASD</kbd> move</div>
       <div><kbd>Shift</kbd> sprint · <kbd>Alt</kbd> walk</div>
       <div><kbd>Right mouse</kbd> aim · <kbd>Click</kbd> shoot / punch / swing</div>
+      <div><kbd>T</kbd> focus on someone · then <kbd>E</kbd> talk · <kbd>Q</kbd> taunt</div>
       <div><kbd>R</kbd> reload · hold <kbd>F</kbd> weapon wheel · <kbd>1</kbd>–<kbd>7</kbd> pick</div>
       <div><kbd>Wheel</kbd> / <kbd>+</kbd><kbd>-</kbd> zoom</div>
       <div><kbd>E</kbd> / <kbd>Q</kbd> interact, get in cars</div>

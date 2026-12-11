@@ -9,6 +9,7 @@ import { item } from '../inventory/items';
 import { uiStore } from '../ui/store';
 import { toLocal } from '../vehicles/vehicle';
 import { WEAPONS, WEAPON_ORDER, type WeaponDef, type WeaponId } from './weapons';
+import { fitted, withMods } from './mods';
 
 /**
  * Health, armour and weapons for everyone (Step 9).
@@ -123,7 +124,13 @@ export class Combat {
   }
 
   weaponOf(e: Entity): WeaponDef {
-    return WEAPONS[this.arms.get(e)?.weapon ?? 'fists'];
+    return this.defOf(e, this.arms.get(e)?.weapon ?? 'fists');
+  }
+
+  /** A gun's stats as this person carries it (the player's with their attachments). */
+  defOf(e: Entity, id: WeaponId): WeaponDef {
+    const a = this.arms.get(e);
+    return a && !a.npc ? withMods(WEAPONS[id], fitted[id]) : WEAPONS[id];
   }
 
   /** The gun is up (aiming or just fired). */
@@ -321,7 +328,7 @@ export class Combat {
   fire(e: Entity, angle: number, spread: number): boolean {
     const { ecs } = this.game;
     const a = this.armsOf(e);
-    const def = WEAPONS[a.weapon];
+    const def = this.defOf(e, a.weapon);
     if (a.cool > 0 || a.reloadT > 0) return false;
     const h = ecs.get(e, 'health');
     if (h?.dead) return false;
@@ -357,14 +364,15 @@ export class Combat {
       this.bullet(e, P, muzzle, ang, def, ignore);
     }
     const fxs = this.game.vehicles?.effects;
-    fxs?.emit('muzzle', muzzle[0] + fx * 0.15, muzzle[1] + fy * 0.15);
-    if (def.pellets > 1 || Math.random() < 0.5) fxs?.emit('puff', muzzle[0] + fx * 0.3, muzzle[1] + fy * 0.3, fx * 2, fy * 2);
-    this.game.vehicles?.audio.gunshot(def.snd, P[0], P[1], ecs.has(e, 'player') ? 1 : 0.85);
+    if (!def.suppressed) fxs?.emit('muzzle', muzzle[0] + fx * 0.15, muzzle[1] + fy * 0.15);
+    if (def.pellets > 1 || Math.random() < (def.suppressed ? 0.8 : 0.5)) fxs?.emit('puff', muzzle[0] + fx * 0.3, muzzle[1] + fy * 0.3, fx * 2, fy * 2);
+    this.game.vehicles?.audio.gunshot(def.snd, P[0], P[1], (ecs.has(e, 'player') ? 1 : 0.85) * (def.suppressed ? 0.3 : 1));
     if (ecs.has(e, 'player')) {
       this.game.camera.shake(def.kick);
       if (this.time - this.gunfireT > 0.8) {
         this.gunfireT = this.time;
-        this.game.peds?.crime('gunfire', P, 3);
+        // a suppressed shot is heard only by people close by
+        this.game.peds?.crime('gunfire', P, def.suppressed ? 1 : 3);
       }
     }
     for (const f of this.shots) f(e, P, def);
@@ -462,7 +470,7 @@ export class Combat {
 
   reload(e: Entity): boolean {
     const a = this.armsOf(e);
-    const def = WEAPONS[a.weapon];
+    const def = this.defOf(e, a.weapon);
     if (def.melee || a.reloadT > 0) return false;
     const have = a.mag[def.id] ?? 0;
     if (have >= def.mag) return false;
@@ -477,7 +485,7 @@ export class Combat {
   }
 
   private finishReload(e: Entity, a: Arms): void {
-    const def = WEAPONS[a.weapon];
+    const def = this.defOf(e, a.weapon);
     const have = a.mag[def.id] ?? 0;
     let add = def.mag - have;
     if (!a.npc && def.ammo) {
@@ -558,7 +566,7 @@ export class Combat {
         this.arms.delete(e);
         continue;
       }
-      const def = WEAPONS[a.weapon];
+      const def = this.defOf(e, a.weapon);
       a.cool = Math.max(0, a.cool - dt);
       a.raisedT = Math.max(0, a.raisedT - dt);
       a.bloom = Math.max(0, a.bloom - def.recover * dt);
@@ -610,6 +618,7 @@ export class Combat {
     // weapon wheel (hold F / LB): the game slows right down while it is open
     const owned = this.owned();
     if (input.held('wheel') && !blocked) {
+      const was = this.wheelOpen ? this.wheelSel : -1;
       if (!this.wheelOpen) {
         this.wheelOpen = true;
         this.wheelSel = Math.max(0, owned.indexOf(a.weapon));
@@ -621,10 +630,14 @@ export class Combat {
         const ang = (Math.atan2(vy, vx) + Math.PI * 2.5) % (Math.PI * 2); // 0 at the top, clockwise
         this.wheelSel = Math.floor((ang / (Math.PI * 2)) * owned.length + 0.5) % owned.length;
       }
+      // show the slot under the pointer straight away (the HUD otherwise refreshes on a timer
+      // that runs at quarter speed while the wheel slows the game down)
+      if (this.wheelSel !== was) this.publish();
     } else if (this.wheelOpen) {
       this.wheelOpen = false;
       const pick = owned[this.wheelSel];
       if (pick) this.equip(p, pick);
+      this.publish();
     }
     this.timeScale = this.wheelOpen ? 0.25 : 1;
     if (blocked) {
@@ -644,7 +657,7 @@ export class Combat {
     }
     if (input.pressed('reload')) this.reload(p);
 
-    let def = WEAPONS[a.weapon];
+    let def = this.defOf(p, a.weapon);
     // where the player (or their car) is, and where they aim
     const { p: P } = this.shooterPos(p);
     let angle = c.facing;
@@ -667,7 +680,7 @@ export class Combat {
           return;
         }
         this.equip(p, best);
-        def = WEAPONS[best];
+        def = this.defOf(p, best);
       }
       const car = ecs.req(bd.vehicle!, 'transform');
       const rel = Math.atan2(Math.sin(angle - car.angle), Math.cos(angle - car.angle));
@@ -737,14 +750,14 @@ export class Combat {
     if (p === undefined) return;
     const h = ecs.req(p, 'health');
     const a = this.armsOf(p);
-    const def = WEAPONS[a.weapon];
+    const def = this.defOf(p, a.weapon);
     const owned = this.owned();
     uiStore.set({
       combat: {
         hp: Math.max(0, h.hp) / h.max,
         armor: h.armor / 100,
         weapon: def.id,
-        name: def.name,
+        name: def.name + (fitted[def.id]?.length ? ` +${fitted[def.id]!.length}` : ''),
         mag: def.melee ? -1 : (a.mag[def.id] ?? 0),
         magSize: def.mag,
         reserve: def.ammo ? inventory.count(def.ammo) : 0,
@@ -755,7 +768,7 @@ export class Combat {
         ? {
             sel: this.wheelSel,
             items: owned.map((id) => {
-              const d = WEAPONS[id];
+              const d = this.defOf(p, id);
               return { id, name: d.name, ammo: d.melee ? '' : `${a.mag[id] ?? 0} / ${d.ammo ? inventory.count(d.ammo) : 0}` };
             }),
           }

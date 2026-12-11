@@ -440,3 +440,14 @@ kbd {
 .drift-meter i { display: block; height: 100%; background: linear-gradient(90deg, #ffd166, #ff7a3d); transition: width 0.1s linear; }
 .drift-label.lost { color: #ff6b5a; font-size: 14px; letter-spacing: 0.1em; }
 @keyframes driftpop { from { transform: scale(1.35); } to { transform: scale(1); } }
+
+/* --- focusing on someone (T): who they are and what was said ------------------------------------- */
+.focus-card { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(520px, 90vw); padding: 10px 14px; background: rgba(10, 12, 16, 0.82); border: 1px solid rgba(255, 209, 102, 0.45); border-radius: 10px; color: #ecebe6; font: 14px system-ui, sans-serif; pointer-events: none; z-index: 7; }
+.focus-head { display: flex; align-items: baseline; gap: 10px; }
+.focus-head b { font-size: 16px; color: #ffd166; }
+.focus-mood { font-size: 12px; opacity: 0.7; font-style: italic; }
+.focus-bio { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.focus-log { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.focus-log .you { color: #9fc3ff; font-size: 13px; }
+.focus-log .them { color: #f4f1e8; }
+.focus-log div:last-child.them { font-weight: 600; }

@@ -9,7 +9,7 @@ import { uiStore } from '../ui/store';
 import { storeName } from '../crime/stores';
 import { inventory } from '../inventory/inventory';
 import { robbable } from '../crime/stores';
-import { LANDING, stairAt, stairPoint } from './stairs';
+import { LANDING, RAILED_W, stairAt, stairGeo, stairPoint } from './stairs';
 import { toWorld } from './plan';
 
 /**
@@ -261,6 +261,8 @@ export class InteriorManager {
 
   /** Stairs: walking a lane onto the landing takes you up (lane 0) or down (lane 1) a floor. */
   private stairLane: -1 | 0 | 1 = -1;
+  /** Just changed floor at a landing: the floor we came from and the lane we came up (or down). */
+  private stairBack: { from: number; lane: 0 | 1 } | null = null;
   /** People hidden because they are on another floor of the building you are in. */
   private floorHidden = new Set<number>();
   private walkStairs(inst: InteriorInstance, x: number, y: number): void {
@@ -270,18 +272,33 @@ export class InteriorManager {
       if (s.kind !== 'stairs') continue;
       const at = stairAt(s.r, u, v);
       if (!at.inside) continue;
+      const railed = stairGeo(s.r).wid >= RAILED_W;
       if (at.t < LANDING) {
-        this.stairLane = at.lane;
+        // left the landing: back down (or up) the same flight we came by returns to that floor
+        if (this.stairBack && at.t < LANDING - 0.05) {
+          if (railed && at.lane === this.stairBack.lane) this.setLevel(inst, this.stairBack.from, false);
+          this.stairBack = null;
+        }
+        if (!this.stairBack) this.stairLane = at.lane;
         return;
       }
-      // on the landing: arrived from a lane?
+      // on the landing: arrived up a lane?
       const lane = this.stairLane;
       this.stairLane = -1;
-      if (lane === 0 && inst.level < inst.levels) this.setLevel(inst, inst.level + 1, inst.level + 1 >= inst.levels);
-      else if (lane === 1 && inst.level > 0) this.setLevel(inst, inst.level - 1, false);
+      if (lane === -1) return;
+      // a narrow stair (no handrail) runs between real floors only (the roof is a hatch on the top
+      // landing), going wherever it can, by lane only when it can go both ways
+      const canUp = railed ? inst.level < inst.levels : inst.level + 1 < inst.levels, canDown = inst.level > 0;
+      const up = railed ? lane === 0 : !canDown ? true : !canUp ? false : lane === 0;
+      const from = inst.level;
+      if (up && canUp) this.setLevel(inst, from + 1, from + 1 >= inst.levels);
+      else if (!up && canDown) this.setLevel(inst, from - 1, false);
+      else return;
+      this.stairBack = { from, lane };
       return;
     }
     this.stairLane = -1;
+    this.stairBack = null;
   }
 
   /** Where someone on another floor of this building should go to change floors (world point), and the floor it leads to. */
@@ -338,7 +355,13 @@ export class InteriorManager {
     const [u, v] = inst.local(x, y);
     for (const s of inst.plan.stairs) {
       const r = s.r;
-      if (s.kind === 'stairs' && !inst.onRoof) continue;
+      if (s.kind === 'stairs' && !inst.onRoof) {
+        // the top landing of a narrow stair: a hatch up to the roof
+        const at = stairAt(r, u, v);
+        if (inside && at.inside && at.t >= LANDING && stairGeo(r).wid < RAILED_W && inst.level === inst.levels - 1)
+          I.offer({ id: 'stairs-roof', label: 'Climb up to the roof', button: 'interact', dist: 0.5, run: () => this.setLevel(inst, inst.levels, true) });
+        continue;
+      }
       if (u < r[0] - 0.1 || u > r[2] + 0.1 || v < r[1] - 0.1 || v > r[3] + 0.1) continue;
       const top = s.kind === 'elevator' ? inst.levels - 1 : inst.levels;
       const c: Vec = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];

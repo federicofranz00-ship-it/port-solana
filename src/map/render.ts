@@ -96,6 +96,11 @@ export class MapRenderer {
     this.objects.update(view);
   }
 
+  /** Redraw a prop (it was knocked over). */
+  redrawProp(p: Prop): void {
+    this.objects.redraw(p);
+  }
+
   /** The live roof view of a building, if it is streamed in. */
   buildingView(id: string): Container | undefined {
     return this.objects.buildingViews.get(id);
@@ -248,6 +253,7 @@ class ObjectStreamer {
   private static CELL = 48;
   private cells = new Map<string, { buildings: Building[]; props: Prop[] }>();
   private live_ = new Map<string, Container[]>();
+  private propViews = new Map<string, Container>();
   /** Live building views by building id (the interior system fades the roof). */
   readonly buildingViews = new Map<string, Container>();
 
@@ -268,6 +274,19 @@ class ObjectStreamer {
       cell(x, y).buildings.push(b);
     }
     for (const p of [...geo.data.props, ...geo.decor]) cell(p.x, p.y).props.push(p);
+  }
+
+  redraw(p: Prop): void {
+    const old = this.propViews.get(p.id);
+    if (!old) return;
+    const C = ObjectStreamer.CELL;
+    const list = this.live_.get(`${Math.floor(p.x / C)},${Math.floor(p.y / C)}`);
+    const v = propView(p, this.art);
+    old.parent?.addChild(v);
+    if (list) list[list.indexOf(old)] = v;
+    this.propViews.set(p.id, v);
+    v.on('destroyed', () => this.propViews.get(p.id) === v && this.propViews.delete(p.id));
+    old.destroy({ children: true });
   }
 
   get live(): number {
@@ -294,7 +313,13 @@ class ObjectStreamer {
           if (aw) views.push(aw);
         }
         // parked cars and moored boats are real vehicles (streamed by the vehicle manager)
-        for (const p of c.props) if (p.type !== 'parked_car' && p.type !== 'boat') views.push(propView(p, this.art));
+        for (const p of c.props)
+          if (p.type !== 'parked_car' && p.type !== 'boat') {
+            const v = propView(p, this.art);
+            views.push(v);
+            this.propViews.set(p.id, v);
+            v.on('destroyed', () => this.propViews.get(p.id) === v && this.propViews.delete(p.id));
+          }
         for (const v of views) this.layer.addChild(v);
       }
       this.live_.set(k, views);

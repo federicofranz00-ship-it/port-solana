@@ -1,4 +1,4 @@
-import type { Banner, CombatHud, RadioHud, WantedHud, WheelHud } from './store';
+import type { Banner, CombatHud, FocusHud, RadioHud, WantedHud, WheelHud } from './store';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -97,6 +97,31 @@ export function Radio({ lines }: { lines: RadioHud[] }) {
           <b>{l.who}:</b> {l.text}
         </div>
       ))}
+    </div>
+  );
+}
+
+const MOOD_LABEL: Record<string, string> = { cheerful: 'cheerful', chatty: 'chatty', tired: 'tired', grumpy: 'grumpy', hurried: 'in a hurry', bored: 'bored', nervous: 'nervous', dreamy: 'daydreaming' };
+
+/** Who the player is focused on, and what has been said. */
+export function FocusCard({ f }: { f: FocusHud }) {
+  return (
+    <div class="focus-card">
+      <div class="focus-head">
+        <b>{f.name}</b>
+        <span class="focus-mood">{MOOD_LABEL[f.mood] ?? f.mood}</span>
+      </div>
+      <div class="focus-bio">{f.bio}</div>
+      {f.log.length > 0 && (
+        <div class="focus-log">
+          {f.log.map((l, i) => (
+            <div key={i} class={l.who === 'you' ? 'you' : 'them'}>
+              {l.who === 'you' ? 'You: ' : ''}
+              {l.text}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

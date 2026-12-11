@@ -1,12 +1,12 @@
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
-import { hashStr, rng } from '../map/geom';
+import { hashStr, pointInPoly, rng } from '../map/geom';
 import type { InteriorInstance } from '../interior/instance';
 import { toWorld, type FloorPlan, type Item } from '../interior/plan';
 import { spec } from '../interior/furniture';
 import type { Pose } from '../game/rig';
-import type { Anchor, Peds } from './peds';
+import type { Anchor, Ped, Peds } from './peds';
 
 /**
  * People inside buildings: whenever an interior is built (the player is near it, or walks to
@@ -21,7 +21,29 @@ interface Pop {
   /** The game hour it was filled for: refilled as the day goes on (not while the player is inside). */
   hour: number;
   ents: Entity[];
+  /** Every place someone could be at this hour (more than are taken). */
+  spots: Spot[];
+  /** How many visitors it opened with (new ones come in to keep about that many). */
+  visitors: number;
+  arriveT: number;
 }
+
+/** What one occupant is up to between their spots. */
+interface Life {
+  spot: number;
+  /** A customer, guest or resident (staff stay at their posts). */
+  visitor: boolean;
+  nextT: number;
+  leaving: boolean;
+  /** Closest they have got to where they are going, and for how long they have not got closer. */
+  bestD: number;
+  goT: number;
+  fails: number;
+}
+
+/** Places people come into and leave during the day. */
+const COME_GO = new Set(['store', 'minimarket', 'gunshop', 'gas_store', 'restaurant', 'bar', 'fastfood', 'mall', 'nightclub', 'gym', 'laundromat', 'barber', 'pharmacy', 'electronics', 'jewelry', 'bank', 'clinic']);
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 interface Spot {
   a: Anchor;
@@ -37,6 +59,7 @@ const MAX_ALL = 40;
 
 export class InteriorLife {
   private pops = new Map<InteriorInstance, Pop>();
+  private lives = new Map<Entity, Life>();
 
   constructor(
     private game: Game,
@@ -49,7 +72,7 @@ export class InteriorLife {
     return n;
   }
 
-  update(): void {
+  update(dt = 1 / 60): void {
     const im = this.game.interiors;
     if (!im) return;
     const live = new Set(im.instances());
@@ -62,20 +85,181 @@ export class InteriorLife {
     let total = this.count;
     for (const inst of live) {
       if (this.pops.has(inst) || total >= MAX_ALL) continue;
-      const ents = inst.onRoof || inst.b.id === this.game.economy?.homeId ? [] : this.populate(inst);
-      this.pops.set(inst, { plan: inst.plan, hour, ents });
-      total += ents.length;
+      const pop: Pop = { plan: inst.plan, hour, ents: [], spots: [], visitors: 0, arriveT: rnd(8, 20) };
+      if (!inst.onRoof && inst.b.id !== this.game.economy?.homeId) this.populate(inst, pop);
+      this.pops.set(inst, pop);
+      total += pop.ents.length;
     }
+    for (const [inst, pop] of this.pops) this.routine(inst, pop, dt, total);
   }
 
   private clear(pop: Pop): void {
     for (const e of pop.ents) {
       const pd = this.peds.peds.get(e);
       if (pd) this.peds.remove(pd);
+      this.lives.delete(e);
     }
   }
 
-  private populate(inst: InteriorInstance): Entity[] {
+  // --- daily routine: moving about, leaving, coming in ---------------------------------------------
+
+  private isVisitorSpot(s: Spot): boolean {
+    return s.a.act === 'idle' && CASUAL.includes(s.look);
+  }
+
+  private freeSpot(pop: Pop, near?: Vec): number {
+    const taken = new Set<number>();
+    for (const e of pop.ents) {
+      const L = this.lives.get(e);
+      if (L && L.spot >= 0) taken.add(L.spot);
+    }
+    const free: number[] = [];
+    pop.spots.forEach((s, i) => {
+      if (!taken.has(i) && this.isVisitorSpot(s) && !s.a.lie) free.push(i);
+    });
+    if (!free.length) return -1;
+    if (near) free.sort((a, b) => Math.hypot(pop.spots[a].a.p[0] - near[0], pop.spots[a].a.p[1] - near[1]) - Math.hypot(pop.spots[b].a.p[0] - near[0], pop.spots[b].a.p[1] - near[1]));
+    return near && Math.random() < 0.5 ? free[0] : free[Math.floor(Math.random() * free.length)];
+  }
+
+  /** The street doors of this building (with a point just outside each). */
+  private doors(inst: InteriorInstance) {
+    return this.peds.graph.doors.filter((d) => d.b.id === inst.b.id && d.kind !== 'garage');
+  }
+
+  /** Can the player see this floor of this building right now? */
+  private watched(inst: InteriorInstance, level: number): boolean {
+    const cur = this.game.interiors?.current;
+    return !!cur && cur === inst && cur.level === level && !cur.onRoof;
+  }
+
+  private routine(inst: InteriorInstance, pop: Pop, dt: number, total: number): void {
+    const { ecs } = this.game;
+    for (let i = pop.ents.length - 1; i >= 0; i--) {
+      const e = pop.ents[i];
+      const pd = this.peds.peds.get(e);
+      const L = this.lives.get(e);
+      if (!pd || !L || !pd.inside) {
+        // gone, or ran out into the street (scared off): no longer this building's
+        pop.ents.splice(i, 1);
+        this.lives.delete(e);
+        continue;
+      }
+      if (pd.act !== 'idle' && pd.act !== 'work') continue;
+      const a = pd.anchor;
+      const t = ecs.get(e, 'transform');
+      if (!a || !t) continue;
+      const P: Vec = [t.x, t.y];
+      const level = ecs.get(e, 'character')?.level ?? 0;
+      // walked out of the door: just someone on the street now
+      if (L.leaving && !pointInPoly(P, inst.b.poly)) {
+        this.peds.leftBuilding(pd, P);
+        this.peds.calm(pd);
+        pop.ents.splice(i, 1);
+        this.lives.delete(e);
+        continue;
+      }
+      // getting nowhere (furniture in the way, or a spot nobody can reach): sort it out
+      const seated = !ecs.get(e, 'body')?.isActive();
+      const d = Math.hypot(a.p[0] - P[0], a.p[1] - P[1]);
+      if (d > 0.45 && !seated) {
+        if (d < L.bestD - 0.25) (L.bestD = d), (L.goT = 0);
+        else L.goT += dt;
+        if (L.goT > 3) {
+          L.goT = 0;
+          L.bestD = Infinity;
+          L.fails++;
+          if (!this.watched(inst, level)) {
+            // nobody is looking: they got there
+            if (L.leaving) {
+              this.peds.remove(pd);
+              pop.ents.splice(i, 1);
+              this.lives.delete(e);
+              continue;
+            }
+            const body = ecs.get(e, 'body');
+            body?.setPosition({ x: a.p[0], y: a.p[1] });
+            t.x = t.px = a.p[0];
+            t.y = t.py = a.p[1];
+          } else if (L.fails >= 2 && !L.leaving) {
+            // stay put where they are rather than walk on the spot
+            pd.anchor = { ...a, p: P, sit: false, lie: false };
+            L.spot = -1;
+          } else if (!L.leaving) this.moveTo(pd, L, pop, P);
+        }
+      } else (L.bestD = d), (L.goT = 0);
+      // a customer's next move: somewhere else in the place, or out of the door
+      if (!L.visitor || L.leaving || a.lie) continue;
+      L.nextT -= dt;
+      if (L.nextT > 0) continue;
+      L.nextT = rnd(30, 80);
+      if (COME_GO.has(inst.b.type) && inst.level === 0 && Math.random() < 0.4) this.leave(pd, L, inst, P);
+      else if (Math.random() < 0.7) this.moveTo(pd, L, pop, P);
+    }
+    // new customers walk in from the street to keep the place about as busy as it opened
+    if (!COME_GO.has(inst.b.type) || inst.level !== 0 || pop.visitors === 0 || total >= MAX_ALL) return;
+    pop.arriveT -= dt;
+    if (pop.arriveT > 0) return;
+    pop.arriveT = rnd(12, 35);
+    const here = pop.ents.filter((e) => this.lives.get(e)?.visitor && !this.lives.get(e)?.leaving).length;
+    if (here >= pop.visitors) return;
+    const doors = this.doors(inst);
+    if (!doors.length) return;
+    const door = doors[Math.floor(Math.random() * doors.length)];
+    const k = this.freeSpot(pop, door.at);
+    if (k < 0) return;
+    const at: Vec = [door.out[0] + door.n[0] * 0.8, door.out[1] + door.n[1] * 0.8];
+    this.spawn(inst, pop, k, at, rnd(35, 90));
+  }
+
+  private moveTo(pd: Ped, L: Life, pop: Pop, P: Vec): void {
+    const k = this.freeSpot(pop, P);
+    if (k < 0) return;
+    this.peds.rise(pd);
+    L.spot = k;
+    L.bestD = Infinity;
+    L.goT = 0;
+    pd.anchor = pop.spots[k].a;
+    pd.goal = pop.spots[k].what;
+  }
+
+  private leave(pd: Ped, L: Life, inst: InteriorInstance, P: Vec): void {
+    const doors = this.doors(inst);
+    if (!doors.length) return;
+    doors.sort((a, b) => Math.hypot(a.at[0] - P[0], a.at[1] - P[1]) - Math.hypot(b.at[0] - P[0], b.at[1] - P[1]));
+    const d = doors[0];
+    this.peds.rise(pd);
+    L.leaving = true;
+    L.spot = -1;
+    L.bestD = Infinity;
+    L.goT = 0;
+    L.fails = 0;
+    pd.anchor = { p: [d.out[0] + d.n[0] * 1.5, d.out[1] + d.n[1] * 1.5], face: Math.atan2(d.n[1], d.n[0]), act: 'idle' };
+    pd.goal = 'leaving';
+  }
+
+  /** One occupant at a spot (standing at `at` to begin with, if given: walking in). */
+  private spawn(inst: InteriorInstance, pop: Pop, k: number, at: Vec | null, nextT: number): Entity {
+    const s = pop.spots[k];
+    const p = at ?? s.a.p;
+    const pd = this.peds.make(p[0], p[1], 'occupant', s.look, false);
+    pd.inside = inst.b.id;
+    pd.anchor = s.a;
+    pd.act = s.a.act;
+    pd.goal = s.what;
+    pd.pace = 1.1;
+    const c = this.game.ecs.req(pd.e, 'character');
+    c.facing = c.prevFacing = s.a.face;
+    c.level = inst.level;
+    const view = this.game.ecs.req(pd.e, 'view');
+    view.visible = false;
+    view.zIndex = 37;
+    pop.ents.push(pd.e);
+    this.lives.set(pd.e, { spot: k, visitor: this.isVisitorSpot(s), nextT, leaving: false, bestD: Infinity, goT: 0, fails: 0 });
+    return pd.e;
+  }
+
+  private populate(inst: InteriorInstance, pop: Pop): void {
     const b = inst.b;
     const plan = inst.plan;
     const f = plan.frame;
@@ -394,22 +578,9 @@ export class InteriorLife {
       }
     }
 
-    const out: Entity[] = [];
-    for (const s of spots.slice(0, MAX_BY[b.type] ?? MAX_PER)) {
-      const pd = this.peds.make(s.a.p[0], s.a.p[1], 'occupant', s.look, false);
-      pd.inside = b.id;
-      pd.anchor = s.a;
-      pd.act = s.a.act;
-      pd.goal = s.what;
-      pd.pace = 1.1;
-      const c = this.game.ecs.req(pd.e, 'character');
-      c.facing = c.prevFacing = s.a.face;
-      c.level = inst.level;
-      const view = this.game.ecs.req(pd.e, 'view');
-      view.visible = false;
-      view.zIndex = 37;
-      out.push(pd.e);
-    }
-    return out;
+    pop.spots = spots;
+    const n = Math.min(spots.length, MAX_BY[b.type] ?? MAX_PER);
+    for (let k = 0; k < n; k++) this.spawn(inst, pop, k, null, rnd(15, 80));
+    pop.visitors = pop.ents.filter((e) => this.lives.get(e)?.visitor).length;
   }
 }

@@ -1,7 +1,8 @@
 import { hashStr, rng } from '../map/geom';
 import { makeStorage } from '../inventory/storage';
 import type { Grid } from '../inventory/grid';
-import type { Contact } from 'planck';
+import type { Body, Contact } from 'planck';
+import { knocked } from '../map/knocked';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
@@ -57,6 +58,10 @@ export class VehicleManager {
   private slots: Slot[] = [];
   private taken = new Set<string>();
   private hits: Hit[] = [];
+  /** Poles, hydrants and bins hit by a car this step (knocked over after it). */
+  private knocks: { car: Body; prop: Body; id: string }[] = [];
+  /** Broken hydrants still spraying water. */
+  private sprays: { x: number; y: number; t: number }[] = [];
   /** Called for every damaging impact on a car (the traffic AI reacts to crashes). */
   onHit?: (e: Entity, other: { kind?: string; entity?: Entity } | undefined, dv: number, point: Vec) => void;
   private t = 0;
@@ -72,8 +77,20 @@ export class VehicleManager {
     game.physics.world.on('post-solve', (c: Contact, imp: { normalImpulses: number[] }) => this.onContact(c, imp));
     // boats pass under bridges: they never touch the bridge railings, the cars or the people on it
     game.physics.world.on('pre-solve', (c: Contact) => {
-      const ua = c.getFixtureA().getBody().getUserData() as { kind?: string; boat?: boolean } | undefined;
-      const ub = c.getFixtureB().getBody().getUserData() as { kind?: string; boat?: boolean } | undefined;
+      const ua = c.getFixtureA().getBody().getUserData() as { kind?: string; boat?: boolean; id?: string } | undefined;
+      const ub = c.getFixtureB().getBody().getUserData() as { kind?: string; boat?: boolean; id?: string } | undefined;
+      // a car at speed knocks poles, signal masts, hydrants and bins over instead of stopping dead
+      if (ua?.kind === 'prop' || ub?.kind === 'prop') {
+        const propA = ua?.kind === 'prop';
+        const pu = propA ? ua : ub, ou = propA ? ub : ua;
+        if (ou?.kind !== 'vehicle' || !pu?.id || !this.game.map?.breakable.has(pu.id)) return;
+        const car = (propA ? c.getFixtureB() : c.getFixtureA()).getBody();
+        const v = car.getLinearVelocity();
+        if (Math.hypot(v.x, v.y) < 2.5) return;
+        c.setEnabled(false);
+        if (!this.knocks.some((k) => k.id === pu.id)) this.knocks.push({ car, prop: (propA ? c.getFixtureA() : c.getFixtureB()).getBody(), id: pu.id });
+        return;
+      }
       const boatA = !!ua?.boat, boatB = !!ub?.boat;
       if (boatA === boatB) return;
       const other = boatA ? ub : ua;
@@ -294,6 +311,8 @@ export class VehicleManager {
   /** After the physics step: turn impacts into damage, sparks and knock-downs. */
   afterStep(): void {
     const { ecs } = this.game;
+    for (const k of this.knocks) this.knockOver(k.car, k.prop, k.id);
+    this.knocks.length = 0;
     const seen = new Map<Entity, Hit>();
     for (const h of this.hits) {
       const prev = seen.get(h.e);
@@ -354,6 +373,32 @@ export class VehicleManager {
         rumble(Math.min(1, dv / 9), Math.min(1, dv / 6), 120 + dv * 25);
         if (dv > 3) this.drift.crash();
       }
+    }
+  }
+
+  /** A car ran into a pole (hydrant, bin...): over it goes, the car barely slowed and unhurt. */
+  private knockOver(car: Body, prop: Body, id: string): void {
+    const map = this.game.map;
+    const p = map?.breakable.get(id);
+    if (!map || !p || knocked.has(id)) return;
+    const v = car.getLinearVelocity();
+    const sp = Math.hypot(v.x, v.y);
+    map.knock(p, Math.atan2(v.y, v.x), prop);
+    const heavy = p.type === 'traffic_light' || p.type === 'power_pole';
+    const pole = heavy || p.type === 'streetlight' || p.type === 'parking_light' || p.type === 'stop_sign';
+    const keep = heavy ? 0.8 : pole ? 0.88 : 0.95;
+    car.setLinearVelocity({ x: v.x * keep, y: v.y * keep });
+    if (pole) {
+      this.effects.emit('spark', p.x, p.y, v.x * 0.3, v.y * 0.3, heavy ? 10 : 6);
+      this.audio.hit('crash', Math.min(0.5, sp / 30), p.x, p.y);
+    } else this.audio.hit('thud', Math.min(0.7, sp / 20), p.x, p.y);
+    this.effects.emit('debris', p.x, p.y, v.x * 0.4, v.y * 0.4, pole ? 5 : 3);
+    if (p.type === 'traffic_light') this.effects.emit('glass', p.x + Math.cos(Math.atan2(v.y, v.x)) * 4, p.y + Math.sin(Math.atan2(v.y, v.x)) * 4, 0, 0, 8);
+    if (p.type === 'hydrant') this.sprays.push({ x: p.x, y: p.y, t: 0 });
+    const ud = car.getUserData() as { entity?: Entity } | undefined;
+    if (ud?.entity !== undefined && this.boarding.vehicle === ud.entity && this.boarding.driving) {
+      this.game.camera.shake(heavy ? 0.15 : 0.07);
+      rumble(heavy ? 0.4 : 0.2, heavy ? 0.3 : 0.15, 90);
     }
   }
 
@@ -521,6 +566,17 @@ export class VehicleManager {
     }
     this.audio.setScreech(screech);
     this.effects.update(dt);
+    // broken hydrants gush for a while
+    for (let i = this.sprays.length - 1; i >= 0; i--) {
+      const s = this.sprays[i];
+      s.t += dt;
+      if (s.t > 40) {
+        this.sprays.splice(i, 1);
+        continue;
+      }
+      const l = this.audio.listener;
+      if (l && Math.hypot(l.x - s.x, l.y - s.y) < 70) this.effects.emit('spray', s.x, s.y, 0, 0, s.t < 30 ? 3 : 1);
+    }
   }
 
   private hudShown = false;

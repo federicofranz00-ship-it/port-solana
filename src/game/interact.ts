@@ -10,7 +10,7 @@ export interface Offer {
   /** Stable id, so a hold in progress survives re-offering each frame. */
   id: string;
   label: string;
-  button: 'interact' | 'interact2';
+  button: 'interact' | 'interact2' | 'focus';
   /** Distance from the player, for choosing among offers. */
   dist: number;
   /** Seconds the button must be held; 0 = press. */
@@ -18,7 +18,7 @@ export interface Offer {
   run: () => void;
 }
 
-const KEY_LABEL = { interact: 'E', interact2: 'Q' } as const;
+const KEY_LABEL = { interact: 'E', interact2: 'Q', focus: 'T' } as const;
 
 export class Interactions {
   private offers: Offer[] = [];

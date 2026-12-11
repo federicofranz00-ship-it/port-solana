@@ -18,7 +18,7 @@ import { Signals } from './signals';
  */
 
 /** Cars in the bubble at density 1. */
-const BASE_CARS = 24;
+const BASE_CARS = 28;
 const BUBBLE_R = 135;
 const DESPAWN_R = 155;
 /** Comfortable braking used to plan stops (m/s²). */

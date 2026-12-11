@@ -161,8 +161,10 @@ function Skimmer({ m }: { m: Extract<MgHud, { kind: 'skimmer' }> }) {
   );
 }
 
+const TAB_LABEL = { sell: 'Sell', buy: 'Buy', mods: 'Attachments' } as const;
+
 export function ShopView({ s }: { s: ShopHud }) {
-  const list = s.tab === 'sell' ? s.sell : s.buy;
+  const list = s.tab === 'sell' ? s.sell : s.tab === 'mods' ? s.mods : s.buy;
   return (
     <div class="shop">
       <div class="shop-head">
@@ -175,12 +177,11 @@ export function ShopView({ s }: { s: ShopHud }) {
       <p>{s.sub}</p>
       {s.tabs.length > 1 && (
         <div class="shop-tabs">
-          <button class={s.tab === 'sell' ? 'on' : ''} onClick={() => shopActions.tab('sell')}>
-            Sell
-          </button>
-          <button class={s.tab === 'buy' ? 'on' : ''} onClick={() => shopActions.tab('buy')}>
-            Buy
-          </button>
+          {s.tabs.map((t) => (
+            <button key={t} class={s.tab === t ? 'on' : ''} onClick={() => shopActions.tab(t)}>
+              {TAB_LABEL[t]}
+            </button>
+          ))}
         </div>
       )}
       <div class="shop-list">
@@ -188,7 +189,7 @@ export function ShopView({ s }: { s: ShopHud }) {
         {list.map((l) => (
           <div class="shop-row" key={l.id} title={l.desc}>
             <span class="n">{l.name}</span>
-            <span class="q">{s.tab === 'sell' ? `×${l.qty}` : l.qty ? `have ${l.qty}` : ''}</span>
+            <span class="q">{s.tab === 'sell' ? `×${l.qty}` : l.note !== undefined ? l.note : l.qty ? `have ${l.qty}` : ''}</span>
             <span class="p">${l.price.toLocaleString()}</span>
             {s.tab === 'sell' ? (
               <>
@@ -196,8 +197,8 @@ export function ShopView({ s }: { s: ShopHud }) {
                 {l.qty > 1 && <button onClick={() => shopActions.sell(l.id, true)}>All ${(l.price * l.qty).toLocaleString()}</button>}
               </>
             ) : (
-              <button disabled={s.cash < l.price} onClick={() => shopActions.buy(l.id)}>
-                Buy
+              <button disabled={s.cash < l.price || !!l.off} onClick={() => shopActions.buy(l.id)}>
+                {s.tab === 'mods' ? 'Fit' : 'Buy'}
               </button>
             )}
           </div>

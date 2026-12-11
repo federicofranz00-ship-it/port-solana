@@ -12,6 +12,8 @@ import { uiStore } from '../ui/store';
 import { PedGraph, type Crossing, type Door, type StopSpot } from './navgraph';
 import { Clock } from './clock';
 import { InteriorLife } from './interiorLife';
+import { Focus } from './focus';
+import type { Persona } from './persona';
 import { modal } from '../crime/minigames';
 import type { HitInfo } from '../combat/combat';
 import type { WeaponId } from '../combat/weapons';
@@ -28,7 +30,7 @@ import { clearRun } from '../game/nav';
 
 export type Act =
   | 'walk' | 'wait' | 'idle' | 'work' | 'hail' | 'board' | 'seated' | 'enter'
-  | 'hands' | 'fight' | 'flee' | 'film' | 'call' | 'cower' | 'down' | 'dead';
+  | 'hands' | 'fight' | 'flee' | 'film' | 'call' | 'cower' | 'down' | 'dead' | 'chat';
 
 type Job = 'walker' | 'jogger' | 'rider' | 'hailer' | 'owner' | 'delivery' | 'gardener' | 'worker' | 'passenger' | 'occupant';
 
@@ -108,6 +110,14 @@ export interface Ped {
   goal: string;
   /** Carrying a box while walking (deliveries). */
   carry: boolean;
+  /** Who they are (persona.ts), drawn from `seed` and their `look` when the player focuses on them. */
+  seed?: number;
+  look?: string;
+  persona?: Persona;
+  /** The conversation with the player so far (focus.ts). */
+  talk?: { step: number; taunts: number; done: boolean; log: { who: 'you' | 'them'; text: string }[] };
+  /** What they were doing before stopping to talk. */
+  chatPrev?: Act;
   icon?: Graphics;
   /** Carries a handgun and will shoot back. */
   gun?: WeaponId;
@@ -128,7 +138,7 @@ interface Site {
   done?: boolean;
 }
 
-const BASE_PEDS = 26;
+const BASE_PEDS = 36;
 const SPAWN_MIN = 26;
 const SPAWN_MAX = 78;
 const DESPAWN_R = 105;
@@ -149,6 +159,7 @@ export class Peds {
   readonly clock = new Clock();
   readonly peds = new Map<Entity, Ped>();
   readonly life: InteriorLife;
+  readonly focus: Focus;
   /** Witness calls that got through (Step 10 turns these into police response). */
   readonly reports: { p: Vec; t: number; kind: string }[] = [];
   onPoliceCalled: ((p: Vec, kind: string) => void) | null = null;
@@ -181,6 +192,7 @@ export class Peds {
     this.icons.zIndex = 80;
     game.objectLayer.addChild(this.icons);
     this.life = new InteriorLife(game, this);
+    this.focus = new Focus(game, this);
     game.traffic!.onBusStop = (stop, bus) => this.busArrived(stop.id, bus);
     game.combat?.hurt.push((v, info, died) => this.hurtBy(v, info, died));
   }
@@ -202,6 +214,32 @@ export class Peds {
     const b = this.game.ecs.get(pd.e, 'body');
     if (b && !b.isActive()) b.setActive(true);
     this.startFight(pd);
+  }
+
+  /** Where someone is (null once they are gone). */
+  where(pd: Ped): Vec | null {
+    const t = this.game.ecs.get(pd.e, 'transform');
+    return t ? [t.x, t.y] : null;
+  }
+
+  /** Taunted too far: they square up to the player. */
+  provoke(pd: Ped, from: Vec): void {
+    pd.threat = from;
+    pd.reactAt = this.time;
+    this.startFight(pd);
+  }
+
+  /** Had enough of the player: back to their day, away from here. */
+  walkOff(pd: Ped): void {
+    if (pd.inside && pd.anchor) return this.calm(pd);
+    this.calm(pd);
+  }
+
+  /** Staff who have had enough: on the phone to the police. */
+  callCops(pd: Ped, from: Vec): void {
+    pd.threat = from;
+    pd.saw = 'threat';
+    this.startCall(pd);
   }
 
   private pos(e: Entity): Vec {
@@ -258,7 +296,8 @@ export class Peds {
   /** Creates a pedestrian (the brain only; the caller gives it something to do). */
   make(x: number, y: number, job: Job, look?: string, street = true): Ped {
     const seed = Math.random();
-    const e = spawnNpc(this.game, x, y, seed, look ?? CASUAL_LOOKS[Math.floor(Math.random() * CASUAL_LOOKS.length)]);
+    look ??= CASUAL_LOOKS[Math.floor(Math.random() * CASUAL_LOOKS.length)];
+    const e = spawnNpc(this.game, x, y, seed, look);
     const n = this.game.ecs.req(e, 'npc');
     n.mode = 'ped';
     const pd: Ped = {
@@ -269,7 +308,7 @@ export class Peds {
       hp: 3, threat: [x, y], reactAt: -99, callT: 0, callTotal: 0, callAfter: false,
       handsT: 0, robbed: false, threatened: false, street,
       lastP: [x, y], progT: 0, stuck: 0, sideT: 0, sideDir: 1, fadeIn: 1, panic: false,
-      fightT: 0, punchCool: 0, dur: 0, heading: 0, goal: '', carry: false,
+      fightT: 0, punchCool: 0, dur: 0, heading: 0, goal: '', carry: false, seed, look,
     };
     // a few tough people carry a handgun
     if (pd.brave > 0.6 && Math.random() < 0.07) pd.gun = 'pistol';
@@ -277,7 +316,24 @@ export class Peds {
     return pd;
   }
 
+  /** Out of a chair (or bed) onto their feet beside it, ready to walk. */
+  rise(pd: Ped): void {
+    const body = this.game.ecs.get(pd.e, 'body');
+    const a = pd.anchor;
+    if (!body || body.isActive()) return;
+    if (a && (a.sit || a.lie)) {
+      const k = a.lie ? 1.2 : 0.5;
+      const q: Vec = [a.p[0] - Math.cos(a.face) * k, a.p[1] - Math.sin(a.face) * k];
+      body.setPosition({ x: q[0], y: q[1] });
+      const tr = this.game.ecs.req(pd.e, 'transform');
+      tr.x = tr.px = q[0];
+      tr.y = tr.py = q[1];
+    }
+    body.setActive(true);
+  }
+
   remove(pd: Ped): void {
+    if (this.focus.target === pd) this.focus.end();
     pd.icon?.destroy();
     this.game.walker.forget(pd.e);
     this.peds.delete(pd.e);
@@ -476,7 +532,7 @@ export class Peds {
   }
 
   private calmAct(pd: Ped): boolean {
-    return pd.act === 'walk' || pd.act === 'wait' || pd.act === 'idle' || pd.act === 'work' || pd.act === 'hail';
+    return pd.act === 'walk' || pd.act === 'wait' || pd.act === 'idle' || pd.act === 'work' || pd.act === 'hail' || pd.act === 'chat';
   }
 
   private think(pd: Ped, dt: number, pl: { e: Entity; p: Vec; facing: number; driving: boolean }): void {
@@ -609,6 +665,13 @@ export class Peds {
         }
         return;
       }
+      case 'chat': {
+        // stopped to talk to the player: stand and look at them
+        c.pose = undefined;
+        this.setGoal(pd, 0, 0, Math.atan2(pl.p[1] - P[1], pl.p[0] - P[0]));
+        if (this.focus.target !== pd || pd.t > 30) pd.act = pd.chatPrev ?? 'walk';
+        return;
+      }
       case 'call': {
         c.pose = 'phone';
         const away = norm(sub(P, pd.threat));
@@ -732,6 +795,21 @@ export class Peds {
     c.pose = a.pose;
     c.crouch = !!a.crouch;
     const body = this.game.ecs.req(pd.e, 'body');
+    if ((a.sit || a.lie) && body.isActive()) {
+      // walking over to a chair (or a bed): up to the spot beside it first, then sit down
+      const k = a.lie ? 1.2 : 0.55;
+      const q: Vec = [a.p[0] - Math.cos(a.face) * k, a.p[1] - Math.sin(a.face) * k];
+      const dq = dist(P, q), dp = dist(P, a.p);
+      if (dq > 0.35 && dp > 0.5) {
+        c.pose = undefined;
+        c.crouch = false;
+        const sp = Math.min(pd.pace, dq * 3);
+        const dir = dq > 0.8 ? this.game.walker.toward(pd.e, P, q, dt, 0.15) : ([(q[0] - P[0]) / dq, (q[1] - P[1]) / dq] as Vec);
+        if (dir) this.setGoal(pd, dir[0] * sp, dir[1] * sp);
+        else this.setGoal(pd, 0, 0, a.face);
+        return;
+      }
+    }
     if (a.sit || a.lie) {
       if (body.isActive()) body.setActive(false);
       body.setPosition({ x: a.p[0], y: a.p[1] });
@@ -742,6 +820,7 @@ export class Peds {
       this.setGoal(pd, 0, 0, a.face);
       return;
     }
+    if (!body.isActive()) body.setActive(true);
     const d = dist(P, a.p);
     if (d > 0.15) {
       const sp = Math.min(pd.pace, d * 3);
@@ -789,7 +868,7 @@ export class Peds {
   }
 
   /** An occupant who ran out of their building is now just someone in the street. */
-  private leftBuilding(pd: Ped, P: Vec): void {
+  leftBuilding(pd: Ped, P: Vec): void {
     if (!pd.inside) return;
     const b = this.game.interiors?.building(pd.inside);
     if (b && pointInPoly(P, b.poly)) return;
@@ -1744,8 +1823,9 @@ export class Peds {
     this.clock.update(dt);
     const pl = this.player();
     if (!pl) return;
-    this.life.update();
+    this.life.update(dt);
     this.mugging(pl);
+    this.focus.update(dt, pl);
 
     // carjacking and break-ins seen by others
     const bd = this.game.vehicles!.boarding;

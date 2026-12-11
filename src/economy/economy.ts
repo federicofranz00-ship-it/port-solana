@@ -1,3 +1,4 @@
+import { fitted, type ModId } from '../combat/mods';
 import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Building, Vec } from '../map/types';
@@ -62,6 +63,8 @@ export interface SaveData {
   bag: GridData;
   outfit: Outfit;
   garage: (StoredCar | null)[];
+  /** Attachments fitted to the player's guns. */
+  mods?: Partial<Record<string, string[]>>;
 }
 
 const DEFAULT_OUTFIT: Outfit = { top: 'hero', head: 'hero', feet: 'hero', pants: 0x3b4250 };
@@ -450,6 +453,7 @@ export class Economy {
       bag: inventory.bag.toJSON(),
       outfit: { ...this.outfit },
       garage: this.home?.slots.map((s) => s.car) ?? [],
+      mods: JSON.parse(JSON.stringify(fitted)),
     };
   }
 
@@ -507,6 +511,8 @@ export class Economy {
     inventory.pockets.version++;
     inventory.bag.version++;
     inventory.changed();
+    for (const k of Object.keys(fitted)) delete fitted[k as WeaponId];
+    for (const [w, l] of Object.entries(d.mods ?? {})) if (l) fitted[w as WeaponId] = [...l] as ModId[];
     this.outfit = { ...DEFAULT_OUTFIT, ...d.outfit };
     this.applyOutfit();
     if (this.home)

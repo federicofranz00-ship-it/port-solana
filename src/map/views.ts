@@ -5,6 +5,7 @@ import { defaultRoof } from './roof';
 import { roofUnits } from '../interior/plan';
 import { add, centroid, dist, hashStr, mul, norm, pointInPoly, rng, sub } from './geom';
 import { paintLamp, signalLamps, type Lamp } from '../traffic/signals';
+import { knocked } from './knocked';
 import { worldParts, type Rect } from './shape';
 
 /** Draw order inside the object layer (characters are 20). */
@@ -24,6 +25,30 @@ const ROOF_COLOR: Record<RoofMaterial, number> = {
 const PASTEL = [0xf6d6d0, 0xd3eee4, 0xf7e7b9, 0xd9e4f5, 0xf3d9ea, 0xfff4e2, 0xe2f0cf];
 
 export { defaultRoof };
+
+/** Flat roofs vary from building to building (the map sets only special ones). */
+const FLAT_ROOFS: Partial<Record<BuildingType, [RoofMaterial, number][]>> = {
+  apartment: [['tar', 3], ['gravel', 2], ['membrane', 2]],
+  office: [['gravel', 3], ['membrane', 2], ['tar', 1]],
+  hotel: [['gravel', 2], ['membrane', 2]],
+  warehouse: [['metal', 4], ['membrane', 1], ['tar', 0.6]],
+  workshop: [['metal', 3], ['tar', 1], ['gravel', 0.6]],
+  garage: [['metal', 3], ['tar', 1]],
+};
+const SHOP_ROOFS: [RoofMaterial, number][] = [['membrane', 3], ['tar', 1.2], ['gravel', 1.5], ['metal', 0.5]];
+/** Subtle colour casts for flat and metal roofs: warm, cool, sand, sage, rust, slate. */
+const FLAT_TINT = [0xffffff, 0xffffff, 0xf1e6d4, 0xe2e9ef, 0xece2cc, 0xdbe3d6, 0xefdcd0, 0xd6dce6];
+const METAL_TINT = [0xffffff, 0xcdd9e6, 0xe9c9b8, 0xcfdcc8, 0xe6e0cc, 0xb9c4cf];
+
+function roofOf(b: Building, rand: () => number): RoofMaterial {
+  if (b.roof) return b.roof;
+  const def = defaultRoof(b.type);
+  if (def === 'terracotta') return def;
+  const list = FLAT_ROOFS[b.type] ?? SHOP_ROOFS;
+  let k = rand() * list.reduce((s, [, w]) => s + w, 0);
+  for (const [m, w] of list) if ((k -= w) <= 0) return m;
+  return list[0][0];
+}
 
 const AWNING: Partial<Record<BuildingType, number>> = {
   minimarket: 0xd8363a,
@@ -78,11 +103,12 @@ export function buildingView(b: Building, art: MapArt): Container {
   view.label = `building:${b.id}`;
   const g = new Graphics();
   const flat = b.poly.flat();
-  const mat = b.roof ?? defaultRoof(b.type);
   const rand = rng(hashStr(b.id));
+  const mat = roofOf(b, rng(hashStr(b.id) ^ 0x9e3779b9));
   const shade = 0.9 + rand() * 0.18;
+  const cast = mat === 'metal' ? METAL_TINT[Math.floor(rand() * METAL_TINT.length)] : mat === 'glass' ? 0xffffff : FLAT_TINT[Math.floor(rand() * FLAT_TINT.length)];
   const tex = art.texture(`tex_roof_${mat}`);
-  const base = mat === 'pastel' ? PASTEL[Math.floor(rand() * PASTEL.length)] : mat === 'terracotta' ? TILE_TINT[Math.floor(rand() * TILE_TINT.length)] : 0xffffff;
+  const base = mat === 'pastel' ? PASTEL[Math.floor(rand() * PASTEL.length)] : mat === 'terracotta' ? TILE_TINT[Math.floor(rand() * TILE_TINT.length)] : cast;
   const roofSprite = b.roofSprite ? art.sprite(b.roofSprite) : undefined;
 
   if (roofSprite) {
@@ -103,7 +129,7 @@ export function buildingView(b: Building, art: MapArt): Container {
         textureSpace: 'global',
         matrix: new Matrix().scale((mat === 'glass' ? 6 : 4) / tex.width, (mat === 'glass' ? 6 : 4) / tex.height),
       });
-    } else g.fill(tint(mat === 'pastel' ? base : ROOF_COLOR[mat], shade));
+    } else g.fill(tint(mat === 'pastel' ? base : mulColor(ROOF_COLOR[mat], cast), shade));
     // parapet / roof edge
     const edge = mat === 'tar' ? 0x8a8c92 : mat === 'glass' ? 0xc8ced6 : mat === 'pastel' ? tint(base, 1.06) : 0xf1efe8;
     g.poly(flat).stroke({ width: mat === 'glass' ? 0.6 : 0.45, color: tint(edge, shade), alignment: 1 });
@@ -348,11 +374,64 @@ const PROP_Z: Partial<Record<Prop['type'], number>> = {
 
 const VEG = new Set<Prop['type']>(['palm', 'tree', 'bush', 'mangrove']);
 
+/** A knocked-over pole, sign, hydrant, bin or mailbox, lying the way it fell (+x). */
+function fallenView(p: Prop, c: Container, fall: number): Container {
+  c.rotation = fall;
+  c.zIndex = Z.GROUND_PROP;
+  const g = new Graphics();
+  c.addChild(g);
+  const pole = (len: number, w: number, color: number, stump: number) => {
+    g.circle(0, 0, stump).fill(0x2b2d31);
+    g.rect(0.25 + 0.15, -w / 2 + 0.15, len, w).fill({ color: 0, alpha: 0.25 });
+    g.rect(0.25, -w / 2, len, w).fill(color);
+  };
+  switch (p.type) {
+    case 'streetlight':
+      pole(5.6, 0.16, 0x50545a, 0.12);
+      g.roundRect(5.6, -0.22, 0.8, 0.44, 0.12).fill(0xb8bcc2);
+      break;
+    case 'traffic_light':
+      pole(4.6, 0.18, 0x3a3d42, 0.15);
+      g.roundRect(4.5, -0.55, 0.55, 1.1, 0.1).fill(0x22252a);
+      for (const k of [-0.32, 0, 0.32]) g.circle(4.78, k, 0.12).fill(0x3a3f45);
+      break;
+    case 'stop_sign':
+      pole(1.9, 0.07, 0x777777, 0.05);
+      g.regularPoly(2.4, 0, 0.36, 8, Math.PI / 8).fill(0xa8242a).stroke({ width: 0.05, color: 0xdddddd });
+      break;
+    case 'power_pole':
+      pole(7.8, 0.2, 0x5a4128, 0.15);
+      g.rect(7.4, -1.1, 0.16, 2.2).fill(0x4a3520);
+      break;
+    case 'parking_light':
+      pole(5, 0.12, 0x50545a, 0.1);
+      g.rect(5, -1.3, 0.12, 2.6).fill(0x50545a);
+      break;
+    case 'mailbox':
+      g.rect(0, -0.05, 0.5, 0.1).fill(0x5a4128);
+      g.roundRect(0.5, -0.25, 0.45, 0.5, 0.12).fill(0x3a3f47).stroke({ width: 0.03, color: 0x111111 });
+      break;
+    case 'hydrant':
+      // the cap gone, the hydrant rolled off its base
+      g.circle(0, 0, 0.16).fill(0x5a5e64);
+      g.circle(0, 0, 0.08).fill(0x1a1c1f);
+      g.roundRect(0.5, -0.17, 0.55, 0.34, 0.1).fill(0xc8352b).stroke({ width: 0.03, color: 0x7a1f19 });
+      break;
+    case 'bin':
+      g.roundRect(0.6, -0.3, 0.75, 0.6, 0.18).fill(0x2f5d3d).stroke({ width: 0.06, color: 0x1d3a26 });
+      for (let i = 0; i < 5; i++) g.circle(1.5 + i * 0.25, ((i * 37) % 7) * 0.08 - 0.25, 0.07).fill(i % 2 ? 0xd8d2c2 : 0x8a7a5a);
+      break;
+  }
+  return c;
+}
+
 export function propView(p: Prop, art: MapArt): Container {
   const c = new Container();
   c.position.set(p.x, p.y);
   c.rotation = p.rot ?? 0;
   c.label = `prop:${p.type}`;
+  const fall = knocked.get(p.id);
+  if (fall !== undefined) return fallenView(p, c, fall);
   const rand = rng(hashStr(p.id));
   const spr = SPRITE_FOR[p.type];
   const tex = spr ? art.sprite(spr[0]) : undefined;
@@ -662,6 +741,12 @@ const LIFEGUARD = [0xe86a92, 0x5bc0c8, 0xf2c14e, 0x8bd17c, 0xf08a4b];
 const UMBRELLA = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a];
 
 export const CAR_PAINTS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0];
+
+/** Multiplies two colours channel by channel. */
+function mulColor(a: number, b: number): number {
+  const ch = (s: number) => Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
 
 function tint(c: number, k: number): number {
   const r = Math.min(255, Math.round(((c >> 16) & 255) * k));

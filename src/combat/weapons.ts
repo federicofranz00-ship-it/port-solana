@@ -37,6 +37,8 @@ export interface WeaponDef {
   tracer: number;
   /** Gunshot sound: pitch and weight. */
   snd: { f: number; body: number; len: number };
+  /** Fitted with a suppressor (mods.ts). */
+  suppressed?: boolean;
 }
 
 const gun = (d: Omit<WeaponDef, 'melee' | 'hold'> & { hold: HoldStyle }): WeaponDef => ({ melee: false, ...d });
