@@ -9,6 +9,7 @@ import { spawnNpc, seatNpc, unseatNpc } from '../game/npc';
 import { makeStorage } from '../inventory/storage';
 import { RoadGraph } from './graph';
 import { Signals } from './signals';
+import { Parking } from './parking';
 
 /**
  * Traffic AI. Cars live in a bubble around the player: they are spawned out of sight on random
@@ -101,6 +102,8 @@ export interface TrafficStats {
 export class Traffic {
   readonly graph: RoadGraph;
   readonly signals: Signals;
+  /** Cars turning into car parks and driveways. */
+  readonly parking: Parking;
   readonly agents = new Map<Entity, Agent>();
   /** Traffic density: 0 = none, 1 = normal, 2 = heavy. */
   density = Number(localStorage.getItem('ps.density') ?? '1');
@@ -118,6 +121,7 @@ export class Traffic {
     const geo = game.map!.geo;
     this.graph = new RoadGraph(geo);
     this.signals = new Signals(geo);
+    this.parking = new Parking(game, this.graph);
     for (const b of geo.busStops) {
       let a = this.stops.get(b.lane);
       if (!a) this.stops.set(b.lane, (a = []));
@@ -310,6 +314,14 @@ export class Traffic {
     a.changeT = 1.5;
   }
 
+  /** The AI lets go of a car stopped at the kerb, so something else can drive it (into a bay). */
+  handOff(e: Entity): void {
+    const a = this.agents.get(e);
+    if (!a) return;
+    a.pull = undefined;
+    this.release(a);
+  }
+
   /** The AI lets go of a car whose driver has left it parked. */
   park(e: Entity): void {
     const a = this.agents.get(e);
@@ -481,6 +493,7 @@ export class Traffic {
   fixed(dt: number): void {
     const { ecs } = this.game;
     this.signals.update(dt);
+    this.parking.update(dt);
     const pp = this.playerPos();
     if (!pp) return;
     const bd = this.game.vehicles!.boarding;

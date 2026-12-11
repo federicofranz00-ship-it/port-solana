@@ -1521,14 +1521,35 @@ export class Peds {
       });
       return;
     }
-    // a private car parks by the kerb and its driver walks off
-    if (Math.random() > 0.35) return;
+    // a private car turns into a car park or a driveway (or parks by the kerb) and its driver
+    // walks off: home, into the shop, or just away
+    if (Math.random() > 0.6) return;
     const cars = tr.near(pp, 70).filter((e) => {
       const v = ecs.req(e, 'vehicle');
       return !v.model.bike && v.model.id !== 'bus' && v.model.id !== 'taxi' && v.model.id !== 'boxtruck' && v.occupants.size === 1;
     });
     const car = cars[Math.floor(Math.random() * cars.length)];
     if (car === undefined) return;
+    const parked = (c: Entity) => {
+      const v = ecs.get(c, 'vehicle');
+      const drv = v?.driver;
+      if (!v || drv === null || drv === undefined || !ecs.get(drv, 'npc')) return;
+      const pd = this.adoptNpc(drv, 'walker');
+      pd.act = 'seated';
+      this.alight(pd, c, 0, () => {
+        tr.park(c);
+        const t = ecs.get(c, 'transform');
+        const door = t ? tr.parking.doorNear([t.x, t.y]) : null;
+        if (!door) return this.headSomewhere(pd);
+        pd.goal = 'going inside';
+        this.goTo(pd, door, () => {
+          pd.act = 'enter';
+          pd.t = 0;
+        });
+      });
+    };
+    if (Math.random() < 0.75 && tr.parking.offer(car, (p, cb) => tr.requestStop(car, p, cb, 10), () => tr.handOff(car), () => tr.resume(car), parked)) return;
+    if (Math.random() > 0.5) return;
     const k = tr.kerbAhead(car, rnd(22, 34));
     if (!k) return;
     tr.requestStop(car, k, (st) => {

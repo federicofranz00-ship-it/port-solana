@@ -7402,6 +7402,274 @@
       "published": {
         "main": "sprites/int_mall_bench.png"
       }
+    },
+    "att_suppressor": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_suppressor_1.png",
+          "files": {
+            "main": "variants/att_suppressor/v1.png"
+          },
+          "size": [
+            85,
+            17
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_suppressor_2.png",
+          "files": {
+            "main": "variants/att_suppressor/v2.png"
+          },
+          "size": [
+            85,
+            16
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/att_suppressor.png"
+      }
+    },
+    "att_scope": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_scope_1.png",
+          "files": {
+            "main": "variants/att_scope/v1.png"
+          },
+          "size": [
+            140,
+            37
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_scope_2.png",
+          "files": {
+            "main": "variants/att_scope/v2.png"
+          },
+          "size": [
+            140,
+            38
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/att_scope.png"
+      }
+    },
+    "att_reddot": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_reddot_1.png",
+          "files": {
+            "main": "variants/att_reddot/v1.png"
+          },
+          "size": [
+            35,
+            65
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_reddot_2.png",
+          "files": {
+            "main": "variants/att_reddot/v2.png"
+          },
+          "size": [
+            35,
+            70
+          ]
+        },
+        {
+          "n": 3,
+          "raw": "att_reddot_1.png",
+          "files": {
+            "main": "variants/att_reddot/v3.png"
+          },
+          "size": [
+            35,
+            30
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "att_reddot_2.png",
+          "files": {
+            "main": "variants/att_reddot/v4.png"
+          },
+          "size": [
+            35,
+            23
+          ]
+        }
+      ],
+      "chosen": 3,
+      "published": {
+        "main": "sprites/att_reddot.png"
+      }
+    },
+    "att_mag_ext": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_mag_ext_1.png",
+          "files": {
+            "main": "variants/att_mag_ext/v1.png"
+          },
+          "size": [
+            21,
+            100
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_mag_ext_2.png",
+          "files": {
+            "main": "variants/att_mag_ext/v2.png"
+          },
+          "size": [
+            21,
+            100
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/att_mag_ext.png"
+      }
+    },
+    "att_mag_rifle": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_mag_rifle_1.png",
+          "files": {
+            "main": "variants/att_mag_rifle/v1.png"
+          },
+          "size": [
+            49,
+            135
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_mag_rifle_2.png",
+          "files": {
+            "main": "variants/att_mag_rifle/v2.png"
+          },
+          "size": [
+            54,
+            135
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/att_mag_rifle.png"
+      }
+    },
+    "att_shell_carrier": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_shell_carrier_1.png",
+          "files": {
+            "main": "variants/att_shell_carrier/v1.png"
+          },
+          "size": [
+            65,
+            26
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_shell_carrier_2.png",
+          "files": {
+            "main": "variants/att_shell_carrier/v2.png"
+          },
+          "size": [
+            65,
+            22
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/att_shell_carrier.png"
+      }
+    },
+    "att_grip": {
+      "pack": "combat",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "att_grip_1.png",
+          "files": {
+            "main": "variants/att_grip/v1.png"
+          },
+          "size": [
+            64,
+            55
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "att_grip_2.png",
+          "files": {
+            "main": "variants/att_grip/v2.png"
+          },
+          "size": [
+            83,
+            55
+          ]
+        },
+        {
+          "n": 3,
+          "raw": "att_grip_1.png",
+          "files": {
+            "main": "variants/att_grip/v3.png"
+          },
+          "size": [
+            29,
+            55
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "att_grip_2.png",
+          "files": {
+            "main": "variants/att_grip/v4.png"
+          },
+          "size": [
+            27,
+            55
+          ]
+        }
+      ],
+      "chosen": 3,
+      "published": {
+        "main": "sprites/att_grip.png"
+      }
     }
   }
 }

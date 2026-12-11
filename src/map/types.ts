@@ -92,7 +92,7 @@ export type Surface =
  * `land` lots are dry land on a map whose ground is water (coast, islands); `water` lots are rivers,
  * canals, lakes and pools drawn over land. Water edges are solid (cars and people stop at them).
  */
-export type LotKind = 'generic' | 'park' | 'parking' | 'gas_station' | 'beach' | 'sea' | 'plaza' | 'yard' | 'land' | 'water' | 'runway' | 'field' | 'golf' | 'container_yard';
+export type LotKind = 'generic' | 'apron' | 'park' | 'parking' | 'gas_station' | 'beach' | 'sea' | 'plaza' | 'yard' | 'land' | 'water' | 'runway' | 'field' | 'golf' | 'container_yard';
 
 export interface Lot {
   id: string;
@@ -218,6 +218,8 @@ export interface Prop {
   to?: Vec;
   /** Boats: which model is moored here. */
   variant?: string;
+  /** Parked car spots: an empty bay (traffic may come and park in it). */
+  vacant?: boolean;
 }
 
 export function emptyMap(name: string): MapData {

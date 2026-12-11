@@ -246,7 +246,8 @@ export function buildMap(data: MapData): MapGeometry {
       const c = centroid(lot.poly);
       shapes.push({ layer: LAYER.LOT, mat: 'sidewalk', pts: lot.poly.map((p) => add(p, mul(norm(sub(p, c)), 0.85))) });
     }
-    for (const pts of tiled(lot.poly)) shapes.push({ layer: LAYER.LOT, mat, pts });
+    // curb cuts: a drive or a car park's mouth paved across the sidewalk, over the kerb
+    for (const pts of tiled(lot.poly)) shapes.push({ layer: lot.kind === 'apron' ? LAYER.CURB : LAYER.LOT, mat, pts });
   }
   for (const lot of data.lots) if (lot.kind === 'parking') shapes.push(...parkingStalls(lot.poly));
   for (const lot of data.lots) if (lot.kind === 'runway') shapes.push(...runwayPaint(lot.poly));

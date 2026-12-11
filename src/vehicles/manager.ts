@@ -119,7 +119,7 @@ export class VehicleManager {
     // parking slots from the map: the lot by the start point shows off the whole roster
     const sp = geo.data.spawn;
     const parked = geo.data.props
-      .filter((p) => p.type === 'parked_car')
+      .filter((p) => p.type === 'parked_car' && !p.vacant)
       .sort((a, b) => Math.hypot(a.x - sp.x, a.y - sp.y) - Math.hypot(b.x - sp.x, b.y - sp.y));
     // stalls fit cars up to ~5.5 m; buses, trucks and bikes go elsewhere. A per-visit offset rotates
     // which models the lot shows, so the whole roster turns up over a few visits.

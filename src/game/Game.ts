@@ -22,6 +22,7 @@ import { addPlayer } from './player';
 import { Minimap } from './minimap';
 import { settings, uiStore } from '../ui/store';
 import { Interactions } from './interact';
+import { Seating } from '../interior/seating';
 import { InteriorManager } from '../interior/manager';
 import { VehicleManager } from '../vehicles/manager';
 import { npcSystem } from './npc';
@@ -67,6 +68,8 @@ export class Game {
   /** The carried inventory (for the console and tests). */
   readonly inventory = inventory;
   readonly interactions = new Interactions();
+  /** The player sitting on furniture indoors. */
+  readonly seating = new Seating(this);
   /** Ground or deck, per car and person. */
   readonly levels: Levels = new Levels(this);
   debugDraw!: PhysicsDebugDraw;
@@ -149,6 +152,7 @@ export class Game {
     const dt = rawDt * (this.combat?.timeScale ?? 1);
     this.frame++;
     playerControlSystem(this, dt);
+    this.seating.fixed();
     this.peds?.fixed(dt);
     npcSystem(this, dt);
     this.traffic?.fixed(dt);
@@ -206,6 +210,7 @@ export class Game {
       this.crime?.update(dt);
       this.economy?.update(dt);
     }
+    if (!this.paused && !this.minimap?.bigOpen) this.seating.update();
     this.interactions.update(this.input, dt, !this.paused);
     this.levels.update();
     renderSyncSystem(this, this.paused ? 1 : alpha);

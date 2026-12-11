@@ -28,17 +28,46 @@ const COLORS: Record<string, string> = {
   barrier: '#8f8a80',
 };
 
-const BUILDING: Partial<Record<Building['type'], string>> = {
-  gunshop: '#c0563b',
-  minimarket: '#d39a2e',
-  gas_store: '#d39a2e',
-  police: '#3b6fc0',
-  clinic: '#d8d8d8',
-  bank: '#3a9a5a',
-  jewelry: '#c9a43a',
-  mall: '#b07ad0',
-  nightclub: '#9a3ab0',
-};
+/** Every kind of building has its own colour, grouped by family (legend on the full map). */
+const LEGEND: [string, [Building['type'], string, string][]][] = [
+  ['Homes', [['house', '#cdbfa6', 'House'], ['apartment', '#a99579', 'Apartments']]],
+  ['Shops', [['store', '#e6a24f', 'Store'], ['minimarket', '#d98424', 'Minimarket'], ['gas_store', '#f07a2a', 'Gas station'], ['electronics', '#eec24b', 'Electronics'], ['laundromat', '#c8a777', 'Laundromat'], ['barber', '#d98f74', 'Barber'], ['mall', '#c98ae0', 'Mall']]],
+  ['Food & night', [['restaurant', '#df6a5c', 'Restaurant'], ['fastfood', '#f0503e', 'Fast food'], ['bar', '#c44874', 'Bar'], ['nightclub', '#9b3fc0', 'Nightclub']]],
+  ['Money', [['bank', '#33aa62', 'Bank'], ['jewelry', '#ead03c', 'Jeweller'], ['gunshop', '#a82c22', 'Gun shop']]],
+  ['Services', [['police', '#3566d6', 'Police'], ['clinic', '#f2eef4', 'Clinic'], ['pharmacy', '#4fc2a2', 'Pharmacy'], ['gym', '#45a6e0', 'Gym']]],
+  ['Stay', [['hotel', '#7d8fe0', 'Hotel'], ['motel', '#a69ad6', 'Motel']]],
+  ['Work', [['office', '#87a6bf', 'Office'], ['warehouse', '#6f6c68', 'Warehouse'], ['workshop', '#8d7a62', 'Workshop'], ['garage', '#9e9180', 'Garage']]],
+];
+const BUILDING: Partial<Record<Building['type'], string>> = Object.fromEntries(LEGEND.flatMap(([, l]) => l.map(([t, c]) => [t, c])));
+
+/** The colour key, top-left of the full map. */
+function drawLegend(ctx: CanvasRenderingContext2D, s: number): void {
+  const row = 15 * s, pad = 10 * s, colW = 118 * s;
+  const cols = [LEGEND.slice(0, 3), LEGEND.slice(3)];
+  const rows = Math.max(...cols.map((c) => c.reduce((n, [, l]) => n + l.length + 1, 0)));
+  ctx.fillStyle = 'rgba(12,14,18,0.82)';
+  ctx.fillRect(pad, pad, colW * 2 + pad * 2, rows * row + pad * 2);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  cols.forEach((col, ci) => {
+    let y = pad * 2 + row / 2 - 2 * s;
+    const x = pad * 2 + ci * colW;
+    for (const [head, list] of col) {
+      ctx.font = `600 ${10.5 * s}px system-ui, sans-serif`;
+      ctx.fillStyle = '#8f96a3';
+      ctx.fillText(head.toUpperCase(), x, y);
+      y += row;
+      ctx.font = `${12 * s}px system-ui, sans-serif`;
+      for (const [, c, name] of list) {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y - 5 * s, 11 * s, 10 * s);
+        ctx.fillStyle = '#d8dce3';
+        ctx.fillText(name, x + 17 * s, y);
+        y += row;
+      }
+    }
+  });
+}
 
 /** Overview pixels per meter (the whole map is pre-rendered once). */
 const MAP_PPM = 0.32;
@@ -268,7 +297,9 @@ export class Minimap {
     const toS = (p: Vec): Vec => [f.ox + p[0] * f.k, f.oy + p[1] * f.k];
     if (this.waypoint) drawPin(ctx, toS(this.waypoint), this.dpr * 1.3);
     drawArrow(ctx, toS(this.player), this.facing, 8 * this.dpr);
+    drawLegend(ctx, this.dpr);
     ctx.font = `${13 * this.dpr}px system-ui, sans-serif`;
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#c8ccd4';
     ctx.textAlign = 'center';
     ctx.fillText('Click to set a waypoint  ·  double-click to teleport  ·  right-click or click the pin to clear  ·  scroll to zoom, drag to move  ·  M or Esc to close', cv.width / 2, cv.height - 16 * this.dpr);
@@ -291,7 +322,8 @@ export class Minimap {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const m of this.markers) {
-      if (m.big && !big) continue;
+      // (ATMs: only once zoomed in, or they bury the map)
+      if (m.big && (!big || k < 0.8)) continue;
       ctx.beginPath();
       ctx.arc(m.p[0], m.p[1], m.big ? r * 0.75 : r, 0, Math.PI * 2);
       ctx.fillStyle = m.color;

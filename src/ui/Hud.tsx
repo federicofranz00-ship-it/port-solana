@@ -10,15 +10,19 @@ export function Vitals({ c }: { c: CombatHud }) {
       <div class="vit-weapon">
         {c.weapon !== 'fists' && <img src={`${BASE}assets/sprites/itm_${c.weapon}.png`} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />}
         <span class="vit-name">{c.name}</span>
-        {c.mods?.map((m) => (
-          <img key={m} class="vit-mod" title={m} src={`${BASE}assets/sprites/${m}.png`} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-        ))}
         {c.mag >= 0 && (
           <span class={`vit-ammo ${c.mag === 0 ? 'empty' : ''}`}>
             <b>{c.mag}</b> / {c.reserve}
           </span>
         )}
       </div>
+      {!!c.mods?.length && (
+        <div class="vit-mods">
+          {c.mods.map((m) => (
+            <img key={m} title={m} src={`${BASE}assets/sprites/${m}.png`} onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
+          ))}
+        </div>
+      )}
       {c.reload >= 0 && (
         <div class="vit-reload">
           <i style={{ width: `${c.reload * 100}%` }} />

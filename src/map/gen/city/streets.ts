@@ -1275,10 +1275,16 @@ export function buildNet(seed: number, g: Geography, areas: Areas): Net {
     }
     for (const k in why) delete why[k];
   }
-  // cul-de-sacs into some of the big suburban blocks (the block stays whole round it)
+  // cul-de-sacs into some of the big suburban blocks (the block stays whole round it), and into
+  // any block of any district left far too big to cut (so its middle is not an empty field)
   for (const b of done) {
     const d = b.reserved ? null : districtAt(centroid(b.pts));
-    if (!d?.culs || rand() > d.culs || blockArea(b) < 1.2 * d.long * d.short) continue;
+    if (!d) continue;
+    const roll = d.culs ? rand() : 1;
+    const huge = blockArea(b) > 2.2 * d.long * d.short;
+    if (!huge && (!d.culs || roll > d.culs || blockArea(b) < 1.2 * d.long * d.short)) continue;
+    const mine: [Vec, Vec][] = [];
+    for (let pass = 0; pass < (huge ? (blockArea(b) > 5 * d.long * d.short ? 3 : 2) : 1); pass++) {
     const R = b.pts, n = R.length;
     const cum: number[] = [0];
     for (let i = 0; i < n; i++) cum.push(cum[i] + dist(R[i], R[(i + 1) % n]));
@@ -1299,15 +1305,19 @@ export function buildNet(seed: number, g: Geography, areas: Areas): Net {
       if (len < 70) continue;
       const q = add(p, mul(nrm, len));
       if (ringDist(b, q) < 40) continue;
+      // well clear of this block's other dead ends
+      if (mine.some(([a, c]) => segDist(q, a, c) < 90 || segDist(p, a, c) < 90 || segDist(a, p, q) < 90 || segDist(c, p, q) < 90)) continue;
       let blocked = false;
       for (let k = 4; k < len && !blocked; k += 8) blocked = noStreets.contains(add(p, mul(nrm, k)));
       if (blocked) continue;
       const score = Math.min(cd, 150) + len * 0.3;
       if (!best || score > best.score) best = { p, q, score, e, nrm };
     }
-    if (!best) continue;
-    lines.push({ id: lines.length, pts: [best.p, best.q], attr: A.lane });
+    if (!best) break;
+    lines.push({ id: lines.length, pts: [best.p, best.q], attr: d.lanes || d.organic ? A.lane : A.street });
     J.add(best.p, [best.e, mul(best.e, -1), best.nrm]);
+    mine.push([best.p, best.q]);
+    }
   }
   // service alleys through some of the denser blocks
   const final: Block[] = [];

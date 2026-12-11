@@ -189,7 +189,23 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     const Lr = dist(p0, p1), D = dist(p0, p3);
     if (D < 11) return;
     for (const [base, inward] of [[p0, across], [p3, mul(across, -1)]] as [Vec, Vec][])
-      for (let s = 2.8; s <= Lr - 1.5; s += 2.6) if (rand() < chance) prop('parked_car', add(add(base, mul(along, s)), mul(inward, 2.5)), Math.atan2(inward[1], inward[0]));
+      for (let s = 2.8; s <= Lr - 1.5; s += 2.6) {
+        const full = rand() < chance;
+        prop('parked_car', add(add(base, mul(along, s)), mul(inward, 2.5)), Math.atan2(inward[1], inward[0]), full ? {} : { vacant: true });
+      }
+  };
+
+  /** A curb cut: the mouth of a drive or car park paved across the sidewalk at road line L. */
+  const apron = (L: L, mouth: Vec, side: 1 | -1, hw: number, surface: Lot['surface']) => {
+    if (L.up) return;
+    const s = L.line.project(mouth).s;
+    const rw = L.half - L.r.sidewalk;
+    const pts: Vec[] = [];
+    for (const [ss, o] of [[s - hw, rw - 0.1], [s + hw, rw - 0.1], [s + hw, L.half + 0.15], [s - hw, L.half + 0.15]] as const) {
+      const q = L.line.at(Math.max(0, Math.min(L.line.length, ss)));
+      pts.push(add(q.p, mul(right(q.t), side * o)));
+    }
+    addLot(pts, 'apron', surface, false);
   };
 
   // --- big special areas ------------------------------------------------------------------------------
@@ -354,6 +370,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           const fr = frontRect(L, s, side, w, dd, 0.5);
           if (s + w < L.line.length - 4 && !blocked(fr.poly, 0.3)) {
             addLot(fr.poly, 'parking', 'parking');
+            apron(L, L.line.at(s + w / 2).p, side, 3.2, 'asphalt');
             parkCars(fr.poly, 0.6);
             lotLights(fr, w, dd);
             s += w + 2;
@@ -367,6 +384,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           if (s + W2 < L.line.length - 4 && !blocked(whole.poly, 0.4)) {
             const lot = frontRect(L, s, side, W2, lotD, 0.5);
             addLot(lot.poly, 'parking', 'parking', false);
+            for (const k of W2 > 40 ? [0.2, 0.8] : [0.5]) apron(L, L.line.at(s + W2 * k).p, side, 3.2, 'asphalt');
             parkCars(lot.poly, 0.45);
             lotLights(lot, W2, lotD);
             const kinds: BuildingType[] = ['store', 'store', 'restaurant', 'store', 'bar', 'fastfood', 'pharmacy', 'laundromat', 'barber', 'gym', 'fastfood', 'electronics'];
@@ -419,10 +437,23 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
             const [g0, g1] = fp.garage;
             const dw = lrect([Math.min(g0[0], g1[0]) - 0.3, -d.set + 0.05, Math.max(g0[0], g1[0]) + 0.3, g0[1]]);
             addLot(dw, 'generic', 'concrete');
-            if (rand() < 0.45) {
-              const mid = toW([(g0[0] + g1[0]) / 2, g0[1] - 3]);
-              const ang = Math.atan2(r.n[1], r.n[0]);
-              prop('parked_car', mid, ang);
+            apron(L, toW([(g0[0] + g1[0]) / 2, -d.set]), side, Math.abs(g1[0] - g0[0]) / 2 + 0.6, 'concrete');
+            const mid = toW([(g0[0] + g1[0]) / 2, g0[1] - 3]);
+            prop('parked_car', mid, Math.atan2(r.n[1], r.n[0]), rand() < 0.45 ? {} : { vacant: true });
+          }
+          // no garage: a concrete drive down the side of the house, usually with the car on it
+          let driveU: number | undefined;
+          if (t === 'house' && !fp.garage && !FARM.has(z) && rand() < 0.8) {
+            const v1 = Math.min(dd * 0.5, dd - 1.5);
+            for (const [a, b2] of [[w + 0.5, w + 3.5], [-3.5, -0.5]] as const) {
+              const dw = lrect([a, -d.set + 0.05, b2, v1]);
+              // (tested from just inside the sidewalk's edge: the road's own clearance ends there)
+              if (blocked(lrect([a, -d.set + 0.7, b2, v1]), 0.2)) continue;
+              addLot(dw, 'generic', 'concrete');
+              driveU = (a + b2) / 2;
+              apron(L, toW([driveU, -d.set]), side, 2, 'concrete');
+              prop('parked_car', toW([driveU, v1 - 2.7]), Math.atan2(r.n[1], r.n[0]), rand() < 0.72 ? {} : { vacant: true });
+              break;
             }
           }
           if (fp.court && t === 'motel') {
@@ -438,7 +469,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
             const m = 1.6;
             if (c[2] - c[0] > 5 && c[3] - c[1] > 5) addLot(lrect([c[0] + m, c[1] + m, c[2] - m, c[3] - m]), 'water', 'water', false);
           }
-          dressBuilding(L, r, w, dd, d.set, fp, toW, bld, t, z);
+          dressBuilding(L, r, w, dd, d.set, fp, toW, bld, t, z, driveU);
           // back yard: a pool, trees
           const pool = POOL_ZONES[z] ?? 0;
           if (t === 'house' && !fp.court && rand() < pool) {
@@ -605,7 +636,8 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
               if (rand() < 0.6) dress.push({ type: ind || t === 'garage' || t === 'workshop' ? 'dumpster' : 'wheelie_bins', p: toW([w + 1.3, d * 0.5]), rot: Math.atan2(fr.t[1], fr.t[0]) + Math.PI / 2, r: 1.1 });
               if ((t === 'garage' || t === 'workshop') && rand() < 0.5) prop('parked_car', add(door, mul(fr.n, -3.5)), Math.atan2(fr.n[1], fr.n[0]));
             }
-            addLot(path, 'generic', 'concrete');
+            addLot(path, 'generic', t === 'lot' ? 'asphalt' : 'concrete');
+            if (t === 'lot') apron(L, add(door, mul(fr.n, -(back + 0.5))), side, halfW + 0.8, 'asphalt');
             done = true;
           }
           s += done ? w + 2 + rand() * 4 : 10;
@@ -615,7 +647,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   }
 
   /** Yard, street and work-yard props for one building, by district. */
-  function dressBuilding(L: L, fr: ReturnType<typeof frontRect>, w: number, dd: number, set: number, fp: Footprint, toW: (q: Vec) => Vec, b: Building, t: BuildingType, z: Z): void {
+  function dressBuilding(L: L, fr: ReturnType<typeof frontRect>, w: number, dd: number, set: number, fp: Footprint, toW: (q: Vec) => Vec, b: Building, t: BuildingType, z: Z, driveU?: number): void {
     const at = (u: number, v: number) => toW([u, v]);
     const ang = Math.atan2(fr.t[1], fr.t[0]), angIn = Math.atan2(fr.n[1], fr.n[0]);
     const D = (type: Prop['type'], u: number, v: number, rot: number, rad: number, more: Partial<Dress> = {}) => dress.push({ type, p: at(u, v), rot, r: rad, ...more });
@@ -640,7 +672,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       }
       if (rand() < 0.55) D('mailbox', rand() < 0.5 ? 0.9 : w - 0.9, -set + 0.6, angIn, 0.3);
       if (rand() < 0.6) {
-        const gr = fp.garage ? Math.max(fp.garage[0][0], fp.garage[1][0]) > w / 2 : rand() < 0.5;
+        const gr = fp.garage ? Math.max(fp.garage[0][0], fp.garage[1][0]) > w / 2 : driveU !== undefined ? driveU < 0 : rand() < 0.5;
         D('wheelie_bins', gr ? w + 0.9 : -0.9, fp.garage ? 1.2 : dd * 0.3, ang, 0.8);
       }
       for (let u = 1.2; u < w - 1; u += 2.2 + rand() * 1.2) {
@@ -654,6 +686,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
         const du = dot2(sub(door, at(0, 0)), fr.t);
         gaps.push([du - 1.6, du + 1.6]);
         if (fp.garage) gaps.push([Math.min(fp.garage[0][0], fp.garage[1][0]) - 0.6, Math.max(fp.garage[0][0], fp.garage[1][0]) + 0.6]);
+        if (driveU !== undefined) gaps.push([driveU - 2, driveU + 2]);
         if (fountain) gaps.push([w / 2 - 2.5, w / 2 + 2.5]);
         let u0 = -1.4;
         for (const [a, b2] of gaps.sort((x, y) => x[0] - y[0])) {
