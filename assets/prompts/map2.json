@@ -1,0 +1,345 @@
+{
+  "pack": "map2",
+  "notes": "Map polish pass: ground variety, decals, plants, coast, street life, port and rooftops.",
+  "assets": [
+    {
+      "id": "tex_asphalt_old",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 10 m by 10 m area of old weathered dark grey asphalt, as in a back lot or worn parking area: fine aggregate, a few thin hairline cracks, faint darker oil drips and lighter sun-faded patches, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 10
+      }
+    },
+    {
+      "id": "tex_pavers",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 6 m by 6 m area of warm terracotta-red clay brick pavers laid in a herringbone pattern, as on a Florida shopping street plaza: slightly varied brick colours, thin sandy joints, light wear, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 6
+      }
+    },
+    {
+      "id": "tex_gravel",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "An 8 m by 8 m area of compacted light grey and beige crushed gravel, as in a storage yard: small angular stones, a few darker damp spots and faint tyre-flattened areas, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "tex_slab",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 12 m by 12 m area of weathered pale industrial concrete, as in a truck yard: rough worn surface, dark oil stains, rust streaks, tyre scuffs and patched areas, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 12
+      }
+    },
+    {
+      "id": "tex_boardwalk",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "A 6 m by 6 m area of a weathered wooden beach boardwalk: long sun-bleached grey-brown hardwood planks all running the same direction with thin gaps, a few darker boards and nail heads, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 6
+      }
+    },
+    {
+      "id": "tex_wetsand",
+      "kind": "texture",
+      "photo": true,
+      "aspect": "1:1",
+      "prompt": "An 8 m by 8 m area of damp beach sand near the waterline: smooth darker tan sand with faint shallow ripple marks and a few small shell fragments, even coverage. No seams, no grid of joints, no straight lines crossing the whole image, no objects standing up.",
+      "post": {
+        "tileMeters": 8
+      }
+    },
+    {
+      "id": "dec_oil",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A dark oil stain on pavement, irregular soft-edged blotch with a faint rainbow sheen at the edges. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "dec_crack",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A long branching crack in grey asphalt pavement, thin dark lines with a few small chipped edges. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2.4
+      }
+    },
+    {
+      "id": "dec_manhole",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A round cast-iron manhole cover set in the road, dark grey metal with a raised grid pattern and a thin ring of worn asphalt around it. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 0.9
+      }
+    },
+    {
+      "id": "dec_drain",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A rectangular cast-iron storm drain grate at the edge of a road, dark metal bars with a grimy rim. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1
+      }
+    },
+    {
+      "id": "dec_puddle",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A shallow rain puddle on pavement, irregular shape, dark reflective water with soft edges and a faint sky-blue sheen. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2.2
+      }
+    },
+    {
+      "id": "dec_leaves",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A loose scatter of dry fallen leaves and small twigs, brown, yellow and faded green, with gaps between them. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "dec_skid",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "Two parallel black tyre skid marks curving slightly, soft-edged rubber streaks. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 4
+      }
+    },
+    {
+      "id": "dec_patch",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A rectangular patch of newer darker asphalt filled into older pavement, with a thin sealed black edge. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2.6
+      }
+    },
+    {
+      "id": "veg_royal_palm",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A tall royal palm tree crown: a dense round star of long feathery bright green fronds radiating from a small center, a few drooping older fronds. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 7
+      }
+    },
+    {
+      "id": "veg_coconut_palm",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A coconut palm tree crown: long arching feathery fronds in an uneven star, a cluster of green and brown coconuts at the center. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 7
+      }
+    },
+    {
+      "id": "veg_sabal_palm",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A sabal palmetto palm crown: a compact round head of stiff fan-shaped dark green leaves. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 4.5
+      }
+    },
+    {
+      "id": "veg_banyan",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A huge banyan tree canopy: a wide irregular dome of dense small dark green leaves with deep shadowy gaps and a few lighter sunlit clusters. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 14
+      }
+    },
+    {
+      "id": "veg_oak",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A southern live oak tree canopy: a broad irregular spreading crown of small olive-green leaves with clumps and darker gaps, a few wisps of grey hanging moss. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 10
+      }
+    },
+    {
+      "id": "veg_seagrape",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A sea grape shrub: a rounded clump of large round leathery leaves, green with some reddish veins, a few bunches of small green grapes. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 3.5
+      }
+    },
+    {
+      "id": "veg_bougainvillea",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A bougainvillea bush covered in vivid magenta-pink papery flowers over dark green leaves, rounded irregular shape. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2.8
+      }
+    },
+    {
+      "id": "veg_hibiscus",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A hibiscus shrub: a rounded clump of glossy dark green leaves dotted with large red and orange hibiscus flowers. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2.2
+      }
+    },
+    {
+      "id": "veg_croton",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A croton shrub: a compact clump of glossy leaves striped in yellow, orange, red and green. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.6
+      }
+    },
+    {
+      "id": "veg_dune_grass",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A tuft of coastal dune grass (sea oats): thin pale green and straw-colored blades fanning out with a few seed heads. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "prop_tree_grate",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A square cast-iron tree grate set into a sidewalk with a small young tree trunk and soil at its center, radial slots in the dark metal. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 2
+      }
+    },
+    {
+      "id": "prop_volleyball",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A beach volleyball court on sand: a rectangle of blue boundary ropes on raked sand with a net stretched across the middle between two poles. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 16
+      }
+    },
+    {
+      "id": "prop_towel",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A colorful striped beach towel lying flat on sand, with a pair of flip-flops and a sun hat on it. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.8
+      }
+    },
+    {
+      "id": "prop_beach_kiosk",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A small beach snack kiosk roof: a square thatched palm-leaf roof with a peak at the center. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 4.5
+      }
+    },
+    {
+      "id": "prop_beach_shower",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "An outdoor beach rinse shower: a short steel post with a shower head on a small square wooden platform with a drain. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "prop_awning",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A striped fabric shop awning projecting from a building, turquoise and white stripes with a scalloped front edge. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 5
+      }
+    },
+    {
+      "id": "prop_newsbox",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A pair of metal newspaper vending boxes side by side, one blue and one red. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 0.6
+      }
+    },
+    {
+      "id": "prop_bollard",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A short black cast-iron mooring bollard on a dock, round cap with a rope looped around it. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 0.4
+      }
+    },
+    {
+      "id": "prop_crane",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A huge port container gantry crane: a long steel boom reaching out over the image, painted red and white girders, a machinery house on top and a trolley on the boom. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 40
+      }
+    },
+    {
+      "id": "prop_trailer",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A semi-truck cargo trailer without a tractor: a long white box trailer with a corrugated roof, rear doors at one end and the kingpin plate at the other. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 13.6
+      }
+    },
+    {
+      "id": "prop_water_tank",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A round rooftop water tank: weathered wooden staves bound with steel hoops and a conical shingled lid. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 3
+      }
+    },
+    {
+      "id": "prop_dish",
+      "kind": "sprite",
+      "aspect": "1:1",
+      "prompt": "A white satellite dish on a small roof mount, round dish with a feed arm. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 1.2
+      }
+    },
+    {
+      "id": "bld_stadium_roof",
+      "kind": "sprite",
+      "aspect": "16:9",
+      "prompt": "A large modern sports stadium seen from straight above: an oval bowl of tiered seats in teal and white around a bright green football field with white lines, a white fabric canopy roof ring around the top edge of the seats. Seen exactly from directly above; only the top is visible.",
+      "post": {
+        "widthMeters": 220
+      }
+    }
+  ]
+}

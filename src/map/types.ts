@@ -16,6 +16,8 @@ export interface MapData {
   /** Ground surface outside lots, roads and buildings. */
   ground: Surface;
   spawn: { x: number; y: number };
+  /** Neighbourhood names for the full map. */
+  labels?: { name: string; x: number; y: number }[];
   nodes: MapNode[];
   roads: Road[];
   lots: Lot[];
@@ -86,7 +88,21 @@ export type Surface =
   | 'mangrove'
   | 'crops'
   | 'shallows'
-  | 'shoal';
+  | 'shoal'
+  /** Clay brick pavers (plazas, shop-street patios). */
+  | 'pavers'
+  /** Crushed gravel (storage and contractor yards). */
+  | 'gravel'
+  /** Worn industrial concrete (truck yards). */
+  | 'slab'
+  /** Old cracked asphalt (service yards behind buildings). */
+  | 'asphalt_old'
+  /** Wooden beach boardwalk. */
+  | 'boardwalk'
+  /** Damp sand along the waterline. */
+  | 'wetsand'
+  /** Surf foam along a beach's waterline (drawn on the water). */
+  | 'foam';
 
 /**
  * `land` lots are dry land on a map whose ground is water (coast, islands); `water` lots are rivers,
@@ -202,7 +218,11 @@ export type PropType =
   | 'power_pole'
   | 'mailbox'
   | 'trampoline'
-  | 'parking_light';
+  | 'parking_light'
+  /** Flat ground marking (oil stain, crack, manhole, drain, puddle, leaves, skid, patch); `sp` names it. */
+  | 'decal'
+  /** Small street and yard extras drawn from a sprite; `sp` names it (tree_grate, awning, newsbox, bollard, trailer, water_tank, dish, towel, volleyball, beach_kiosk, beach_shower, crane). */
+  | 'extra';
 
 export interface Prop {
   id: string;
@@ -211,6 +231,8 @@ export interface Prop {
   y: number;
   /** Radians; 0 faces +x. */
   rot?: number;
+  /** Species or sprite name for trees, bushes, decals and extras (e.g. 'royal_palm', 'oil'). */
+  sp?: string;
   /** Footprint for sized props (canopy, parked car), meters. */
   w?: number;
   h?: number;

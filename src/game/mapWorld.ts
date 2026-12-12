@@ -223,12 +223,19 @@ const RADIUS: Partial<Record<Prop['type'], number>> = {
 };
 
 const BOXED = new Set<Prop['type']>(['bench', 'gas_pump', 'bus_stop', 'container', 'lifeguard_tower', 'road_closed', 'dumpster', 'food_truck', 'tractor', 'forklift', 'crates', 'pallets', 'shed', 'bike_rack']);
-const hasCollider = (p: Prop) => !!RADIUS[p.type] || BOXED.has(p.type);
+/** Extras that stand in the way: [w, h] box, or a radius. */
+const EXTRA_SOLID: Record<string, [number, number] | number> = { trailer: [13.6, 2.6], newsbox: [0.6, 0.45], bollard: 0.2, tree_grate: 0.25, beach_kiosk: 2.1, beach_shower: 0.15 };
+const hasCollider = (p: Prop) => !!RADIUS[p.type] || BOXED.has(p.type) || (p.type === 'extra' && !!EXTRA_SOLID[p.sp ?? '']);
 
 function addPropCollider(game: Game, p: Prop): Body | null {
   const r = RADIUS[p.type];
   if (r) return game.physics.staticCircle(p.x, p.y, r, { kind: 'prop', id: p.id });
   const box = (w: number, h: number) => game.physics.staticPolygon(rectPoly([p.x, p.y], w, h, p.rot ?? 0), { kind: 'prop', id: p.id });
+  if (p.type === 'extra') {
+    const e = EXTRA_SOLID[p.sp ?? ''];
+    if (typeof e === 'number') return game.physics.staticCircle(p.x, p.y, e, { kind: 'prop', id: p.id });
+    return e ? box(...e) : null;
+  }
   if (p.type === 'bench') return box(1.7, 0.5);
   if (p.type === 'gas_pump') return box(2.4, 0.9);
   if (p.type === 'bus_stop') return box(4.2, 1.5);

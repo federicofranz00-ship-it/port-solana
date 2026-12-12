@@ -101,6 +101,12 @@ export function generateCity(seed = 11, opts: CityOptions = {}): MapData & { net
   // farmland: a field in each farm block, crops or bare earth
   const wide = (p: Vec[]) => (2 * Math.abs(polyArea(p))) / p.reduce((s, q, i) => s + dist(q, p[(i + 1) % p.length]), 0) > 70;
   for (const b of net.blocks) if (b.zone === 'farm' && !b.reserved && wide(b.pts)) lot('field', fbm(b.pts[0][0] / 90, b.pts[0][1] / 90, 3) > 0.05 ? 'dirt' : 'crops', b.pts);
+  // the countryside west of town: fields in most of its blocks, pasture between
+  for (const b of net.blocks) {
+    if (b.zone !== 'rural' || b.reserved || !wide(b.pts)) continue;
+    const n = fbm(b.pts[0][0] / 140, b.pts[0][1] / 140, 5);
+    if (n > -0.15) lot('field', n > 0.25 ? 'dirt' : 'crops', b.pts);
+  }
   // the dense districts are paved from street to street (the suburbs keep their lawns)
   const PAVED: Record<string, Lot['surface']> = { downtown: 'concrete', financial: 'concrete', midtown: 'concrete', havana: 'concrete', deco: 'concrete', mixed: 'concrete', industrial: 'concrete' };
   for (const b of net.blocks) if (b.zone && PAVED[b.zone] && !b.reserved && b.tags.some((t) => t.k === 'road')) lot('generic', PAVED[b.zone], b.pts);
@@ -115,7 +121,7 @@ export function generateCity(seed = 11, opts: CityOptions = {}): MapData & { net
   lot('park', 'grass', g.promenade);
   lot('park', 'grass', g.tipPark);
   const prom = g.barrier.eastS.filter((p) => p[1] >= OCEAN_DRIVE.y0 && p[1] <= OCEAN_DRIVE.y1);
-  lot('plaza', 'plaza', [...prom.map(([x, y]) => [x - BEACH_W + 3, y] as Vec), ...prom.map(([x, y]) => [x - BEACH_W - 7, y] as Vec).reverse()]);
+  lot('plaza', 'boardwalk', [...prom.map(([x, y]) => [x - BEACH_W + 3, y] as Vec), ...prom.map(([x, y]) => [x - BEACH_W - 7, y] as Vec).reverse()]);
   for (const b of g.beaches) lot('beach', 'sand', b);
   lot('plaza', 'concrete', STADIUM);
   if (opts.streetsOnly) lot('runway', 'asphalt', AIRPORT);
@@ -128,13 +134,21 @@ export function generateCity(seed = 11, opts: CityOptions = {}): MapData & { net
     bounds: { ...WORLD },
     ground: 'water',
     spawn: { x: net.spawnHint[0], y: net.spawnHint[1] },
+    // placeholder neighbourhood names (to be renamed)
+    labels: [
+      ['Downtown', 3250, 3150], ['Financial District', 3480, 3640], ['Midtown', 3150, 2300], ['Arts Quarter', 3250, 1750], ['Northside', 3100, 1000],
+      ['Uptown', 2750, 300], ['Warehouse Row', 2350, 1650], ['Westside', 1250, 1650], ['Calle Vieja', 2450, 3500], ['Stadium District', 1490, 2700],
+      ['Rail Yards', 2050, 2150], ['South Works', 1100, 4050], ['Cypress Hills', 1300, 550], ['Coral Gardens', 2000, 4850], ['Mango Grove', 2950, 4600],
+      ['Bayside Estates', 3000, 5250], ['Sawgrass', 900, 4900], ['Sunridge', 1250, 5550], ['Willow Park', 2250, 5700], ['Deco Beach', 4950, 3900],
+      ['Resort Strip', 4950, 2000], ['Condo Row', 4950, 500], ['Marsh Flats', 300, 3000],
+    ].map(([name, x, y]) => ({ name: name as string, x: x as number, y: y as number })),
     nodes: net.nodes,
     roads: net.roads,
     lots,
     buildings: [],
     props: [],
   };
-  if (!opts.streetsOnly) populate(data, net, seed, { airport: AIRPORT, golf: GOLF, parks: PARKS, islands: g.islands });
+  if (!opts.streetsOnly) populate(data, net, seed, { airport: AIRPORT, golf: GOLF, parks: PARKS, islands: g.islands, stadium: STADIUM });
   return Object.assign(data, { net });
 }
 

@@ -1,0 +1,205 @@
+{
+ "frames": {
+  "prop_crane": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 2000,
+    "h": 523
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 2000,
+    "h": 523
+   },
+   "sourceSize": {
+    "w": 2000,
+    "h": 523
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_royal_palm": {
+   "frame": {
+    "x": 2,
+    "y": 529,
+    "w": 448,
+    "h": 453
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 448,
+    "h": 453
+   },
+   "sourceSize": {
+    "w": 448,
+    "h": 453
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_tree": {
+   "frame": {
+    "x": 454,
+    "y": 529,
+    "w": 448,
+    "h": 451
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 448,
+    "h": 451
+   },
+   "sourceSize": {
+    "w": 448,
+    "h": 451
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_cargo_body": {
+   "frame": {
+    "x": 2,
+    "y": 986,
+    "w": 1920,
+    "h": 438
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 438
+   },
+   "sourceSize": {
+    "w": 1920,
+    "h": 438
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_coconut_palm": {
+   "frame": {
+    "x": 906,
+    "y": 529,
+    "w": 448,
+    "h": 436
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 448,
+    "h": 436
+   },
+   "sourceSize": {
+    "w": 448,
+    "h": 436
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_ferry_body": {
+   "frame": {
+    "x": 2,
+    "y": 1428,
+    "w": 1536,
+    "h": 392
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1536,
+    "h": 392
+   },
+   "sourceSize": {
+    "w": 1536,
+    "h": 392
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "prop_fountain": {
+   "frame": {
+    "x": 1358,
+    "y": 529,
+    "w": 384,
+    "h": 385
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 385
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 385
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veg_mangrove": {
+   "frame": {
+    "x": 1542,
+    "y": 1428,
+    "w": 384,
+    "h": 383
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 384,
+    "h": 383
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 383
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  }
+ },
+ "meta": {
+  "image": "atlas-3.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 2048
+  },
+  "scale": 1
+ }
+}

@@ -34,6 +34,12 @@ const MAT: Record<string, number> = {
   pool: 5,
   lake: 5,
   barrier: 1,
+  pavers: 1,
+  slab: 1,
+  boardwalk: 1,
+  asphalt_old: 0,
+  gravel: 3,
+  wetsand: 4,
 };
 
 /** Tiles of TILE x TILE metres are rasterised at 1 m the first time a wheel touches them. */

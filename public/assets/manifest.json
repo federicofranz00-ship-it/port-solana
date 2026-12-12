@@ -8195,6 +8195,1224 @@
         "main": "sprites/veh_mirage_body.png",
         "paint": "sprites/veh_mirage_body__paint.png"
       }
+    },
+    "tex_asphalt_old": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_asphalt_old_1.jpg",
+          "files": {
+            "main": "variants/tex_asphalt_old/v1.png",
+            "tiled": "variants/tex_asphalt_old/v1_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_asphalt_old_2.jpg",
+          "files": {
+            "main": "variants/tex_asphalt_old/v2.png",
+            "tiled": "variants/tex_asphalt_old/v2_tiled.png"
+          },
+          "size": [
+            640,
+            640
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/tex_asphalt_old.png"
+      }
+    },
+    "tex_pavers": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_pavers_1.jpg",
+          "files": {
+            "main": "variants/tex_pavers/v1.png",
+            "tiled": "variants/tex_pavers/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_pavers_2.jpg",
+          "files": {
+            "main": "variants/tex_pavers/v2.png",
+            "tiled": "variants/tex_pavers/v2_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_pavers.png"
+      }
+    },
+    "tex_gravel": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_gravel_1.jpg",
+          "files": {
+            "main": "variants/tex_gravel/v1.png",
+            "tiled": "variants/tex_gravel/v1_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_gravel_2.jpg",
+          "files": {
+            "main": "variants/tex_gravel/v2.png",
+            "tiled": "variants/tex_gravel/v2_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/tex_gravel.png"
+      }
+    },
+    "tex_slab": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_slab_1.jpg",
+          "files": {
+            "main": "variants/tex_slab/v1.png",
+            "tiled": "variants/tex_slab/v1_tiled.png"
+          },
+          "size": [
+            768,
+            768
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_slab_2.jpg",
+          "files": {
+            "main": "variants/tex_slab/v2.png",
+            "tiled": "variants/tex_slab/v2_tiled.png"
+          },
+          "size": [
+            768,
+            768
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/tex_slab.png"
+      }
+    },
+    "tex_boardwalk": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_boardwalk_1.jpg",
+          "files": {
+            "main": "variants/tex_boardwalk/v1.png",
+            "tiled": "variants/tex_boardwalk/v1_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_boardwalk_2.jpg",
+          "files": {
+            "main": "variants/tex_boardwalk/v2.png",
+            "tiled": "variants/tex_boardwalk/v2_tiled.png"
+          },
+          "size": [
+            384,
+            384
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/tex_boardwalk.png"
+      }
+    },
+    "tex_wetsand": {
+      "pack": "map2",
+      "kind": "texture",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "tex_wetsand_1.jpg",
+          "files": {
+            "main": "variants/tex_wetsand/v1.png",
+            "tiled": "variants/tex_wetsand/v1_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "tex_wetsand_2.jpg",
+          "files": {
+            "main": "variants/tex_wetsand/v2.png",
+            "tiled": "variants/tex_wetsand/v2_tiled.png"
+          },
+          "size": [
+            512,
+            512
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/tex_wetsand.png"
+      }
+    },
+    "dec_oil": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_oil_1.jpg",
+          "files": {
+            "main": "variants/dec_oil/v1.png"
+          },
+          "size": [
+            102,
+            102
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_oil_2.jpg",
+          "files": {
+            "main": "variants/dec_oil/v2.png"
+          },
+          "size": [
+            102,
+            104
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_oil.png"
+      }
+    },
+    "dec_crack": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_crack_1.jpg",
+          "files": {
+            "main": "variants/dec_crack/v1.png"
+          },
+          "size": [
+            154,
+            196
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_crack_2.jpg",
+          "files": {
+            "main": "variants/dec_crack/v2.png"
+          },
+          "size": [
+            154,
+            152
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/dec_crack.png"
+      }
+    },
+    "dec_manhole": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_manhole_1.jpg",
+          "files": {
+            "main": "variants/dec_manhole/v1.png"
+          },
+          "size": [
+            58,
+            58
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_manhole_2.jpg",
+          "files": {
+            "main": "variants/dec_manhole/v2.png"
+          },
+          "size": [
+            58,
+            58
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_manhole.png"
+      }
+    },
+    "dec_drain": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_drain_1.jpg",
+          "files": {
+            "main": "variants/dec_drain/v1.png"
+          },
+          "size": [
+            64,
+            45
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_drain_2.jpg",
+          "files": {
+            "main": "variants/dec_drain/v2.png"
+          },
+          "size": [
+            64,
+            35
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_drain.png"
+      }
+    },
+    "dec_puddle": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_puddle_1.jpg",
+          "files": {
+            "main": "variants/dec_puddle/v1.png"
+          },
+          "size": [
+            141,
+            78
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_puddle_2.jpg",
+          "files": {
+            "main": "variants/dec_puddle/v2.png"
+          },
+          "size": [
+            141,
+            71
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_puddle.png"
+      }
+    },
+    "dec_leaves": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_leaves_1.jpg",
+          "files": {
+            "main": "variants/dec_leaves/v1.png"
+          },
+          "size": [
+            102,
+            101
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_leaves_2.jpg",
+          "files": {
+            "main": "variants/dec_leaves/v2.png"
+          },
+          "size": [
+            102,
+            98
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_leaves.png"
+      }
+    },
+    "dec_skid": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_skid_1.jpg",
+          "files": {
+            "main": "variants/dec_skid/v1.png"
+          },
+          "size": [
+            256,
+            137
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_skid_2.jpg",
+          "files": {
+            "main": "variants/dec_skid/v2.png"
+          },
+          "size": [
+            256,
+            105
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_skid.png"
+      }
+    },
+    "dec_patch": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "dec_patch_1.jpg",
+          "files": {
+            "main": "variants/dec_patch/v1.png"
+          },
+          "size": [
+            166,
+            112
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "dec_patch_2.jpg",
+          "files": {
+            "main": "variants/dec_patch/v2.png"
+          },
+          "size": [
+            166,
+            82
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/dec_patch.png"
+      }
+    },
+    "veg_royal_palm": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_royal_palm_1.jpg",
+          "files": {
+            "main": "variants/veg_royal_palm/v1.png"
+          },
+          "size": [
+            448,
+            443
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_royal_palm_2.jpg",
+          "files": {
+            "main": "variants/veg_royal_palm/v2.png"
+          },
+          "size": [
+            448,
+            453
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_royal_palm.png"
+      }
+    },
+    "veg_coconut_palm": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_coconut_palm_1.jpg",
+          "files": {
+            "main": "variants/veg_coconut_palm/v1.png"
+          },
+          "size": [
+            448,
+            436
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_coconut_palm_2.jpg",
+          "files": {
+            "main": "variants/veg_coconut_palm/v2.png"
+          },
+          "size": [
+            448,
+            437
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veg_coconut_palm.png"
+      }
+    },
+    "veg_sabal_palm": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_sabal_palm_1.jpg",
+          "files": {
+            "main": "variants/veg_sabal_palm/v1.png"
+          },
+          "size": [
+            288,
+            292
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_sabal_palm_2.jpg",
+          "files": {
+            "main": "variants/veg_sabal_palm/v2.png"
+          },
+          "size": [
+            288,
+            291
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_sabal_palm.png"
+      }
+    },
+    "veg_banyan": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_banyan_1.jpg",
+          "files": {
+            "main": "variants/veg_banyan/v1.png"
+          },
+          "size": [
+            896,
+            771
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_banyan_2.jpg",
+          "files": {
+            "main": "variants/veg_banyan/v2.png"
+          },
+          "size": [
+            896,
+            884
+          ]
+        },
+        {
+          "n": 3,
+          "raw": "veg_banyan_1.jpg",
+          "files": {
+            "main": "variants/veg_banyan/v3.png"
+          },
+          "size": [
+            896,
+            771
+          ]
+        },
+        {
+          "n": 4,
+          "raw": "veg_banyan_2.jpg",
+          "files": {
+            "main": "variants/veg_banyan/v4.png"
+          },
+          "size": [
+            896,
+            884
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_banyan.png"
+      }
+    },
+    "veg_seagrape": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_seagrape_1.jpg",
+          "files": {
+            "main": "variants/veg_seagrape/v1.png"
+          },
+          "size": [
+            224,
+            217
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_seagrape_2.jpg",
+          "files": {
+            "main": "variants/veg_seagrape/v2.png"
+          },
+          "size": [
+            224,
+            215
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_seagrape.png"
+      }
+    },
+    "veg_bougainvillea": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_bougainvillea_1.jpg",
+          "files": {
+            "main": "variants/veg_bougainvillea/v1.png"
+          },
+          "size": [
+            179,
+            175
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_bougainvillea_2.jpg",
+          "files": {
+            "main": "variants/veg_bougainvillea/v2.png"
+          },
+          "size": [
+            179,
+            172
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veg_bougainvillea.png"
+      }
+    },
+    "veg_hibiscus": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_hibiscus_1.jpg",
+          "files": {
+            "main": "variants/veg_hibiscus/v1.png"
+          },
+          "size": [
+            141,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_hibiscus_2.jpg",
+          "files": {
+            "main": "variants/veg_hibiscus/v2.png"
+          },
+          "size": [
+            141,
+            141
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_hibiscus.png"
+      }
+    },
+    "veg_croton": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_croton_1.jpg",
+          "files": {
+            "main": "variants/veg_croton/v1.png"
+          },
+          "size": [
+            102,
+            98
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_croton_2.jpg",
+          "files": {
+            "main": "variants/veg_croton/v2.png"
+          },
+          "size": [
+            102,
+            99
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_croton.png"
+      }
+    },
+    "veg_dune_grass": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_dune_grass_1.jpg",
+          "files": {
+            "main": "variants/veg_dune_grass/v1.png"
+          },
+          "size": [
+            128,
+            123
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_dune_grass_2.jpg",
+          "files": {
+            "main": "variants/veg_dune_grass/v2.png"
+          },
+          "size": [
+            128,
+            124
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_dune_grass.png"
+      }
+    },
+    "prop_tree_grate": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_tree_grate_1.jpg",
+          "files": {
+            "main": "variants/prop_tree_grate/v1.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_tree_grate_2.jpg",
+          "files": {
+            "main": "variants/prop_tree_grate/v2.png"
+          },
+          "size": [
+            128,
+            128
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_tree_grate.png"
+      }
+    },
+    "prop_volleyball": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_volleyball_1.jpg",
+          "files": {
+            "main": "variants/prop_volleyball/v1.png"
+          },
+          "size": [
+            1024,
+            677
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_volleyball_2.jpg",
+          "files": {
+            "main": "variants/prop_volleyball/v2.png"
+          },
+          "size": [
+            1024,
+            560
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_volleyball.png"
+      }
+    },
+    "prop_towel": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_towel_1.jpg",
+          "files": {
+            "main": "variants/prop_towel/v1.png"
+          },
+          "size": [
+            115,
+            70
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_towel_2.jpg",
+          "files": {
+            "main": "variants/prop_towel/v2.png"
+          },
+          "size": [
+            115,
+            57
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_towel.png"
+      }
+    },
+    "prop_beach_kiosk": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_beach_kiosk_1.jpg",
+          "files": {
+            "main": "variants/prop_beach_kiosk/v1.png"
+          },
+          "size": [
+            288,
+            288
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_beach_kiosk_2.jpg",
+          "files": {
+            "main": "variants/prop_beach_kiosk/v2.png"
+          },
+          "size": [
+            288,
+            288
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_beach_kiosk.png"
+      }
+    },
+    "prop_beach_shower": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_beach_shower_1.jpg",
+          "files": {
+            "main": "variants/prop_beach_shower/v1.png"
+          },
+          "size": [
+            77,
+            82
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_beach_shower_2.jpg",
+          "files": {
+            "main": "variants/prop_beach_shower/v2.png"
+          },
+          "size": [
+            77,
+            84
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_beach_shower.png"
+      }
+    },
+    "prop_awning": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_awning_1.jpg",
+          "files": {
+            "main": "variants/prop_awning/v1.png"
+          },
+          "size": [
+            320,
+            159
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_awning_2.jpg",
+          "files": {
+            "main": "variants/prop_awning/v2.png"
+          },
+          "size": [
+            320,
+            144
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_awning.png"
+      }
+    },
+    "prop_newsbox": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_newsbox_1.jpg",
+          "files": {
+            "main": "variants/prop_newsbox/v1.png"
+          },
+          "size": [
+            38,
+            20
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_newsbox_2.jpg",
+          "files": {
+            "main": "variants/prop_newsbox/v2.png"
+          },
+          "size": [
+            38,
+            17
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_newsbox.png"
+      }
+    },
+    "prop_bollard": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_bollard_1.jpg",
+          "files": {
+            "main": "variants/prop_bollard/v1.png"
+          },
+          "size": [
+            26,
+            26
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_bollard_2.jpg",
+          "files": {
+            "main": "variants/prop_bollard/v2.png"
+          },
+          "size": [
+            26,
+            28
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_bollard.png"
+      }
+    },
+    "prop_crane": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_crane_1.jpg",
+          "files": {
+            "main": "variants/prop_crane/v1.png"
+          },
+          "size": [
+            2560,
+            647
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_crane_2.jpg",
+          "files": {
+            "main": "variants/prop_crane/v2.png"
+          },
+          "size": [
+            2560,
+            669
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_crane.png"
+      }
+    },
+    "prop_trailer": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_trailer_1.jpg",
+          "files": {
+            "main": "variants/prop_trailer/v1.png"
+          },
+          "size": [
+            870,
+            201
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_trailer_2.jpg",
+          "files": {
+            "main": "variants/prop_trailer/v2.png"
+          },
+          "size": [
+            870,
+            198
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/prop_trailer.png"
+      }
+    },
+    "prop_water_tank": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_water_tank_1.jpg",
+          "files": {
+            "main": "variants/prop_water_tank/v1.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_water_tank_2.jpg",
+          "files": {
+            "main": "variants/prop_water_tank/v2.png"
+          },
+          "size": [
+            192,
+            192
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_water_tank.png"
+      }
+    },
+    "prop_dish": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "prop_dish_1.jpg",
+          "files": {
+            "main": "variants/prop_dish/v1.png"
+          },
+          "size": [
+            77,
+            91
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "prop_dish_2.jpg",
+          "files": {
+            "main": "variants/prop_dish/v2.png"
+          },
+          "size": [
+            77,
+            77
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/prop_dish.png"
+      }
+    },
+    "bld_stadium_roof": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "bld_stadium_roof_1.jpg",
+          "files": {
+            "main": "variants/bld_stadium_roof/v1.png"
+          },
+          "size": [
+            14080,
+            10049
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "bld_stadium_roof_2.jpg",
+          "files": {
+            "main": "variants/bld_stadium_roof/v2.png"
+          },
+          "size": [
+            14080,
+            11056
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/bld_stadium_roof.png"
+      }
+    },
+    "veg_oak": {
+      "pack": "map2",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veg_oak_1.jpg",
+          "files": {
+            "main": "variants/veg_oak/v1.png"
+          },
+          "size": [
+            640,
+            607
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veg_oak_2.jpg",
+          "files": {
+            "main": "variants/veg_oak/v2.png"
+          },
+          "size": [
+            640,
+            612
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veg_oak.png"
+      }
     }
   }
 }

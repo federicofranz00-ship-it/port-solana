@@ -196,6 +196,366 @@
         "paintMask": true
       },
       "width": 1.67
+    },
+    {
+      "id": "veh_p911_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_p911_body",
+      "prompt": "Remove the front luggage lid so the small empty front luggage compartment is visible from above. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "alignTo": "veh_p911_body"
+      }
+    },
+    {
+      "id": "veh_p911_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_p911_body",
+      "prompt": "Remove the rear engine cover so the engine is visible from above: engine block, intake plenum, cooling fans. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "alignTo": "veh_p911_body"
+      }
+    },
+    {
+      "id": "veh_bmw330i_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_bmw330i_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_bmw330i_body"
+      }
+    },
+    {
+      "id": "veh_bmw330i_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_bmw330i_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_bmw330i_body"
+      }
+    },
+    {
+      "id": "veh_bmwx3_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_bmwx3_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.72,
+        "alignTo": "veh_bmwx3_body"
+      }
+    },
+    {
+      "id": "veh_bmwx3_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_bmwx3_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.72,
+        "alignTo": "veh_bmwx3_body"
+      }
+    },
+    {
+      "id": "veh_sf90_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sf90_body",
+      "prompt": "Remove the front luggage lid so the small empty front luggage compartment is visible from above. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_sf90_body"
+      }
+    },
+    {
+      "id": "veh_sf90_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sf90_body",
+      "prompt": "Remove the rear engine cover so the engine is visible from above: engine block, intake plenum, cooling fans. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_sf90_body"
+      }
+    },
+    {
+      "id": "veh_huracan_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_huracan_body",
+      "prompt": "Remove the front luggage lid so the small empty front luggage compartment is visible from above. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "alignTo": "veh_huracan_body"
+      }
+    },
+    {
+      "id": "veh_huracan_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_huracan_body",
+      "prompt": "Remove the rear engine cover so the engine is visible from above: engine block, intake plenum, cooling fans. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "alignTo": "veh_huracan_body"
+      }
+    },
+    {
+      "id": "veh_charger_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_charger_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.04,
+        "alignTo": "veh_charger_body"
+      }
+    },
+    {
+      "id": "veh_charger_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_charger_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.04,
+        "alignTo": "veh_charger_body"
+      }
+    },
+    {
+      "id": "veh_cayenne_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_cayenne_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "alignTo": "veh_cayenne_body"
+      }
+    },
+    {
+      "id": "veh_cayenne_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_cayenne_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "alignTo": "veh_cayenne_body"
+      }
+    },
+    {
+      "id": "veh_sclass_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sclass_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.29,
+        "alignTo": "veh_sclass_body"
+      }
+    },
+    {
+      "id": "veh_sclass_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_sclass_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.29,
+        "alignTo": "veh_sclass_body"
+      }
+    },
+    {
+      "id": "veh_corolla_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_corolla_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.63,
+        "alignTo": "veh_corolla_body"
+      }
+    },
+    {
+      "id": "veh_corolla_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_corolla_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.63,
+        "alignTo": "veh_corolla_body"
+      }
+    },
+    {
+      "id": "veh_civic_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_civic_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.67,
+        "alignTo": "veh_civic_body"
+      }
+    },
+    {
+      "id": "veh_civic_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_civic_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.67,
+        "alignTo": "veh_civic_body"
+      }
+    },
+    {
+      "id": "veh_versa_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_versa_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "alignTo": "veh_versa_body"
+      }
+    },
+    {
+      "id": "veh_versa_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_versa_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "alignTo": "veh_versa_body"
+      }
+    },
+    {
+      "id": "veh_elantra_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_elantra_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_elantra_body"
+      }
+    },
+    {
+      "id": "veh_elantra_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_elantra_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "alignTo": "veh_elantra_body"
+      }
+    },
+    {
+      "id": "veh_rio_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_rio_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.39,
+        "alignTo": "veh_rio_body"
+      }
+    },
+    {
+      "id": "veh_rio_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_rio_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.39,
+        "alignTo": "veh_rio_body"
+      }
+    },
+    {
+      "id": "veh_malibu_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_malibu_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "alignTo": "veh_malibu_body"
+      }
+    },
+    {
+      "id": "veh_malibu_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_malibu_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "alignTo": "veh_malibu_body"
+      }
+    },
+    {
+      "id": "veh_mirage_engine",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_mirage_body",
+      "prompt": "Remove the hood so the engine bay is visible from above: engine cover, intake, battery, fluid reservoirs, radiator. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 3.8,
+        "alignTo": "veh_mirage_body"
+      }
+    },
+    {
+      "id": "veh_mirage_trunk",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "editOf": "veh_mirage_body",
+      "prompt": "Remove the trunk lid so the empty trunk compartment is visible from above: carpeted floor, side trims. Keep everything else exactly the same: the car's shape, colour, size, position and angle.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 3.8,
+        "alignTo": "veh_mirage_body"
+      }
     }
   ]
 }

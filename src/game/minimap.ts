@@ -26,6 +26,13 @@ const COLORS: Record<string, string> = {
   pool: '#4fc3d9',
   lake: '#2f6f7a',
   barrier: '#8f8a80',
+  pavers: '#a26a52',
+  gravel: '#8f8b80',
+  slab: '#86837b',
+  asphalt_old: '#3d3d40',
+  boardwalk: '#8c7a5f',
+  wetsand: '#b3a074',
+  foam: '#3f97aa',
 };
 
 /** Every kind of building has its own colour, grouped by family (legend on the full map). */
@@ -296,6 +303,32 @@ export class Minimap {
     ctx.restore();
     const toS = (p: Vec): Vec => [f.ox + p[0] * f.k, f.oy + p[1] * f.k];
     if (this.waypoint) drawPin(ctx, toS(this.waypoint), this.dpr * 1.3);
+    // neighbourhood names, fading out once zoomed right in
+    const la = f.k < 0.9 ? 1 : Math.max(0, 1 - (f.k - 0.9) / 0.6);
+    if (la > 0) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(12 * this.dpr)}px system-ui, sans-serif`;
+      ctx.lineJoin = 'round';
+      const used: number[][] = [];
+      const lh = 14 * this.dpr;
+      for (const l of this.geo.data.labels ?? []) {
+        const [sx, sy] = toS([l.x, l.y]);
+        if (sx < -100 || sy < -20 || sx > cv.width + 100 || sy > cv.height + 20) continue;
+        const txt = l.name.toUpperCase().split('').join('\u200A');
+        // names that would run into one already drawn wait until the map is zoomed in further
+        const hw = ctx.measureText(txt).width / 2 + 4 * this.dpr;
+        if (used.some(([x0, y0, x1, y1]) => sx + hw > x0 && sx - hw < x1 && sy + lh / 2 > y0 && sy - lh / 2 < y1)) continue;
+        used.push([sx - hw, sy - lh / 2, sx + hw, sy + lh / 2]);
+        ctx.globalAlpha = la;
+        ctx.lineWidth = 3.5 * this.dpr;
+        ctx.strokeStyle = 'rgba(10,12,16,0.85)';
+        ctx.strokeText(txt, sx, sy);
+        ctx.fillStyle = '#f2ead8';
+        ctx.fillText(txt, sx, sy);
+      }
+      ctx.globalAlpha = 1;
+    }
     drawArrow(ctx, toS(this.player), this.facing, 8 * this.dpr);
     drawLegend(ctx, this.dpr);
     ctx.font = `${13 * this.dpr}px system-ui, sans-serif`;

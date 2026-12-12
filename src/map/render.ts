@@ -46,6 +46,13 @@ export const MATS: Record<string, Mat> = {
   shoal: { color: 0x4fb0c0, tex: 'tex_water', tile: 8, texAlpha: 0.35 },
   pool: { color: 0x4fc3d9, tex: 'tex_pool', tile: 3 },
   lake: { color: 0x2f6f7a, tex: 'tex_water', tile: 10, tint: 0x8fae9f },
+  pavers: { color: 0xb36b4f, tex: 'tex_pavers', tile: 6 },
+  gravel: { color: 0xaaa497, tex: 'tex_gravel', tile: 8 },
+  slab: { color: 0xa9a59b, tex: 'tex_slab', tile: 12 },
+  asphalt_old: { color: 0x4a4a4c, tex: 'tex_asphalt_old', tile: 10 },
+  boardwalk: { color: 0x9c8a70, tex: 'tex_boardwalk', tile: 6 },
+  wetsand: { color: 0xd8c491, tex: 'tex_wetsand', tile: 8, texAlpha: 0.45 },
+  foam: { color: 0xf4f8f5, alpha: 0.6 },
 };
 
 /** Bake chunks are CHUNK meters square, rendered at one of these pixel-per-meter levels. */

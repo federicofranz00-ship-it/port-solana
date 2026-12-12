@@ -167,6 +167,17 @@ export function roadWidth(r: Road): number {
   return (r.lanesF + r.lanesB) * r.laneWidth + (r.median ?? 0);
 }
 
+/** Radius of the round turnaround at a dead end of this street (0: none, e.g. alleys, highways, wide roads). */
+export function capRadius(r: Road): number {
+  const hw = roadWidth(r) / 2;
+  return r.kind === 'highway' || r.kind === 'alley' || hw > 6.5 ? 0 : hw + 2.5;
+}
+
+function disc(c: Vec, r: number): Vec[] {
+  const n = Math.max(16, Math.round(r * 3));
+  return Array.from({ length: n }, (_, i) => [c[0] + Math.cos((i / n) * Math.PI * 2) * r, c[1] + Math.sin((i / n) * Math.PI * 2) * r] as Vec);
+}
+
 export function buildMap(data: MapData): MapGeometry {
   const nodeById = new Map(data.nodes.map((n) => [n.id, n]));
   const roads = new Map<string, RoadGeom>();
@@ -537,6 +548,17 @@ function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, sink: (s: Shape)
     shapes.push({ layer: LAYER.SIDEWALK, mat: 'sidewalk', pts: line.strip(-hw - sw, hw + sw, s0 + e0, s1 + e1) });
     shapes.push({ layer: LAYER.CURB, mat: 'curb', pts: line.strip(-hw - 0.2, hw + 0.2, s0 + (degA === 1 ? -0.2 : 0), s1 + (degB === 1 ? 0.2 : 0)) });
   }
+  // a ground street's dead end gets a round turnaround (not where it would reach the water)
+  const R = wet ? capRadius(r) : 0;
+  if (R > 0)
+    for (const [deg, s] of [[degA, 0], [degB, L]] as const) {
+      if (deg !== 1 || s < s0 - 0.5 || s > s1 + 0.5) continue;
+      const c = line.at(s).p;
+      if (disc(c, R + sw + 1).some((q) => wet!(q))) continue;
+      if (sw > 0) shapes.push({ layer: LAYER.SIDEWALK, mat: 'sidewalk', pts: disc(c, R + sw) });
+      shapes.push({ layer: LAYER.CURB, mat: 'curb', pts: disc(c, R + 0.2) });
+      shapes.push({ layer: LAYER.ROAD, mat: 'asphalt', pts: disc(c, R) });
+    }
   shapes.push({ layer: LAYER.ROAD, mat: r.kind === 'alley' ? 'alley' : 'asphalt', pts: line.strip(-hw, hw, s0, s1) });
 
   const med = r.median ?? 0;

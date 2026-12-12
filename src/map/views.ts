@@ -1,4 +1,4 @@
-import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
+import { Container, Graphics, Matrix, Sprite, type Texture } from 'pixi.js';
 import type { MapArt } from './art';
 import type { Building, BuildingType, Prop, RoofMaterial, Vec } from './types';
 import { defaultRoof } from './roof';
@@ -212,6 +212,31 @@ function roofDetails(g: Graphics, view: Container, b: Building, mat: RoofMateria
     const q = at(rand() * 0.8 - 0.4, rand() * 0.8 - 0.4);
     if (pointInPoly(q, b.poly) && units.every((u) => dist(u.p, q) > 1.3)) g.circle(q[0], q[1], 0.18).fill(0x6f747b);
   }
+  // an old wooden water tank on mid-rise roofs, satellite dishes here and there
+  const put = (id: string, size: number, chance: number, clear: number) => {
+    const tex = art.sprite(id);
+    if (!tex || rand() >= chance) return;
+    for (let k = 0; k < 6; k++) {
+      const q = at(rand() * 0.7 - 0.35, rand() * 0.7 - 0.35);
+      if (!pointInPoly(q, b.poly) || units.some((u) => dist(u.p, q) < clear) || dist(q, f.c) < 2) continue;
+      if ([0, 1.57, 3.14, 4.71].some((a) => !pointInPoly([q[0] + Math.cos(a) * size * 0.6, q[1] + Math.sin(a) * size * 0.6], b.poly))) continue;
+      const sh = new Sprite(tex);
+      sh.anchor.set(0.5);
+      sh.position.set(q[0] + size * 0.25, q[1] + size * 0.25);
+      sh.scale.set(size / Math.max(tex.width, tex.height));
+      sh.tint = 0;
+      sh.alpha = 0.3;
+      const s = new Sprite(tex);
+      s.anchor.set(0.5);
+      s.position.set(q[0], q[1]);
+      s.rotation = rand() * 6.28;
+      s.scale.copyFrom(sh.scale);
+      view.addChild(sh, s);
+      return;
+    }
+  };
+  if (mat !== 'glass' && b.floors >= 3 && b.floors <= 14 && b.type !== 'house') put('prop_water_tank', 3, f.w > 12 && f.h > 10 ? 0.28 : 0, 3);
+  if (mat !== 'glass') put('prop_dish', 1.2, b.type === 'house' ? 0.12 : 0.35, 1.6);
 }
 
 /** Tile colours: classic orange clay, brown, red, weathered grey concrete tile, sand. */
@@ -374,6 +399,85 @@ const PROP_Z: Partial<Record<Prop['type'], number>> = {
 
 const VEG = new Set<Prop['type']>(['palm', 'tree', 'bush', 'mangrove']);
 
+/**
+ * Species: a tree, palm or bush without one picks its own from the prop id (only among those with
+ * art), so one kind doesn't repeat down every street. [sprite, width m, weight].
+ */
+const SPECIES: Partial<Record<Prop['type'], [string, number, number][]>> = {
+  palm: [['veg_palm', 6, 4], ['veg_royal_palm', 7, 2.5], ['veg_coconut_palm', 7, 2], ['veg_sabal_palm', 4.5, 1.5]],
+  tree: [['veg_tree', 7, 3.5], ['veg_oak', 10, 3], ['veg_banyan', 13, 0.8]],
+  bush: [['veg_bush', 2.2, 4], ['veg_seagrape', 3.2, 1.5], ['veg_bougainvillea', 2.6, 1.3], ['veg_hibiscus', 2.2, 1.3], ['veg_croton', 1.6, 1.3]],
+};
+const NAMED: Record<string, number> = {
+  royal_palm: 7, coconut_palm: 7, sabal_palm: 4.5, banyan: 13, oak: 10, seagrape: 3.2, bougainvillea: 2.6, hibiscus: 2.2, croton: 1.6, dune_grass: 1.8,
+};
+/** Decals: [width m]. Extras: [sprite, width m, z, shadow]. */
+const DECAL_W: Record<string, number> = { oil: 1.6, crack: 2.4, manhole: 0.9, drain: 1.0, puddle: 2.2, leaves: 1.6, skid: 4, patch: 2.6 };
+const EXTRA: Record<string, [string, number, number, boolean]> = {
+  tree_grate: ['prop_tree_grate', 2, Z.GROUND_PROP, false],
+  awning: ['prop_awning', 5, Z.CANOPY, true],
+  newsbox: ['prop_newsbox', 0.6, Z.GROUND_PROP, true],
+  bollard: ['prop_bollard', 0.4, Z.GROUND_PROP, true],
+  trailer: ['prop_trailer', 13.6, Z.CAR, true],
+  water_tank: ['prop_water_tank', 3, Z.CANOPY, true],
+  dish: ['prop_dish', 1.2, Z.CANOPY, true],
+  towel: ['prop_towel', 1.8, Z.GROUND_PROP, false],
+  volleyball: ['prop_volleyball', 16, Z.GROUND_PROP - 1, false],
+  beach_kiosk: ['prop_beach_kiosk', 4.5, Z.CANOPY, true],
+  beach_shower: ['prop_beach_shower', 1.2, Z.GROUND_PROP, true],
+  crane: ['prop_crane', 40, Z.TREE + 1, true],
+  stadium: ['bld_stadium_roof', 220, Z.BUILDING + 1, true],
+};
+function pickSpecies(p: Prop, art: MapArt, rand: () => number): [Texture, number] | undefined {
+  if (p.sp) {
+    const t = art.sprite(`veg_${p.sp}`);
+    if (t) return [t, p.w ?? NAMED[p.sp] ?? 3];
+  }
+  const list = SPECIES[p.type];
+  if (!list) return undefined;
+  const have = list.filter(([id]) => art.sprite(id));
+  if (!have.length) return undefined;
+  let k = rand() * have.reduce((s, x) => s + x[2], 0);
+  for (const [id, w, wt] of have) if ((k -= wt) <= 0) return [art.sprite(id)!, p.w ?? w];
+  return [art.sprite(have[0][0])!, p.w ?? have[0][1]];
+}
+
+/** A decal or an extra: a flat sprite, or nothing until its art exists. */
+function flatView(p: Prop, c: Container, art: MapArt, rand: () => number): Container {
+  const sp = p.sp ?? '';
+  if (p.type === 'decal') {
+    const tex = art.sprite(`dec_${sp}`);
+    c.zIndex = Z.GROUND_PROP - 1;
+    if (!tex) return c;
+    const s = new Sprite(tex);
+    s.anchor.set(0.5);
+    s.scale.set((p.w ?? DECAL_W[sp] ?? 1.5) / Math.max(tex.width, tex.height));
+    s.alpha = sp === 'manhole' || sp === 'drain' ? 1 : 0.55 + rand() * 0.35;
+    c.addChild(s);
+    return c;
+  }
+  const e = EXTRA[sp];
+  const tex = e && art.sprite(e[0]);
+  c.zIndex = e ? e[2] : Z.GROUND_PROP;
+  if (!e || !tex) return c;
+  const s = new Sprite(tex);
+  s.anchor.set(0.5);
+  s.scale.set((p.w ?? e[1]) / Math.max(tex.width, tex.height));
+  if (e[3]) {
+    const sh = new Sprite(tex);
+    sh.anchor.set(0.5);
+    sh.scale.copyFrom(s.scale);
+    sh.tint = 0x000000;
+    sh.alpha = 0.28;
+    const off = sp === 'crane' || sp === 'stadium' ? 4 : sp === 'trailer' || sp === 'water_tank' ? 1.2 : 0.4;
+    const cs = Math.cos(-c.rotation), sn = Math.sin(-c.rotation);
+    sh.position.set(off * cs - off * sn, off * sn + off * cs);
+    c.addChild(sh);
+  }
+  c.addChild(s);
+  return c;
+}
+
 /** A knocked-over pole, sign, hydrant, bin or mailbox, lying the way it fell (+x). */
 function fallenView(p: Prop, c: Container, fall: number): Container {
   c.rotation = fall;
@@ -433,14 +537,16 @@ export function propView(p: Prop, art: MapArt): Container {
   const fall = knocked.get(p.id);
   if (fall !== undefined) return fallenView(p, c, fall);
   const rand = rng(hashStr(p.id));
-  const spr = SPRITE_FOR[p.type];
-  const tex = spr ? art.sprite(spr[0]) : undefined;
+  if (p.type === 'decal' || p.type === 'extra') return flatView(p, c, art, rand);
+  const spec = VEG.has(p.type) ? pickSpecies(p, art, rand) : undefined;
+  const spr: [string, number] | undefined = spec ? ['', spec[1]] : SPRITE_FOR[p.type];
+  const tex = spec ? spec[0] : spr ? art.sprite(spr[0]) : undefined;
   c.zIndex = p.type === 'palm' || p.type === 'tree' || p.type === 'mangrove' ? Z.TREE : p.type === 'container' ? Z.BUILDING : p.type === 'umbrella' || p.type === 'lifeguard_tower' ? Z.CANOPY : PROP_Z[p.type] ?? Z.GROUND_PROP;
 
   if (tex && spr) {
     const s = new Sprite(tex);
     s.anchor.set(0.5);
-    const size = (p.w ?? spr[1]) * (VEG.has(p.type) && p.type !== 'bush' ? 0.85 + rand() * 0.3 : 1);
+    const size = (spec ? spec[1] : p.w ?? spr[1]) * (VEG.has(p.type) && p.type !== 'bush' ? 0.85 + rand() * 0.3 : 1);
     s.scale.set(size / Math.max(tex.width, tex.height));
     if (p.type === 'container') {
       s.tint = CONTAINER_PAINTS[Math.floor(rand() * CONTAINER_PAINTS.length)];
