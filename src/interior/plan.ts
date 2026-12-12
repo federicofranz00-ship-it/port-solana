@@ -248,6 +248,12 @@ export class Ctx {
   }
   /** Door on the wall shared by two rooms; `at` picks the position along it (0..1, default middle). */
   connect(a: number, b: number, kind: DoorKind = 'hinged', at = 0.5, width?: number, locked = false): boolean {
+    // stairwells are open: a door leaf swinging into one jams against the handrail
+    if (this.rooms[a].kind === 'stairs' || this.rooms[b].kind === 'stairs') {
+      kind = 'arch';
+      locked = false;
+      width = Math.max(width ?? 0, 1.4);
+    }
     const A = this.rooms[a].r, B = this.rooms[b].r;
     const w = width ?? (kind === 'double' ? 1.7 : kind === 'arch' ? 1.4 : 0.9);
     let line: { fixed: number; axis: 'u' | 'v'; lo: number; hi: number } | null = null;

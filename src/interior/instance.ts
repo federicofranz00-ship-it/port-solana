@@ -281,9 +281,8 @@ export class InteriorInstance {
         if (s.kind !== 'stairs') continue;
         const g = stairGeo(s.r);
         if (g.wid < RAILED_W) continue;
+        // the handrail is only drawn: as a collider it left lanes too narrow to walk up
         const a = stairPoint(s.r, ENTRY, -1), b = stairPoint(s.r, LANDING, -1);
-        const ang = g.along ? 0 : Math.PI / 2;
-        box([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dist(a, b) / 2, 0.04, ang);
         for (const lane of [0, 1] as const) {
           const open = lane === 0 ? this.level < p.levels : this.level > 0;
           if (open) continue;

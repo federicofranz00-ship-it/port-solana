@@ -5,6 +5,7 @@ import type { Game } from '../game/Game';
 import type { Entity } from '../engine/ecs';
 import type { Vec } from '../map/types';
 import { pointInPoly } from '../map/geom';
+import { toWorld as toWorldPt } from '../interior/plan';
 import type { Lane } from '../map/build';
 import { seatNpc, spawnNpc, unseatNpc } from '../game/npc';
 import { spawnVehicle } from '../vehicles/vehicle';
@@ -36,12 +37,12 @@ const CALLS: Record<string, string> = {
   car_theft: 'a vehicle theft', carjack: 'a carjacking', break_in: 'a vehicle break-in', cop_assault: 'an officer assaulted',
   cop_shot: 'an officer shot', cop_killed: 'an officer down', witness: 'a disturbance',
 };
-const STAR_HEAT = [0, 1, 60, 180, 400, 800];
+const STAR_HEAT = [0, 1, 35, 100, 220, 420];
 /** The wanted level rises one star at a time; going from n to n+1 stars needs RISE_GAP[n] seconds at n. */
-const RISE_GAP = [0, 20, 30, 45, 60];
+const RISE_GAP = [0, 8, 14, 22, 30];
 /** The same kind of crime reported again within REPEAT_S seconds counts REPEAT_K as much. */
 const REPEAT_S = 15;
-const REPEAT_K = 0.35;
+const REPEAT_K = 0.6;
 /** How much more a crime counts when an officer sees it. */
 const OFFICER_K = 1.2;
 const UNITS_FOR = [0, 2, 3, 4, 5, 6];
@@ -79,6 +80,9 @@ interface Cop {
   t: number;
   /** Seconds left climbing to the suspect's floor (out of sight). */
   climbT?: number;
+  /** Room-to-room sweep of the building the suspect was last seen in. */
+  sweep?: Vec;
+  sweepT?: number;
 }
 
 type UnitMode = 'pursue' | 'search' | 'block' | 'leave';
@@ -341,7 +345,7 @@ export class Police {
       this.tryRise();
       // fleeing in plain sight slowly makes it worse (up to 2 stars on its own)
       if (this.seenT < 1 && tg.speed > 5 && this.heat < STAR_HEAT[3] - 1) {
-        this.heat = Math.min(STAR_HEAT[3] - 1, this.heat + dt * 0.5);
+        this.heat = Math.min(STAR_HEAT[3] - 1, this.heat + dt * 1.2);
         if (this.stars < 2 && this.heat >= STAR_HEAT[2] && this.time - this.riseT >= RISE_GAP[1]) (this.stars = 2), (this.riseT = this.time), this.say('Dispatch', 'Suspect is evading. Additional units respond.');
       }
       this.evasion(tg, dt);
@@ -403,15 +407,36 @@ export class Police {
     }
     if (!this.zone) {
       const R = this.searchR;
-      const a = Math.random() * Math.PI * 2, o = Math.random() * R * 0.35;
+      const a = Math.random() * Math.PI * 2, o = this.searchBuilding ? 0 : Math.random() * R * 0.35;
       this.zone = { c: [this.lastKnown[0] + Math.cos(a) * o, this.lastKnown[1] + Math.sin(a) * o], r: R };
       this.say(this.anyCall(), `Lost visual. Searching the area${this.street(this.zone.c) ? ` round ${this.street(this.zone.c)}` : ''}.`);
     }
     this.zone.r = this.searchR;
     const out = dist(tg.p, this.zone.c) > this.zone.r;
-    this.lostT += dt * (out ? 1 : tg.inside ? 0.6 : 0.25);
+    // hiding in the very building they were last seen in: a slow, thorough search
+    const holed = !!this.searchBuilding && tg.inside;
+    this.lostT += dt * (out ? 1 : holed ? 0.18 : tg.inside ? 0.45 : 0.25);
     if (this.lostT > 8 + 4 * this.stars) this.standDown('lost');
   }
+
+  /**
+   * The building the suspect was last seen in (while they are inside one), searched room by room:
+   * units drive to its door and the officers go in.
+   */
+  get searchBuilding(): { id: string; door: Vec; poly: Vec[] } | null {
+    if (!this.searching || !this.lastKnown) return null;
+    const cur = this.game.interiors?.current;
+    if (!cur || cur.onRoof || !pointInPoly(this.lastKnown, cur.b.poly)) return null;
+    if (this.bldCache?.id !== cur.b.id) {
+      const doors = this.game.peds?.graph.doors.filter((d) => d.b.id === cur.b.id && d.kind !== 'garage') ?? [];
+      const lk = this.lastKnown;
+      let door = doors[0];
+      for (const d of doors) if (dist(d.out, lk) < dist(door.out, lk)) door = d;
+      this.bldCache = { id: cur.b.id, door: door ? door.out : lk, poly: cur.b.poly };
+    }
+    return this.bldCache;
+  }
+  private bldCache: { id: string; door: Vec; poly: Vec[] } | null = null;
 
   /** Where the search is centred (the zone, or the last known position). */
   private get searchC(): Vec | null {
@@ -569,7 +594,9 @@ export class Police {
       const slow = Math.abs(v.sim.vLong) < 3;
       // a suspect who went into a building where they were last seen: go in after them
       const tracked = !!this.lastKnown && dist(this.lastKnown, tg.p) < 22;
-      if (tg.car === null ? (tg.inside ? pd < 34 && tracked : pd < 16) && slow : tg.speed < 2 && pd < 14 && slow) u.stopT += dt;
+      const bld = this.searchBuilding;
+      const atBld = !!bld && dist(P, bld.door) < 22;
+      if ((tg.car === null ? (tg.inside ? (pd < 34 && tracked) || atBld : pd < 16) : tg.speed < 2 && pd < 14) && slow) u.stopT += dt;
       else u.stopT = 0;
       if (u.stopT > (tg.car === null ? 0.2 : 1.2) || u.mode === 'block') this.dismount(u);
     }
@@ -626,6 +653,9 @@ export class Police {
           vT = pd < 15 ? sp + 4 : 36;
         }
       }
+    } else if (u.mode === 'search' && this.searchBuilding) {
+      goal = this.searchBuilding.door;
+      vT = dist(P, goal) < 40 ? 6 : 22;
     } else if (u.mode === 'search' && this.searchC) {
       const zc = this.searchC;
       if (dist(P, zc) > this.searchR) {
@@ -860,8 +890,9 @@ export class Police {
     if (lethal) {
       const r = fightStep(this.game, f, dt, c.runSpeed, c.walkSpeed);
       if (!r.sees && !f.lastSeen && this.lastKnown) {
-        // nobody in sight: search on foot around the last known position
-        const dir = this.game.walker.toward(k.e, P, this.lastKnown, dt, 3) ?? [0, 0];
+        // nobody in sight: search on foot around the last known position, or room by room
+        const goal = this.sweepPoint(k, P, dt) ?? this.lastKnown;
+        const dir = this.game.walker.toward(k.e, P, goal, dt, goal === this.lastKnown ? 3 : 0.8) ?? [0, 0];
         n.gx = dir[0] * c.runSpeed;
         n.gy = dir[1] * c.runSpeed;
         n.face = Math.atan2(n.gy, n.gx);
@@ -883,6 +914,30 @@ export class Police {
     n.gx = dir ? dir[0] * sp : 0;
     n.gy = dir ? dir[1] * sp : 0;
     n.face = Math.atan2(tg.p[1] - P[1], tg.p[0] - P[0]);
+  }
+
+  /**
+   * The next room an officer checks while searching the building the suspect was last seen in:
+   * room centres on the floor being searched, the nearest unvisited first, with a little randomness
+   * so a team spreads out. Null when there is no building search.
+   */
+  private sweepPoint(k: Cop, P: Vec, dt: number): Vec | null {
+    const bld = this.searchBuilding;
+    const cur = this.game.interiors?.current;
+    if (!bld || !cur || cur.b.id !== bld.id) return null;
+    k.sweepT = (k.sweepT ?? 0) - dt;
+    if (!k.sweep || dist(P, k.sweep) < 1.2 || k.sweepT <= 0) {
+      const rooms = cur.plan.rooms.filter((r) => r.kind !== 'stairs' && r.kind !== 'elevator' && r.kind !== 'roof');
+      if (!rooms.length) return null;
+      const pts = rooms.map((r) => toWorldPt(cur.plan.frame, [(r.r[0] + r.r[2]) / 2, (r.r[1] + r.r[3]) / 2]));
+      // weight toward rooms near the last known position, never the room they are in now
+      const cand = pts.filter((p) => dist(p, P) > 2.5);
+      const lk = this.lastKnown ?? P;
+      cand.sort((a, b) => dist(a, lk) + Math.random() * 14 - (dist(b, lk) + Math.random() * 14));
+      k.sweep = cand[0] ?? pts[0];
+      k.sweepT = 14;
+    }
+    return k.sweep;
   }
 
   private dropUnit(u: Unit, despawn: boolean): void {

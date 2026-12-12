@@ -55,7 +55,7 @@ const CASUAL = ['hoodie', 'tourist', 'elder', 'jogger', 'suit'];
 const MAX_PER = 7;
 /** Busier places. */
 const MAX_BY: Record<string, number> = { mall: 12, nightclub: 14, fastfood: 9, gym: 9 };
-const MAX_ALL = 40;
+const MAX_ALL = 64;
 
 export class InteriorLife {
   private pops = new Map<InteriorInstance, Pop>();
@@ -83,7 +83,23 @@ export class InteriorLife {
         this.pops.delete(inst);
       }
     let total = this.count;
-    for (const inst of live) {
+    // the building the player is in, then the nearest: they are filled first when the cap is near
+    const pp = this.game.ecs.get(1, 'transform');
+    const cen = (i: InteriorInstance) => i.b.poly.reduce((s, q) => [s[0] + q[0] / i.b.poly.length, s[1] + q[1] / i.b.poly.length], [0, 0]);
+    const dd = (i: InteriorInstance) => (pp ? Math.hypot(cen(i)[0] - pp.x, cen(i)[1] - pp.y) : 0);
+    const near = [...live].sort((a, b) => (a === im.current ? -1 : b === im.current ? 1 : 0) || dd(a) - dd(b));
+    // walking into an empty building with the cap reached: make room by emptying the farthest
+    const cur = im.current;
+    if (cur && !this.pops.has(cur) && total >= MAX_ALL) {
+      const far = [...this.pops.keys()].filter((i) => i !== cur).sort((a, b) => near.indexOf(b) - near.indexOf(a))[0];
+      const fp = far && this.pops.get(far);
+      if (far && fp) {
+        total -= fp.ents.length;
+        this.clear(fp);
+        this.pops.delete(far);
+      }
+    }
+    for (const inst of near) {
       if (this.pops.has(inst) || total >= MAX_ALL) continue;
       const pop: Pop = { plan: inst.plan, hour, ents: [], spots: [], visitors: 0, arriveT: rnd(8, 20) };
       if (!inst.onRoof && inst.b.id !== this.game.economy?.homeId) this.populate(inst, pop);
@@ -498,22 +514,38 @@ export class InteriorLife {
           for (const sd of sides) lie(w.at(-0.1, sd), w.faceFront, pick(CASUAL), 'asleep');
         }
         if (!night) {
-          const home = evening ? 0.6 : 0.25;
-          for (const it of items('stove')) {
-            if (R() > home * 0.8) continue;
-            const w = W(it);
-            stand(w.at(w.s.d / 2 + 0.38), w.faceBack, pick(CASUAL), 'cooking', 'work', 'work');
-          }
-          for (const it of items('sofa')) {
-            if (R() > home) continue;
-            const w = W(it);
-            sit(w.at(0.08, (R() - 0.5) * 0.9), w.faceFront, pick(CASUAL), 'watching TV');
-          }
-          for (const it of items('dining_set')) {
-            if (R() > home * 0.5) continue;
-            const w = W(it);
-            const p = w.at(0, -(w.s.w / 2 - 0.12));
-            sit(p, faceTo(p, w.c), pick(CASUAL), 'at the table');
+          const homeish = b.type === 'house' || b.type === 'apartment';
+          const home = evening ? 0.7 : homeish ? 0.4 : 0.25;
+          const before = spots.length;
+          /** Everything someone at home might be doing, by the furniture it happens at. */
+          const chores: { types: string[]; k: number; put: (w: ReturnType<typeof W>) => void }[] = [
+            { types: ['stove'], k: 0.8, put: (w) => stand(w.at(w.s.d / 2 + 0.38), w.faceBack, pick(CASUAL), 'cooking', 'work', 'work') },
+            { types: ['kitchen_counter', 'kitchen_island'], k: 0.35, put: (w) => stand(w.at(w.s.d / 2 + 0.38, (R() - 0.5) * w.s.w * 0.5), w.faceBack, pick(CASUAL), 'making a snack', 'work', 'work') },
+            { types: ['fridge'], k: 0.2, put: (w) => stand(w.at(w.s.d / 2 + 0.45), w.faceBack, pick(CASUAL), 'looking in the fridge') },
+            { types: ['sofa'], k: 1, put: (w) => sit(w.at(0.08, (R() - 0.5) * 0.9), w.faceFront, pick(CASUAL), pick(['watching TV', 'on the phone', 'napping on the sofa'])) },
+            { types: ['armchair'], k: 0.5, put: (w) => sit(w.at(0.05), w.faceFront, pick(CASUAL), pick(['reading', 'on the phone'])) },
+            { types: ['dining_set'], k: 0.5, put: (w) => { const p = w.at(0, -(w.s.w / 2 - 0.12)); sit(p, faceTo(p, w.c), pick(CASUAL), pick(['at the table', 'having lunch', 'paying bills'])); } },
+            { types: ['home_desk', 'desk_set'], k: 0.6, put: (w) => sit(w.at(w.s.d / 2 - 0.28), w.faceBack, pick(CASUAL), pick(['on the computer', 'working from home', 'gaming'])) },
+            { types: ['bed_double', 'bed_single'], k: 0.25, put: (w) => lie(w.at(-0.1), w.faceFront, pick(CASUAL), pick(['napping', 'scrolling in bed'])) },
+            { types: ['wardrobe', 'dresser'], k: 0.2, put: (w) => stand(w.at(w.s.d / 2 + 0.45), w.faceBack, pick(CASUAL), 'getting dressed') },
+            { types: ['washer', 'dryer', 'ironing_board'], k: 0.3, put: (w) => stand(w.at(w.s.d / 2 + 0.42), w.faceBack, pick(CASUAL), 'doing laundry', 'work', 'work') },
+            { types: ['bookshelf'], k: 0.15, put: (w) => stand(w.at(w.s.d / 2 + 0.5), w.faceBack, pick(CASUAL), 'picking a book', 'phone') },
+            { types: ['piano'], k: 0.4, put: (w) => sit(w.at(w.s.d / 2 + 0.25), w.faceBack, pick(CASUAL), 'playing the piano') },
+            { types: ['treadmill'], k: 0.4, put: (w) => stand(w.c, w.faceBack, 'jogger', 'running on the treadmill') },
+            { types: ['weight_bench'], k: 0.35, put: (w) => lie(w.c, w.faceFront, 'jogger', 'lifting weights') },
+            { types: ['play_mat', 'toy_box'], k: 0.4, put: (w) => sit(w.c, w.faceFront, pick(CASUAL), 'playing with the kids') },
+            { types: ['dog_bed', 'cat_bed'], k: 0.3, put: (w) => stand(w.at(w.s.d / 2 + 0.45), w.faceBack, pick(CASUAL), 'feeding the pet') },
+            { types: ['workbench', 'tool_cabinet'], k: 0.35, put: (w) => stand(w.at(w.s.d / 2 + 0.42), w.faceBack, pick(CASUAL), 'fixing something', 'work', 'work') },
+            { types: ['tv_stand'], k: 0.15, put: (w) => stand(w.at(w.s.d / 2 + 0.9), w.faceBack, pick(CASUAL), 'playing video games', 'phone') },
+          ];
+          for (const ch of chores) for (const it of items(...ch.types)) if (R() < home * ch.k) ch.put(W(it));
+          // nearly every home has somebody in during the day
+          if (homeish && spots.length === before && R() < 0.9) {
+            const all = chores.flatMap((ch) => items(...ch.types).map((it) => ({ ch, it })));
+            if (all.length) {
+              const { ch, it } = pick(all);
+              ch.put(W(it));
+            }
           }
         }
         break;

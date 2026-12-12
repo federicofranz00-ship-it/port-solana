@@ -117,6 +117,9 @@ export class Input {
   bindings = DEFAULT_BINDINGS;
   /** Mouse position in CSS pixels relative to the canvas. */
   mouseX = 0;
+  /** The pointer in window coordinates (for overlays centred on the window). */
+  clientX = 0;
+  clientY = 0;
   mouseY = 0;
   lastDevice: Device = 'kbm';
   padConnected = false;
@@ -150,6 +153,8 @@ export class Input {
     const r = this.target.getBoundingClientRect();
     this.mouseX = e.clientX - r.left;
     this.mouseY = e.clientY - r.top;
+    this.clientX = e.clientX;
+    this.clientY = e.clientY;
     this.lastDevice = 'kbm';
   };
   private onMouseDown = (e: MouseEvent): void => {

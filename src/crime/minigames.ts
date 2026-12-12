@@ -111,8 +111,9 @@ export abstract class Minigame {
 }
 
 /**
- * Safe cracking: three numbers on a 0–99 dial, turned right, left, right. Turning slowly past the
- * right number gives a louder click (and a rumble); E sets the number. A wrong number starts over.
+ * Safe cracking: three numbers on a 0–99 dial, turned right, left, right. The ticks grow louder
+ * and higher as the dial nears the right number, which gives a deep thunk and a rumble (any speed);
+ * E sets the number (one either side still counts). A wrong number only resets that number.
  */
 export class SafeCrack extends Minigame {
   private combo: number[];
@@ -156,33 +157,38 @@ export class SafeCrack extends Minigame {
     const target = this.combo[this.step];
     // every number passed ticks; the right one, turned the right way and slowly, clicks
     const lo = Math.min(from, to), hi = Math.max(from, to);
+    const right = dir === this.dirs[this.step];
     for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) {
       const n = ((k % 100) + 100) % 100;
-      if (n === target && dir === this.dirs[this.step] && speed < 14) {
-        click(0.55, 2300, 0.04);
-        rumble(0.6, 0.3, 70);
+      const off = Math.min(Math.abs(n - target), 100 - Math.abs(n - target));
+      if (n === target && right) {
+        // unmistakable: a low thunk under a sharp click
+        tone(110, 0.16, speed < 20 ? 0.35 : 0.22, 'square', 0.7);
+        click(0.7, 2300, 0.05);
+        rumble(0.7, 0.35, 90);
         this.ping = 1;
-      } else click(0.05, 1200);
+      } else if (right && off <= 3) click(0.09 + (3 - off) * 0.07, 1500 + (3 - off) * 250, 0.03);
+      else click(0.05, 1200);
     }
     this.dial = ((to % 100) + 100) % 100;
   }
 
   private enter(): void {
     const n = Math.round(this.dial) % 100;
-    if (n === this.combo[this.step] && this.lastDir === this.dirs[this.step]) {
-      this.set.push(n);
+    const t = this.combo[this.step];
+    const off = Math.min(Math.abs(n - t), 100 - Math.abs(n - t));
+    if (off <= 1 && this.lastDir === this.dirs[this.step]) {
+      this.set.push(t);
       this.step++;
       click(0.6, 500, 0.08);
       rumble(0.9, 0.5, 120);
       if (this.step >= 3) {
         tone(220, 0.35, 0.18, 'square', 0.5);
         this.result = true;
-      } else this.say(`${n}: ${this.step === 1 ? 'first' : 'second'} number set. Now turn ${this.dirs[this.step] > 0 ? 'right' : 'left'}.`);
+      } else this.say(`${t}: ${this.step === 1 ? 'first' : 'second'} number set. Now turn ${this.dirs[this.step] > 0 ? 'right' : 'left'}.`);
     } else {
-      this.step = 0;
-      this.set = [];
       tone(140, 0.2, 0.12, 'sawtooth');
-      this.say('Wrong number. The dial resets: start again.');
+      this.say(this.lastDir !== this.dirs[this.step] ? `Wrong way: turn ${this.dirs[this.step] > 0 ? 'right' : 'left'} for this number.` : 'Not that one. Listen for the thunk and try again.');
     }
   }
 

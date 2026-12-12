@@ -98,6 +98,8 @@ export interface Ped {
   sideT: number;
   sideDir: number;
   fadeIn: number;
+  /** Walking out through a doorway from inside (physics off until clear of the walls). */
+  exiting?: { a: Vec; b: Vec; t: number; then: () => void };
   panic: boolean;
   fightT: number;
   punchCool: number;
@@ -379,13 +381,13 @@ export class Peds {
       const doors = this.doorsNear(pp, SPAWN_MAX, (d) => d.kind === 'front' && dist(d.out, pp) > 12);
       const d = doors[Math.floor(Math.random() * doors.length)];
       if (!d) return;
-      const at: Vec = [d.at[0] - d.n[0] * 0.25, d.at[1] - d.n[1] * 0.25];
+      // they start a little way inside, hidden under the roof, and walk out through the door
+      const at: Vec = [d.at[0] - d.n[0] * 1.1, d.at[1] - d.n[1] * 1.1];
       const pd = this.make(at[0], at[1], 'walker');
       pd.doorway = d.b;
-      pd.fadeIn = 0;
-      this.game.ecs.req(pd.e, 'view').alpha = 0;
       pd.goal = `out of ${d.b.type}`;
-      this.goTo(pd, d.out, () => this.headSomewhere(pd), true);
+      this.game.ecs.req(pd.e, 'body').setActive(false);
+      pd.exiting = { a: at, b: [d.at[0] + d.n[0] * 0.5, d.at[1] + d.n[1] * 0.5], t: 0, then: () => this.goTo(pd, d.out, () => this.headSomewhere(pd), true) };
       return;
     }
     const ids = this.graph.around(pp, SPAWN_MAX);
@@ -542,6 +544,20 @@ export class Peds {
     const rig = ecs.get(pd.e, 'rig');
     const view = ecs.get(pd.e, 'view');
     if (view && pd.fadeIn < 1) view.alpha = pd.fadeIn = Math.min(1, pd.fadeIn + dt * 2.5);
+    if (pd.exiting) {
+      const x = pd.exiting;
+      x.t = Math.min(1, x.t + dt / 1.2);
+      const b = ecs.req(pd.e, 'body');
+      b.setPosition({ x: x.a[0] + (x.b[0] - x.a[0]) * x.t, y: x.a[1] + (x.b[1] - x.a[1]) * x.t });
+      c.facing = c.prevFacing = Math.atan2(x.b[1] - x.a[1], x.b[0] - x.a[0]);
+      b.setLinearVelocity({ x: (x.b[0] - x.a[0]) / 1.2, y: (x.b[1] - x.a[1]) / 1.2 });
+      if (x.t >= 1) {
+        pd.exiting = undefined;
+        b.setActive(true);
+        x.then();
+      }
+      return;
+    }
     if (pd.act === 'dead') {
       // lies where they fell; cleared after a while (sooner out of view)
       this.setGoal(pd, 0, 0);
@@ -659,7 +675,8 @@ export class Peds {
         if (dir) this.setGoal(pd, dir[0] * sp, dir[1] * sp);
         else pd.fleeAt = -99; // got there: pick the next spot
         this.leftBuilding(pd, P);
-        if (pd.t > pd.dur || dist(P, pd.threat) > 45) {
+        // callers get a few seconds' distance, then phone it in
+        if ((pd.callAfter && (pd.t > 3.5 || dist(P, pd.threat) > 20)) || pd.t > pd.dur || dist(P, pd.threat) > 45) {
           if (pd.callAfter) this.startCall(pd);
           else this.calm(pd);
         }
@@ -926,7 +943,7 @@ export class Peds {
     pd.act = 'call';
     pd.t = 0;
     pd.callT = 0;
-    pd.callTotal = rnd(6, 9);
+    pd.callTotal = rnd(3, 5);
     pd.callAfter = false;
     if (!pd.icon) {
       pd.icon = new Graphics();

@@ -623,9 +623,10 @@ export class Combat {
         this.wheelOpen = true;
         this.wheelSel = Math.max(0, owned.indexOf(a.weapon));
       }
-      let vx: number, vy: number;
-      if (input.lastDevice === 'pad') ({ x: vx, y: vy } = input.stick());
-      else (vx = (input.mouseX - camera.viewW / 2) / 60), (vy = (input.mouseY - camera.viewH / 2) / 60);
+      // the stick only when it is really pushed (a resting stick drifts and would steal the mouse);
+      // the mouse measured from the middle of the window, where the wheel is drawn
+      let { x: vx, y: vy } = input.stick();
+      if (Math.hypot(vx, vy) < 0.6) (vx = (input.clientX - window.innerWidth / 2) / 60), (vy = (input.clientY - window.innerHeight / 2) / 60);
       if (Math.hypot(vx, vy) > 0.6) {
         const ang = (Math.atan2(vy, vx) + Math.PI * 2.5) % (Math.PI * 2); // 0 at the top, clockwise
         this.wheelSel = Math.floor((ang / (Math.PI * 2)) * owned.length + 0.5) % owned.length;
