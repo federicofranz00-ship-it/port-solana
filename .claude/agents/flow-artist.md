@@ -29,6 +29,12 @@ frugal: every screenshot costs tokens.
 
 ## Steps
 
+> **Seen 2026-12-12:** Flow's bottom box may be a direct generator (model, aspect, resolution,
+> thinking level, count x2) instead of the agent chat. If so, set Nano Banana 3, the aspect, 1K,
+> thinking High and the count there, and send one prompt per message. The page script in step 7
+> then only gets 288x512 previews: use each row's download button instead (a zip of the full-size
+> images; unzip and rename; the order inside a pair is arbitrary).
+
 1. **Tab:** `tabs_context_mcp` with `createIfEmpty: true`, and work in the tab it gives you.
 2. **Open the project:**
    - The working project is
