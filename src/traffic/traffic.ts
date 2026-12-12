@@ -128,8 +128,9 @@ export class Traffic {
       a.push(b);
     }
     const W: Record<string, number> = {
-      sedan: 14, compact: 10, hatch: 10, suv: 8, crossover: 8, pickup: 6, taxi: 7, van: 5, lux: 3, muscle: 3,
-      stallion: 2, sports: 2, gt: 1, super: 0.5, rustler: 3, boxtruck: 3, moto: 3, scooter: 3,
+      // everyday cars most of the time, premium now and then, supercars rarely
+      corolla: 10, civic: 10, versa: 8, elantra: 8, rio: 7, malibu: 7, mirage: 6, bmw330i: 4, bmwx3: 4, charger: 4,
+      cayenne: 2.5, sclass: 2, p911: 1.2, huracan: 0.5, sf90: 0.4, taxi: 7, van: 5, boxtruck: 3, moto: 3, scooter: 3,
     };
     const models = game.vehicles!.models;
     this.weights = Object.entries(W).filter(([id]) => models.has(id));
@@ -173,7 +174,7 @@ export class Traffic {
   private pickModel(r: number): string {
     let x = r * this.wsum;
     for (const [id, w] of this.weights) if ((x -= w) <= 0) return id;
-    return 'sedan';
+    return 'corolla';
   }
 
   private spawnBubble(px: number, py: number, first: boolean): void {

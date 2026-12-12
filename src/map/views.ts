@@ -569,9 +569,11 @@ export function propView(p: Prop, art: MapArt): Container {
     }
     case 'parked_car': {
       c.zIndex = Z.CAR;
-      const body = art.sprite('veh_sedan_body');
-      const paint = art.sprite('veh_sedan_body__paint');
-      const len = p.w ?? 4.8;
+      // (a stand-in until a real car is streamed in: one of the everyday cars, at its own size)
+      const pick = PARKED_LOOKS[Math.floor(rand() * PARKED_LOOKS.length)];
+      const body = art.sprite(`veh_${pick}_body`);
+      const paint = art.sprite(`veh_${pick}_body__paint`);
+      const len = body ? body.width / 64 : (p.w ?? 4.8);
       if (body) {
         const s = new Sprite(body);
         s.anchor.set(0.5);
@@ -741,6 +743,8 @@ const LIFEGUARD = [0xe86a92, 0x5bc0c8, 0xf2c14e, 0x8bd17c, 0xf08a4b];
 const UMBRELLA = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a];
 
 export const CAR_PAINTS = [0xf3f3f0, 0xc8102e, 0x1f4fa3, 0x2a2a2e, 0x8c9097, 0x2d6a4f, 0xd9a441, 0x6b2737, 0x9cc5e8, 0xe7e1d0];
+/** Everyday cars used for parked-car stand-ins far from the player. */
+const PARKED_LOOKS = ['corolla', 'civic', 'elantra', 'malibu', 'versa', 'rio', 'mirage', 'bmw330i', 'charger', 'bmwx3'];
 
 /** Multiplies two colours channel by channel. */
 function mulColor(a: number, b: number): number {

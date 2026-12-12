@@ -1474,10 +1474,41 @@ function linkUnreachable(ctx: Ctx): void {
     // the landing); only a room with no other way in gets a door off the stairwell
     const all = [...seen].map((id) => ctx.rooms[id]).sort((a, b) => rank(a.kind) - rank(b.kind));
     const cands = all.filter((r) => r.kind !== 'stairs');
-    const fixed = lost.find((r) => cands.some((c) => ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9))) ?? lost.find((r) => all.some((c) => c.kind === 'stairs' && ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9)));
+    const fixed =
+      lost.find((r) => cands.some((c) => ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9))) ??
+      lost.find((r) => all.some((c) => c.kind === 'stairs' && ctx.connect(r.id, c.id, 'hinged', 0.5, 0.9))) ??
+      (ctx.level === 0 ? [...lost].sort((a, b) => rank(a.kind) - rank(b.kind)).find((r) => streetDoor(ctx, r.id)) : undefined);
     if (!fixed) return;
     start.push(fixed.id);
   }
+}
+
+/** A plain street door straight into a room that touches the outside wall (a wing cut off inside). */
+function streetDoor(ctx: Ctx, room: number): boolean {
+  const o = ctx.f.outline;
+  for (let i = 0; i < o.length; i++) {
+    const pa = o[i], pb = o[(i + 1) % o.length];
+    const len = dist(pa, pb);
+    if (len < 1.8) continue;
+    const dir = norm(sub(pb, pa));
+    const inward = right(dir);
+    // the longest run along this wall that opens into the room
+    let run0 = -1, best: [number, number] | null = null;
+    for (let s = 0.3; s <= len - 0.3 + 1e-6; s += 0.25) {
+      const inside = ctx.roomAt(add(add(pa, mul(dir, s)), mul(inward, 0.5))) === room;
+      if (inside && run0 < 0) run0 = s;
+      if ((!inside || s + 0.25 > len - 0.3) && run0 >= 0) {
+        const end = inside ? s : s - 0.25;
+        if (!best || end - run0 > best[1] - best[0]) best = [run0, end];
+        run0 = -1;
+      }
+    }
+    if (!best || best[1] - best[0] < 1.3) continue;
+    const c = (best[0] + best[1]) / 2;
+    ctx.addDoor(add(pa, mul(dir, c - 0.475)), add(pa, mul(dir, c + 0.475)), 'hinged', true, [room, -1], false);
+    return true;
+  }
+  return false;
 }
 
 function parapet(ctx: Ctx): Seg[] {

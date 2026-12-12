@@ -7670,6 +7670,531 @@
       "published": {
         "main": "sprites/att_grip.png"
       }
+    },
+    "veh_p911_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "p911_1.jpg",
+          "files": {
+            "main": "variants/veh_p911_body/v1.png",
+            "paint": "variants/veh_p911_body/v1_paint.png"
+          },
+          "size": [
+            289,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "p911_2.jpg",
+          "files": {
+            "main": "variants/veh_p911_body/v2.png",
+            "paint": "variants/veh_p911_body/v2_paint.png"
+          },
+          "size": [
+            289,
+            143
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_p911_body.png",
+        "paint": "sprites/veh_p911_body__paint.png"
+      }
+    },
+    "veh_bmw330i_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "bmw330i_1.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_body/v1.png",
+            "paint": "variants/veh_bmw330i_body/v1_paint.png"
+          },
+          "size": [
+            301,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "bmw330i_2.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_body/v2.png",
+            "paint": "variants/veh_bmw330i_body/v2_paint.png"
+          },
+          "size": [
+            301,
+            144
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_bmw330i_body.png",
+        "paint": "sprites/veh_bmw330i_body__paint.png"
+      }
+    },
+    "veh_bmwx3_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "bmwx3_1.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_body/v1.png",
+            "paint": "variants/veh_bmwx3_body/v1_paint.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "bmwx3_2.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_body/v2.png",
+            "paint": "variants/veh_bmwx3_body/v2_paint.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_bmwx3_body.png",
+        "paint": "sprites/veh_bmwx3_body__paint.png"
+      }
+    },
+    "veh_sf90_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "sf90_1.jpg",
+          "files": {
+            "main": "variants/veh_sf90_body/v1.png",
+            "paint": "variants/veh_sf90_body/v1_paint.png"
+          },
+          "size": [
+            301,
+            154
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "sf90_2.jpg",
+          "files": {
+            "main": "variants/veh_sf90_body/v2.png",
+            "paint": "variants/veh_sf90_body/v2_paint.png"
+          },
+          "size": [
+            301,
+            157
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sf90_body.png",
+        "paint": "sprites/veh_sf90_body__paint.png"
+      }
+    },
+    "veh_huracan_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "huracan_1.jpg",
+          "files": {
+            "main": "variants/veh_huracan_body/v1.png",
+            "paint": "variants/veh_huracan_body/v1_paint.png"
+          },
+          "size": [
+            289,
+            157
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "huracan_2.jpg",
+          "files": {
+            "main": "variants/veh_huracan_body/v2.png",
+            "paint": "variants/veh_huracan_body/v2_paint.png"
+          },
+          "size": [
+            289,
+            152
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_huracan_body.png",
+        "paint": "sprites/veh_huracan_body__paint.png"
+      }
+    },
+    "veh_charger_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "charger_1.jpg",
+          "files": {
+            "main": "variants/veh_charger_body/v1.png",
+            "paint": "variants/veh_charger_body/v1_paint.png"
+          },
+          "size": [
+            323,
+            142
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "charger_2.jpg",
+          "files": {
+            "main": "variants/veh_charger_body/v2.png",
+            "paint": "variants/veh_charger_body/v2_paint.png"
+          },
+          "size": [
+            323,
+            147
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_charger_body.png",
+        "paint": "sprites/veh_charger_body__paint.png"
+      }
+    },
+    "veh_cayenne_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "cayenne_1.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_body/v1.png",
+            "paint": "variants/veh_cayenne_body/v1_paint.png"
+          },
+          "size": [
+            316,
+            152
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "cayenne_2.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_body/v2.png",
+            "paint": "variants/veh_cayenne_body/v2_paint.png"
+          },
+          "size": [
+            316,
+            150
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_cayenne_body.png",
+        "paint": "sprites/veh_cayenne_body__paint.png"
+      }
+    },
+    "veh_sclass_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "sclass_1.jpg",
+          "files": {
+            "main": "variants/veh_sclass_body/v1.png",
+            "paint": "variants/veh_sclass_body/v1_paint.png"
+          },
+          "size": [
+            339,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "sclass_2.jpg",
+          "files": {
+            "main": "variants/veh_sclass_body/v2.png",
+            "paint": "variants/veh_sclass_body/v2_paint.png"
+          },
+          "size": [
+            339,
+            140
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_sclass_body.png",
+        "paint": "sprites/veh_sclass_body__paint.png"
+      }
+    },
+    "veh_corolla_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "corolla_1.jpg",
+          "files": {
+            "main": "variants/veh_corolla_body/v1.png",
+            "paint": "variants/veh_corolla_body/v1_paint.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "corolla_2.jpg",
+          "files": {
+            "main": "variants/veh_corolla_body/v2.png",
+            "paint": "variants/veh_corolla_body/v2_paint.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_corolla_body.png",
+        "paint": "sprites/veh_corolla_body__paint.png"
+      }
+    },
+    "veh_civic_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "civic_1.jpg",
+          "files": {
+            "main": "variants/veh_civic_body/v1.png",
+            "paint": "variants/veh_civic_body/v1_paint.png"
+          },
+          "size": [
+            299,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "civic_2.jpg",
+          "files": {
+            "main": "variants/veh_civic_body/v2.png",
+            "paint": "variants/veh_civic_body/v2_paint.png"
+          },
+          "size": [
+            299,
+            143
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_civic_body.png",
+        "paint": "sprites/veh_civic_body__paint.png"
+      }
+    },
+    "veh_versa_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "versa_1.jpg",
+          "files": {
+            "main": "variants/veh_versa_body/v1.png",
+            "paint": "variants/veh_versa_body/v1_paint.png"
+          },
+          "size": [
+            288,
+            131
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "versa_2.jpg",
+          "files": {
+            "main": "variants/veh_versa_body/v2.png",
+            "paint": "variants/veh_versa_body/v2_paint.png"
+          },
+          "size": [
+            288,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_versa_body.png",
+        "paint": "sprites/veh_versa_body__paint.png"
+      }
+    },
+    "veh_elantra_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "elantra_1.jpg",
+          "files": {
+            "main": "variants/veh_elantra_body/v1.png",
+            "paint": "variants/veh_elantra_body/v1_paint.png"
+          },
+          "size": [
+            301,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "elantra_2.jpg",
+          "files": {
+            "main": "variants/veh_elantra_body/v2.png",
+            "paint": "variants/veh_elantra_body/v2_paint.png"
+          },
+          "size": [
+            301,
+            141
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_elantra_body.png",
+        "paint": "sprites/veh_elantra_body__paint.png"
+      }
+    },
+    "veh_rio_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "rio_1.jpg",
+          "files": {
+            "main": "variants/veh_rio_body/v1.png",
+            "paint": "variants/veh_rio_body/v1_paint.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "rio_2.jpg",
+          "files": {
+            "main": "variants/veh_rio_body/v2.png",
+            "paint": "variants/veh_rio_body/v2_paint.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_rio_body.png",
+        "paint": "sprites/veh_rio_body__paint.png"
+      }
+    },
+    "veh_malibu_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "malibu_1.jpg",
+          "files": {
+            "main": "variants/veh_malibu_body/v1.png",
+            "paint": "variants/veh_malibu_body/v1_paint.png"
+          },
+          "size": [
+            316,
+            145
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "malibu_2.jpg",
+          "files": {
+            "main": "variants/veh_malibu_body/v2.png",
+            "paint": "variants/veh_malibu_body/v2_paint.png"
+          },
+          "size": [
+            316,
+            142
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_malibu_body.png",
+        "paint": "sprites/veh_malibu_body__paint.png"
+      }
+    },
+    "veh_mirage_body": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "mirage_1.jpg",
+          "files": {
+            "main": "variants/veh_mirage_body/v1.png",
+            "paint": "variants/veh_mirage_body/v1_paint.png"
+          },
+          "size": [
+            243,
+            126
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "mirage_2.jpg",
+          "files": {
+            "main": "variants/veh_mirage_body/v2.png",
+            "paint": "variants/veh_mirage_body/v2_paint.png"
+          },
+          "size": [
+            243,
+            126
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_mirage_body.png",
+        "paint": "sprites/veh_mirage_body__paint.png"
+      }
     }
   }
 }

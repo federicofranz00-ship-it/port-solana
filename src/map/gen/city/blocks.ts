@@ -101,6 +101,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       segs.add({ a: [n.x, n.y], b: [n.x, n.y], clear: R }, n.x - R, n.y - R, n.x + R, n.y + R);
     }
   const taken = new Hash<Vec[]>(48);
+  /** Reserved ground a drive may still cross (the airport's grounds, to reach its car park). */
+  const passable = new Set<Vec[]>();
+  let airportGrounds: Vec[] | null = null;
   const onLand = (poly: Vec[]) => {
     const probes = [...poly, centroid(poly)];
     for (const p of probes) if (p[0] < WORLD.x0 + 30 || p[1] < WORLD.y0 + 30 || p[0] > WORLD.x1 - 30 || p[1] > WORLD.y1 - 30 || wet(p) || beaches.contains(p) || keep.contains(p)) return false;
@@ -113,7 +116,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     for (let i = 0; i < poly.length; i++) probes.push(mul(add(poly[i], poly[(i + 1) % poly.length]), 0.5));
     probes.push(centroid(poly));
     for (const s of segs.query(x0, y0, x1, y1)) for (const p of probes) if (segDist(p, s.a, s.b) < s.clear + 0.4) return true;
-    for (const o of taken.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2)) if (convexOverlap(poly, o, margin)) return true;
+    for (const o of taken.query(x0 - 2, y0 - 2, x1 + 2, y1 + 2)) if (!passable.has(o) && convexOverlap(poly, o, margin)) return true;
     return land && !onLand(poly);
   };
   const reserve = (poly: Vec[]) => {
@@ -486,10 +489,19 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           }
           if (rand() < (TREES[z] ?? 0.15)) yard.push([rand() < 0.55 ? 'palm' : 'tree', add(add(r.center, mul(r.n, dd / 2 + 6 + rand() * 6)), mul(r.t, (rand() - 0.5) * w))]);
           if ((t === 'store' || t === 'restaurant' || t === 'office') && rand() < 0.12) {
-            const pk = frontRect(L, s, side, Math.max(14, w), 16, d.set + dd + 1);
-            if (!blocked(pk.poly, 0.4)) {
+            // a car park out back, with a drive down the side of the building to the street (on
+            // whichever side is free); no way in, no car park
+            const back = d.set + dd + 1;
+            for (const right of [true, false]) {
+              const u0 = right ? s + w + 0.4 : s - 4.2;
+              const pk = frontRect(L, right ? s : s - 4.6, side, Math.max(14, w + 4.6), 16, back);
+              const drive = frontRect(L, u0, side, 3.8, back + 0.6, 0);
+              if (blocked(pk.poly, 0.4) || blocked(frontRect(L, u0, side, 3.8, back - 0.1, 0.7).poly, 0.3)) continue;
               addLot(pk.poly, 'parking', 'parking');
+              addLot(drive.poly, 'generic', 'asphalt');
+              apron(L, L.line.at(u0 + 1.9).p, side, 2.7, 'asphalt');
               parkCars(pk.poly, 0.35);
+              break;
             }
           }
           s += w + d.gap;
@@ -504,6 +516,7 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
   // two passes: the second finds the rows further back, its paths running past the first's
   infill();
   infill();
+  connectLots();
   for (const [type, p] of yard) if (!blocked(rectPoly(p, 2.5, 2.5), 0.3)) prop(type, p);
   placeDressing();
 
@@ -515,7 +528,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
       const dv = -roadWidth(r) / 2 + r.lanesB * r.laneWidth + r.median / 2;
       for (let s = 30; s < L.line.length - 30; s += 22) {
         const { p, t } = L.line.at(s);
-        prop('palm', add(p, mul(right(t), dv)));
+        const q = add(p, mul(right(t), dv));
+        if (wet(q) || wet(L.line.at(s - 6).p) || wet(L.line.at(s + 6).p)) continue; // not on a bridge
+        prop('palm', q);
       }
     }
     const z = zoneAt(L.line.at(L.line.length / 2).p);
@@ -642,6 +657,60 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
           }
           s += done ? w + 2 + rand() * 4 : 10;
         }
+      }
+    }
+  }
+
+  /**
+   * Every car park gets a way to a street: one that does not already meet the sidewalk or have a
+   * paved drive gets a straight asphalt drive to the nearest street it can reach, with a curb cut.
+   */
+  function connectLots(): void {
+    // (everything else is placed by now: a drive may cross the airport's open grounds)
+    if (airportGrounds) passable.add(airportGrounds);
+    const box = (p: Vec[]) => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
+    const drives = lots.filter((l) => l.kind === 'apron' || (l.kind === 'generic' && l.surface === 'asphalt')).map((l) => box(l.poly));
+    for (const lot of lots.slice()) {
+      if (lot.kind !== 'parking') continue;
+      const [x0, y0, x1, y1] = box(lot.poly);
+      if (drives.some((b) => b[0] < x1 + 1 && b[2] > x0 - 1 && b[1] < y1 + 1 && b[3] > y0 - 1)) continue;
+      const P = lot.poly;
+      const probes: Vec[] = [];
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        for (const k of [0.25, 0.5, 0.75]) probes.push(add(a, mul(sub(b, a), k)));
+      }
+      const cands: { q: Vec; c: Vec; L: L; d: number }[] = [];
+      for (const q of probes)
+        for (const sg of segs.query(q[0] - 130, q[1] - 130, q[0] + 130, q[1] + 130)) {
+          const Lx = sg.L as L | undefined;
+          if (!Lx || Lx.up || Lx.r.kind === 'highway') continue;
+          const ab = sub(sg.b, sg.a), L2 = ab[0] * ab[0] + ab[1] * ab[1] || 1;
+          const t = Math.max(0, Math.min(1, ((q[0] - sg.a[0]) * ab[0] + (q[1] - sg.a[1]) * ab[1]) / L2));
+          const c = add(sg.a, mul(ab, t));
+          cands.push({ q, c, L: Lx, d: dist(q, c) - sg.clear });
+        }
+      cands.sort((a, b) => a.d - b.d);
+      if (cands.length && cands[0].d < 1.6) {
+        // already at the sidewalk: just the curb cut
+        const { q, c, L: Lx } = cands[0];
+        const t = Lx.line.at(Lx.line.project(c).s).t;
+        apron(Lx, q, (q[0] - c[0]) * right(t)[0] + (q[1] - c[1]) * right(t)[1] > 0 ? 1 : -1, 3.2, 'asphalt');
+        continue;
+      }
+      for (const { q, c, L: Lx, d } of cands.slice(0, 24)) {
+        if (d > 120) break;
+        const dir = norm(sub(c, q));
+        const e = add(q, mul(dir, d)); // the sidewalk's outer edge
+        const n = mul(right(dir), 2);
+        const strip = (a: Vec, b: Vec) => clockwise([add(a, n), add(b, n), sub(b, mul(n, 1)), sub(a, mul(n, 1))]);
+        // (may cross the airport's grounds and other open land, but not water or buildings)
+        const test = strip(add(q, mul(dir, 0.6)), sub(e, mul(dir, 0.7)));
+        if (blocked(test, 0.3, false) || [...test, centroid(test)].some((p) => wet(p))) continue;
+        addLot(strip(sub(q, mul(dir, 0.5)), add(e, mul(dir, 0.3))), 'generic', 'asphalt');
+        const t = Lx.line.at(Lx.line.project(c).s).t;
+        apron(Lx, e, (q[0] - c[0]) * right(t)[0] + (q[1] - c[1]) * right(t)[1] > 0 ? 1 : -1, 2.7, 'asphalt');
+        break;
       }
     }
   }
@@ -841,10 +910,11 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     // the runway and a shorter one beside it, a taxiway, the apron
     addLot(rect(0, -H / 2 + 120, W - 110, 45), 'runway', 'asphalt', false);
     addLot(rect(40, -H / 2 + 235, W - 300, 35), 'runway', 'asphalt', false);
-    addLot(rect(0, -H / 2 + 180, W - 200, 20), 'parking', 'asphalt', false);
+    // (airside tarmac, not car parks)
+    addLot(rect(0, -H / 2 + 180, W - 200, 20), 'generic', 'asphalt', false);
     const apronY = H / 2 - 150;
-    addLot(rect(0, apronY, W - 260, 120), 'parking', 'concrete', false);
-    addLot(rect(-80, (apronY + 60 + -H / 2 + 190) / 2, 22, apronY + 60 - (-H / 2 + 190)), 'parking', 'asphalt', false);
+    addLot(rect(0, apronY, W - 260, 120), 'generic', 'concrete', false);
+    addLot(rect(-80, (apronY + 60 + -H / 2 + 190) / 2, 22, apronY + 60 - (-H / 2 + 190)), 'generic', 'asphalt', false);
     // the terminal and hangars between the apron and the gate side
     const termY = H / 2 - 55;
     const term = rect(60, termY, 300, 50);
@@ -858,6 +928,9 @@ export function populate(data: MapData, net: Net, seed: number, areas: Areas): v
     walls.push({ id: `w${wid++}`, kind: 'chainlink', pts: [at(220, H / 2 - e), at(W / 2 - e, H / 2 - e), at(W / 2 - e, -H / 2 + e), at(-W / 2 + e, -H / 2 + e), at(-W / 2 + e, H / 2 - e), at(250, H / 2 - e)] });
     addLot(rect(235, H / 2 - 30, 30, 50), 'parking', 'asphalt', false);
     reserve(poly);
+    airportGrounds = poly;
+    // its buildings were placed without reserving: reserve them now (drives go round them)
+    for (const b of buildings.slice(-4)) reserve(b.poly);
   }
 
   function golf(poly: Vec[]): void {

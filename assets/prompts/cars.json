@@ -1,0 +1,201 @@
+{
+  "pack": "cars",
+  "notes": "Real-car-inspired roster (real names for now, to be renamed). Bodies point up in the source image and are rotated to face +x. Opening layers are Flow edits of the chosen body.",
+  "assets": [
+    {
+      "id": "veh_p911_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Porsche 911 Carrera",
+      "prompt": "A 2024 Porsche 911 Carrera (992 generation) two-door rear-engine sports coupe, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the low curved front hood with the round headlights at its corners, the sloping fastback roof, the rear engine lid with its slatted grille and the full-width rear light bar, and the wide rear haunches. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "paintMask": true
+      },
+      "width": 1.85
+    },
+    {
+      "id": "veh_bmw330i_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "BMW 330i",
+      "prompt": "A 2024 BMW 330i (G20 generation) four-door sports sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the long hood with its two creases, the kidney grille edge at the front, the roof, the short trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "paintMask": true
+      },
+      "width": 1.83
+    },
+    {
+      "id": "veh_bmwx3_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "BMW X3 sDrive30i",
+      "prompt": "A 2024 BMW X3 sDrive30i compact luxury SUV, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the hood, the long flat roof with black roof rails and a panoramic sunroof, the rear tailgate and spoiler, and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.72,
+        "paintMask": true
+      },
+      "width": 1.89
+    },
+    {
+      "id": "veh_sf90_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Ferrari SF90 Stradale",
+      "prompt": "A Ferrari SF90 Stradale mid-engine hybrid supercar, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the low sculpted front with a wide nose, the small cockpit canopy, the glass engine cover over the rear-mounted engine, the flying rear buttresses and the wide flat tail. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "paintMask": true
+      },
+      "width": 1.97
+    },
+    {
+      "id": "veh_huracan_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Lamborghini Huracan EVO RWD",
+      "prompt": "A Lamborghini Huracan EVO RWD mid-engine supercar, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the sharp angular wedge nose, the low small cabin, the hexagonal engine cover louvres behind the cabin and the wide angular tail. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.52,
+        "paintMask": true
+      },
+      "width": 1.93
+    },
+    {
+      "id": "veh_charger_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Dodge Charger SXT",
+      "prompt": "A 2023 Dodge Charger SXT full-size four-door American muscle sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the long wide hood, the roof, the short trunk lid with a small lip spoiler and the full-width racetrack tail light at the back, and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.04,
+        "paintMask": true
+      },
+      "width": 1.91
+    },
+    {
+      "id": "veh_cayenne_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Porsche Cayenne",
+      "prompt": "A 2024 Porsche Cayenne mid-size luxury SUV, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the wide hood with raised wings and four-point headlights, the long roof with a panoramic sunroof, the rear tailgate with the full-width light bar, and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "paintMask": true
+      },
+      "width": 1.98
+    },
+    {
+      "id": "veh_sclass_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Mercedes-Benz S 500 4MATIC",
+      "prompt": "A 2024 Mercedes-Benz S 500 4MATIC (W223 generation) long-wheelbase luxury sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the long hood, the long roof with a panoramic sunroof, the trunk lid and the top edges of the four doors, elegant chrome window trim. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 5.29,
+        "paintMask": true
+      },
+      "width": 1.92
+    },
+    {
+      "id": "veh_corolla_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Toyota Corolla LE",
+      "prompt": "A 2024 Toyota Corolla LE compact four-door sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the hood, the roof, the trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.63,
+        "paintMask": true
+      },
+      "width": 1.78
+    },
+    {
+      "id": "veh_civic_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Honda Civic LX",
+      "prompt": "A 2024 Honda Civic LX four-door sedan (eleventh generation), pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the long low hood, the roof flowing into the short trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.67,
+        "paintMask": true
+      },
+      "width": 1.8
+    },
+    {
+      "id": "veh_versa_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Nissan Versa S",
+      "prompt": "A 2024 Nissan Versa S subcompact four-door sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the short hood, the roof, the trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.5,
+        "paintMask": true
+      },
+      "width": 1.74
+    },
+    {
+      "id": "veh_elantra_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Hyundai Elantra SE",
+      "prompt": "A 2024 Hyundai Elantra SE compact four-door sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the hood, the sweeping fastback-like roof, the short trunk lid with the full-width light bar, and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.71,
+        "paintMask": true
+      },
+      "width": 1.83
+    },
+    {
+      "id": "veh_rio_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Kia Rio LX",
+      "prompt": "A 2023 Kia Rio LX subcompact four-door sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the short hood, the roof, the trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.39,
+        "paintMask": true
+      },
+      "width": 1.73
+    },
+    {
+      "id": "veh_malibu_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Chevrolet Malibu LS",
+      "prompt": "A 2024 Chevrolet Malibu LS mid-size four-door sedan, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the hood, the long roof, the trunk lid and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 4.93,
+        "paintMask": true
+      },
+      "width": 1.85
+    },
+    {
+      "id": "veh_mirage_body",
+      "kind": "sprite",
+      "aspect": "9:16",
+      "name": "Mitsubishi Mirage ES",
+      "prompt": "A 2024 Mitsubishi Mirage ES small five-door city hatchback, pointing straight up with the front bumper at the top of the image, seen exactly from above so we see the short hood, the roof, the rear hatch and the top edges of the four doors. Clean glossy white paint, dark tinted windows, black window trim, side mirrors, headlights at the top and red tail lights at the bottom, tires barely visible at the edges. True-to-life proportions of the real car, no badges and no license plates. The car fills about 85 percent of the image height and is perfectly centered and symmetric.",
+      "post": {
+        "rotate": 90,
+        "lengthMeters": 3.8,
+        "paintMask": true
+      },
+      "width": 1.67
+    }
+  ]
+}

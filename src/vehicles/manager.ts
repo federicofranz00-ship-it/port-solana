@@ -138,7 +138,7 @@ export class VehicleManager {
 
   /** Kerbside parking stalls (from the traffic system): ordinary parked cars, streamed like lot slots. */
   addKerbSlots(list: { id: string; x: number; y: number; rot: number }[]): void {
-    const parkable = [...this.models.keys()].filter((id) => this.model(id).length <= 5.2 && !this.model(id).bike && !this.model(id).boat && !id.startsWith('police'));
+    const parkable = [...this.models.keys()].filter((id) => this.model(id).length <= 5.4 && !this.model(id).bike && !this.model(id).boat && !id.startsWith('police'));
     for (const s of list) this.slots.push({ ...s, model: parkable[hashStr(s.id) % parkable.length] });
   }
 
@@ -147,10 +147,10 @@ export class VehicleManager {
     for (const s of this.slots) {
       if (this.taken.has(s.id)) continue;
       if (Math.hypot(s.x - px, s.y - py) > SPAWN_R) continue;
-      const e = spawnVehicle(this.game, this.model(s.model ?? 'sedan'), s.x, s.y, s.rot, {
+      const e = spawnVehicle(this.game, this.model(s.model ?? 'corolla'), s.x, s.y, s.rot, {
         slot: s.id,
         // bikes and boats have nothing to lock: they only need hotwiring
-        locked: !s.driver && !this.model(s.model ?? 'sedan').bike && !this.model(s.model ?? 'sedan').boat && hashUnit(s.id) < 0.45,
+        locked: !s.driver && !this.model(s.model ?? 'corolla').bike && !this.model(s.model ?? 'corolla').boat && hashUnit(s.id) < 0.45,
         engineOn: s.engineOn,
       });
       this.taken.add(s.id);

@@ -20,7 +20,7 @@ interface Mat {
 export const MATS: Record<string, Mat> = {
   grass: { color: 0x6b8f42, tex: 'tex_grass', tile: 8 },
   dirt: { color: 0x8f7a58, tex: 'tex_dirt', tile: 8 },
-  concrete: { color: 0xb3ada2, tex: 'tex_concrete', tile: 6 },
+  concrete: { color: 0xb3ada2, tex: 'tex_concrete', tile: 10, tint: 0xdcd6cb },
   plaza: { color: 0xcdbfa6, tex: 'tex_plaza', tile: 4 },
   parking: { color: 0x3e3e42, tex: 'tex_asphalt', tile: 6, tint: 0xd8d8d8 },
   sand: { color: 0xe2cf9c, tex: 'tex_sand', tile: 8 },

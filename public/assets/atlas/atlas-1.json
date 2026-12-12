@@ -576,96 +576,120 @@
     "y": 0.5
    }
   },
-  "veh_pickup_body": {
+  "veh_huracan_body": {
    "frame": {
     "x": 352,
     "y": 1780,
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "sourceSize": {
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "anchor": {
     "x": 0.5,
     "y": 0.5
    }
   },
-  "veh_pickup_body__paint": {
+  "veh_huracan_body__paint": {
    "frame": {
-    "x": 708,
+    "x": 645,
     "y": 1780,
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "sourceSize": {
-    "w": 352,
-    "h": 155
+    "w": 289,
+    "h": 157
    },
    "anchor": {
     "x": 0.5,
     "y": 0.5
    }
   },
-  "veh_pickup_engine": {
+  "veh_sf90_body": {
    "frame": {
-    "x": 1064,
+    "x": 938,
     "y": 1780,
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
    },
    "sourceSize": {
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
    },
    "anchor": {
     "x": 0.5,
     "y": 0.5
    }
   },
-  "veh_pickup_interior": {
+  "veh_sf90_body__paint": {
    "frame": {
-    "x": 1420,
+    "x": 1243,
     "y": 1780,
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
    },
    "sourceSize": {
-    "w": 352,
-    "h": 155
+    "w": 301,
+    "h": 154
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_speedboat_body": {
+   "frame": {
+    "x": 1548,
+    "y": 1780,
+    "w": 461,
+    "h": 153
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 461,
+    "h": 153
+   },
+   "sourceSize": {
+    "w": 461,
+    "h": 153
    },
    "anchor": {
     "x": 0.5,

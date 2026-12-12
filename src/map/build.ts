@@ -1,7 +1,7 @@
 import type { Building, Control, MapData, MapNode, Prop, Road, Vec, Wall } from './types';
 import { worldParts } from './shape';
 import { EMBANK_AT, LevelIndex, RAIL_AT, SegHash, type Elevation } from './levels';
-import { waterEdges, type Shoreline } from './water';
+import { waterEdges, waterTest, type Shoreline } from './water';
 import {
   Polyline,
   add,
@@ -256,9 +256,10 @@ export function buildMap(data: MapData): MapGeometry {
   const lvl = (id: string) => nodeById.get(id)?.level ?? 0;
   const deckSink = (s: Shape) => shapes.push({ ...s, deck: true });
   const groundSink = (s: Shape) => shapes.push(s);
+  const wet = waterTest(data);
   for (const rg of roads.values()) {
     const ea = lvl(rg.road.a), eb = lvl(rg.road.b), L = rg.line.length;
-    if (!ea && !eb) roadShapes(rg, nodes, groundSink);
+    if (!ea && !eb) roadShapes(rg, nodes, groundSink, undefined, wet);
     else if (ea && eb) {
       roadShapes(rg, nodes, deckSink);
       deckEdges(rg, 0, L, shapes);
@@ -508,7 +509,21 @@ function dashedArc(c: Vec, r: number, w: number, mat: string, shapes: Shape[]): 
   }
 }
 
-function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, sink: (s: Shape) => void, range: [number, number] = [-Infinity, Infinity]): void {
+/** Runs of [s0, s1] along a road whose centre is over water (wet) or land. */
+function wetRuns(line: Polyline, s0: number, s1: number, wet: (q: Vec) => boolean): { a: number; b: number; wet: boolean }[] {
+  const out: { a: number; b: number; wet: boolean }[] = [];
+  const step = 3;
+  for (let s = s0; s < s1; s += step) {
+    const e = Math.min(s1, s + step);
+    const w = wet(line.at((s + e) / 2).p);
+    const last = out[out.length - 1];
+    if (last && last.wet === w) last.b = e;
+    else out.push({ a: s, b: e, wet: w });
+  }
+  return out;
+}
+
+function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, sink: (s: Shape) => void, range: [number, number] = [-Infinity, Infinity], wet?: (q: Vec) => boolean): void {
   const shapes = { push: (...l: Shape[]) => l.forEach(sink) };
   const { line, hw, sw, road: r } = rg;
   const L = line.length;
@@ -526,9 +541,24 @@ function roadShapes(rg: RoadGeom, nodes: Map<string, NodeGeom>, sink: (s: Shape)
 
   const med = r.median ?? 0;
   const dv = rg.divider;
+  const runs = wet ? wetRuns(line, s0, s1, wet) : [{ a: s0, b: s1, wet: false }];
+  // over water the road is a bridge: its shadow falls on the water (light from the top-left)
+  for (const u of runs) {
+    if (!u.wet || u.b - u.a < 2) continue;
+    shapes.push({ layer: LAYER.LOT, mat: 'shadow', pts: line.strip(-hw - sw, hw + sw, u.a, u.b).map((p) => [p[0] + 1.8, p[1] + 1.8] as Vec) });
+  }
   if (med > 0 && s1 - s0 > 10) {
-    shapes.push({ layer: LAYER.ISLAND, mat: 'curb', pts: line.strip(dv - med / 2, dv + med / 2, s0 + 4, s1 - 4) });
-    shapes.push({ layer: LAYER.ISLAND, mat: 'grass', pts: line.strip(dv - med / 2 + 0.3, dv + med / 2 - 0.3, s0 + 4.3, s1 - 4.3) });
+    for (const u of runs) {
+      const a = Math.max(u.a, s0 + 4), b = Math.min(u.b, s1 - 4);
+      if (b - a < 1) continue;
+      if (u.wet) {
+        // on the bridge deck: a concrete barrier, no planted median
+        shapes.push({ layer: LAYER.ISLAND, mat: 'barrier', pts: line.strip(dv - 0.35, dv + 0.35, a, b) });
+        continue;
+      }
+      shapes.push({ layer: LAYER.ISLAND, mat: 'curb', pts: line.strip(dv - med / 2, dv + med / 2, a, b) });
+      if (b - a > 1) shapes.push({ layer: LAYER.ISLAND, mat: 'grass', pts: line.strip(dv - med / 2 + 0.3, dv + med / 2 - 0.3, a + 0.3, b - 0.3) });
+    }
   }
 
   if (r.markings === false || r.kind === 'alley') return;
@@ -923,7 +953,9 @@ function elevation(roads: Map<string, RoadGeom>, nodes: Map<string, NodeGeom>, l
       if (cur.length > 1) elev.rails.push(cur);
       continue;
     }
-    elev.discs.push({ c, r: Math.max(...ng.ends.map((e) => e.trim + e.rg.hw * 0.5), 4) });
+    // (capped: a shallow merge trims its roads far back, but the deck itself is only road-wide)
+    const widest = Math.max(...ng.ends.map((e) => e.rg.hw));
+    elev.discs.push({ c, r: Math.min(Math.max(...ng.ends.map((e) => e.trim + e.rg.hw * 0.5), 4), widest * 1.6 + 3) });
     // railings along the curb fillets between neighbouring ends
     const n = ng.ends.length;
     if (n < 2) continue;
