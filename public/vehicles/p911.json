@@ -4,7 +4,9 @@
   "class": "sports",
   "art": {
     "body": "veh_p911_body",
-    "interior": "veh_p911_body"
+    "interior": "veh_p911_body",
+    "engine": "veh_p911_engine",
+    "trunk": "veh_p911_trunk"
   },
   "paint": true,
   "length": 4.52,

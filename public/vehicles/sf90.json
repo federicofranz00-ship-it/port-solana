@@ -4,7 +4,9 @@
   "class": "super",
   "art": {
     "body": "veh_sf90_body",
-    "interior": "veh_sf90_body"
+    "interior": "veh_sf90_body",
+    "engine": "veh_sf90_engine",
+    "trunk": "veh_sf90_trunk"
   },
   "paint": true,
   "length": 4.71,

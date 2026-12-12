@@ -1253,6 +1253,156 @@ function furnish(ctx: Ctx): void {
         break;
     }
   }
+  enliven(ctx, P);
+}
+
+/**
+ * Signs of life on top of the main furniture: pets and their beds, big plants in the corners, rugs,
+ * clothes and shoes left out, ceiling fans; stock, mop buckets and baskets in shops; copiers and
+ * bins in offices; arcade machines and a jukebox in bars. Everything goes only where there is room.
+ */
+function enliven(ctx: Ctx, P: Placer): void {
+  const rnd = ctx.rand;
+  const t = ctx.b.type;
+  const home = t === 'house' || t === 'apartment';
+  const area = (r: Room) => (r.r[2] - r.r[0]) * (r.r[3] - r.r[1]);
+  const long = (r: Room) => r.r[2] - r.r[0] >= r.r[3] - r.r[1];
+  const corner = (type: ItemType, room: Room) => P.wall(type, room, ['left', 'right', 'top', 'bottom'], rnd() < 0.5 ? 0.02 : 0.98);
+  /** Fans: one per ~22 m², in a grid. */
+  const fans = (room: Room) => {
+    const w = room.r[2] - room.r[0], h = room.r[3] - room.r[1];
+    if (w < 2.6 || h < 2.6) return;
+    const nu = Math.max(1, Math.round(w / 5.5)), nv = Math.max(1, Math.round(h / 5.5));
+    for (let i = 0; i < nu; i++)
+      for (let j = 0; j < nv; j++) ctx.items.push({ type: 'ceiling_fan', c: [room.r[0] + ((i + 0.5) * w) / nu, room.r[1] + ((j + 0.5) * h) / nv], rot: 0, room: room.id });
+  };
+  /** Up to n of an item anywhere free in the room, with `pad` metres of room to walk round it. */
+  const scatter = (type: ItemType, room: Room, n: number, pad: number) => {
+    const ir = P.inner(room);
+    const [fw, fd] = footprint(type, 0);
+    let put = 0;
+    for (let k = 0; k < n * 40 && put < n; k++) {
+      const c: Vec = [ir[0] + fw / 2 + rnd() * (ir[2] - ir[0] - fw), ir[1] + fd / 2 + rnd() * (ir[3] - ir[1] - fd)];
+      // the walkway is kept round other things; against a wall it needs none
+      const big: R = [Math.max(ir[0], c[0] - fw / 2 - pad), Math.max(ir[1], c[1] - fd / 2 - pad), Math.min(ir[2], c[0] + fw / 2 + pad), Math.min(ir[3], c[1] + fd / 2 + pad)];
+      if (c[0] - fw / 2 < ir[0] - EPS || c[0] + fw / 2 > ir[2] + EPS || c[1] - fd / 2 < ir[1] - EPS || c[1] + fd / 2 > ir[3] + EPS) continue;
+      if (!P.free(big, room)) continue;
+      P.put(type, room, c, 0);
+      put++;
+    }
+  };
+  const pet = home && rnd() < 0.45 ? (rnd() < 0.55 ? 'dog' : 'cat') : null;
+  let petDone = false;
+  for (const room of ctx.rooms) {
+    const A = area(room);
+    switch (room.kind) {
+      case 'living':
+        if (A > 12) corner(rnd() < 0.5 ? 'plant_palm' : 'plant_monstera', room);
+        if (pet && !petDone) petDone = pet === 'dog' ? P.wall('dog_bed', room, ['left', 'right', 'bottom', 'top'], rnd()) : P.wall('cat_bed', room, ['left', 'right', 'bottom'], rnd());
+        if (rnd() < 0.6) fans(room);
+        break;
+      case 'bedroom':
+        if (rnd() < 0.45) P.wall('clothes_pile', room, ['bottom', 'left', 'right'], rnd());
+        if (rnd() < 0.5) P.wall('shoes', room, ['bottom', 'left', 'right'], rnd());
+        if (rnd() < 0.35) P.wall('laundry_basket', room, ['left', 'right', 'bottom'], 0.05);
+        if (A > 10 && rnd() < 0.35) corner('plant_monstera', room);
+        if (pet === 'cat' && !petDone && rnd() < 0.5) petDone = P.wall('cat_bed', room, ['bottom', 'left', 'right'], rnd());
+        if (rnd() < 0.7) fans(room);
+        break;
+      case 'kitchen':
+        if (pet && !petDone && rnd() < 0.4) petDone = P.wall(pet === 'dog' ? 'dog_bed' : 'cat_bed', room, ['bottom', 'left', 'right'], rnd());
+        break;
+      case 'dining':
+        if (A > 10) corner('plant_palm', room);
+        if (!home && A > 20) {
+          scatter('table_4', room, Math.floor(A / 11), 0.6);
+          if (rnd() < 0.5) P.wall('bar_cart', room, ['left', 'right', 'top'], rnd());
+          if (A > 35) corner('plant_monstera', room);
+        }
+        fans(room);
+        break;
+      case 'hall':
+      case 'corridor':
+        if (home && A > 4 && rnd() < 0.55) P.center('rug_runner', room, long(room) ? 0 : 1, true);
+        if (home && rnd() < 0.4) P.wall('shoes', room, ['left', 'right', 'top', 'bottom'], 0.1);
+        break;
+      case 'apt':
+      case 'hotel_room':
+      case 'motel_room':
+        if (rnd() < 0.4) P.wall('clothes_pile', room, ['bottom', 'left', 'right'], rnd());
+        if (rnd() < 0.4) P.wall('shoes', room, ['bottom', 'left', 'right'], 0.15);
+        if (A > 14 && rnd() < 0.5) corner('plant_monstera', room);
+        if (room.kind !== 'hotel_room' || rnd() < 0.5) fans(room);
+        break;
+      case 'sales': {
+        const shop = room.shop ?? t;
+        if (rnd() < 0.7) P.wall('stock_boxes', room, ['top', 'left', 'right'], rnd());
+        if (rnd() < 0.3) P.wall('stock_boxes', room, ['top', 'left', 'right'], rnd());
+        if (rnd() < 0.25) P.wall('mop_bucket', room, ['left', 'right', 'top'], rnd());
+        if (shop === 'store' || shop === 'minimarket' || shop === 'gas_store' || shop === 'pharmacy') {
+          // walls lined with shelving and a run of coolers, leaving the doors clear
+          const cool: Side = rnd() < 0.5 ? 'left' : 'right';
+          for (let a = 0.12; a < 0.95; a += 0.2) P.wall('drinks_cooler', room, [cool], a);
+          for (const side of ['top', cool === 'left' ? 'right' : 'left'] as Side[]) for (let a = 0.08; a < 0.95; a += 0.14) P.wall('wall_shelf', room, [side], a);
+          P.wall('basket_stack', room, ['bottom', 'left', 'right'], 0.08);
+          if (rnd() < 0.5) P.wall('magazine_rack', room, ['bottom', 'left', 'right'], 0.25);
+        }
+        if (A > 30 && rnd() < 0.3) P.wall('vending_machine', room, ['bottom', 'left', 'right'], 0.9);
+        if (A > 20) corner('plant_palm', room);
+        break;
+      }
+      case 'storage':
+        for (let k = 0; k < 3; k++) if (rnd() < 0.7) P.wall('stock_boxes', room, ['top', 'left', 'right', 'bottom'], rnd());
+        if (rnd() < 0.5) P.wall('mop_bucket', room, ['left', 'right', 'bottom'], rnd());
+        break;
+      case 'office':
+      case 'open_office':
+        if (A > 10) corner('plant_palm', room);
+        if (A > 25) corner('plant_monstera', room);
+        if (A > 14 && rnd() < 0.6) P.wall('copier', room, ['left', 'right', 'top', 'bottom'], rnd());
+        for (let k = 0; k < (A > 30 ? 3 : 1); k++) if (rnd() < 0.7) P.wall('office_bin', room, ['left', 'right', 'top', 'bottom'], rnd());
+        if (room.kind === 'office' && t === 'office' && rnd() < 0.15) P.wall('server_rack', room, ['top', 'left', 'right'], 0.9);
+        if (room.kind === 'open_office') {
+          scatter('plant', room, Math.floor(A / 45), 0.35);
+          if (rnd() < 0.7) P.wall('water_cooler', room, ['left', 'right', 'top', 'bottom'], rnd());
+          for (let k = 0; k < 3; k++) if (rnd() < 0.5) P.wall('filing_cabinet', room, ['left', 'right', 'top', 'bottom'], rnd());
+        }
+        break;
+      case 'waiting':
+      case 'lobby':
+        if (A > 25) {
+          // a seating island in the middle of a big lobby
+          const rug = rnd() < 0.5 ? 'rug_round' : 'rug';
+          if (P.center(rug, room, 0, true)) {
+            P.center('coffee_table', room);
+            P.center('armchair', room, 0, false, [0, -1.15]);
+            P.center('armchair', room, 2, false, [0, 1.15]);
+          }
+          P.wall('waiting_chairs', room, ['top', 'left', 'right'], 0.5);
+        }
+        if (A > 10) corner('plant_palm', room);
+        if (A > 18) corner('plant_monstera', room);
+        if (rnd() < 0.3) P.wall('vending_machine', room, ['left', 'right', 'top'], rnd());
+        if (room.kind === 'waiting' && rnd() < 0.5) P.wall('magazine_rack', room, ['left', 'right', 'top'], 0.5);
+        break;
+      case 'bar':
+        if (rnd() < 0.55) P.wall('jukebox', room, ['left', 'right', 'top', 'bottom'], rnd());
+        for (let k = 0; k < (A > 40 ? 2 : 1); k++) if (rnd() < 0.5) P.wall('arcade_machine', room, ['left', 'right', 'top', 'bottom'], rnd());
+        if (A > 16) corner('plant_palm', room);
+        // fill the open floor with more tables, a walkway round each
+        if (A > 30) scatter('table_4', room, Math.floor(A / 16), 0.6);
+        fans(room);
+        break;
+      case 'warehouse':
+      case 'workshop':
+      case 'garage':
+        for (let k = 0; k < 2; k++) if (rnd() < 0.5) P.wall('stock_boxes', room, ['left', 'right', 'top', 'bottom'], rnd());
+        if (rnd() < 0.4) P.wall('office_bin', room, ['left', 'right', 'top'], rnd());
+        break;
+      default:
+        break;
+    }
+  }
 }
 
 /** Shop floors of the newer kinds of business. Returns false for the classic store layouts. */

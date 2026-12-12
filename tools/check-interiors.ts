@@ -109,7 +109,7 @@ for (const b of data.buildings) {
       const r: R = [it.c[0] - fw / 2, it.c[1] - fd / 2, it.c[0] + fw / 2, it.c[1] + fd / 2];
       const room = p.rooms[it.room];
       if (!room || !inside([r[0], r[1]], room.r) || !inside([r[2], r[3]], room.r)) fail(`${tag} ${L}: ${it.type} outside room ${it.room}`);
-      if (s.floor) continue;
+      if (s.floor || s.overhead) continue;
       for (const [o, ot] of boxes) if (overlap(o, r)) fail(`${tag} ${L}: ${it.type} overlaps ${ot}`);
       for (const st of p.stairs) if (overlap(st.r, r)) fail(`${tag} ${L}: ${it.type} on the ${st.kind}`);
       boxes.push([r, it.type]);

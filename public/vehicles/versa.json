@@ -4,7 +4,9 @@
   "class": "compact",
   "art": {
     "body": "veh_versa_body",
-    "interior": "veh_versa_body"
+    "interior": "veh_versa_body",
+    "engine": "veh_versa_engine",
+    "trunk": "veh_versa_trunk"
   },
   "paint": true,
   "length": 4.5,

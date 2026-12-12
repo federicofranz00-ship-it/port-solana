@@ -4,7 +4,9 @@
   "class": "compact",
   "art": {
     "body": "veh_rio_body",
-    "interior": "veh_rio_body"
+    "interior": "veh_rio_body",
+    "engine": "veh_rio_engine",
+    "trunk": "veh_rio_trunk"
   },
   "paint": true,
   "length": 4.39,

@@ -4,7 +4,9 @@
   "class": "sedan",
   "art": {
     "body": "veh_sclass_body",
-    "interior": "veh_sclass_body"
+    "interior": "veh_sclass_body",
+    "engine": "veh_sclass_engine",
+    "trunk": "veh_sclass_trunk"
   },
   "paint": true,
   "length": 5.29,

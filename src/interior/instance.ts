@@ -4,7 +4,7 @@ import type { Building, Vec } from '../map/types';
 import type { MapArt } from '../map/art';
 import type { Physics } from '../engine/physics';
 import { CAT } from '../engine/physics';
-import { add, dist, mul, norm, right, sub } from '../map/geom';
+import { add, dist, hashStr, mul, norm, right, rng, sub } from '../map/geom';
 import { planInterior, toWorld, WALL_EXT, WALL_INT, type Door, type FloorMat, type FloorPlan, type R } from './plan';
 import { ENTRY, LANDING, RAILED_W, stairGeo, stairPoint } from './stairs';
 import { spec, type ItemType } from './furniture';
@@ -44,8 +44,106 @@ const FLOOR_COLOR: Record<FloorMat, number> = {
 /** Meters per texture repeat; matches post.tileMeters in assets/prompts/interiors.json. */
 const TILE_M: Record<FloorMat, number> = { wood: 2.5, tile: 2.4, carpet: 2, linoleum: 3, concrete: 4, bath: 2, checker: 3, roof: 4 };
 const WALL_COLOR = 0x2b2d33;
-const WALL_TOP = 0x4a4d56;
-const IWALL_COLOR = 0x3c3f47;
+
+/**
+ * Each building its own look: floor variants (`tex_floor_<mat>_<variant>` where the art exists),
+ * plaster colour of the walls, the colour of its upholstery, and the colour of its lights.
+ */
+interface Style {
+  floor: Partial<Record<FloorMat, string>>;
+  wall: number;
+  fabric: number;
+  light: number;
+  lightA: number;
+  seed: number;
+}
+const FLOOR_VARIANTS: Record<FloorMat, string[]> = {
+  wood: ['', 'dark', 'herring', 'white'],
+  tile: ['', 'terracotta', 'marble', 'terrazzo', 'cuban'],
+  carpet: ['', 'beige', 'hotel', 'office'],
+  linoleum: ['', 'vinyl'],
+  concrete: ['', 'epoxy'],
+  bath: ['', 'mosaic'],
+  checker: [''],
+  roof: [''],
+};
+/** Business floors: what suits each trade (houses pick from everything). */
+const TRADE_FLOORS: Partial<Record<Building['type'], Partial<Record<FloorMat, string[]>>>> = {
+  restaurant: { tile: ['terracotta', 'cuban', 'terrazzo', ''], wood: ['dark', 'herring', ''] },
+  bar: { wood: ['dark', ''], tile: ['cuban', 'terracotta'] },
+  nightclub: { wood: ['dark'], tile: ['terrazzo', 'marble'] },
+  office: { carpet: ['office', ''], tile: ['marble', 'terrazzo'] },
+  bank: { tile: ['marble'], carpet: ['office'] },
+  jewelry: { tile: ['marble'], linoleum: [''] },
+  hotel: { carpet: ['hotel', 'beige'], tile: ['marble', 'terrazzo'] },
+  motel: { carpet: ['', 'beige'], tile: ['terracotta', ''] },
+  mall: { tile: ['terrazzo', 'marble'] },
+  clinic: { linoleum: ['vinyl', ''] },
+  pharmacy: { linoleum: ['vinyl', ''] },
+  store: { linoleum: ['vinyl', ''] },
+  minimarket: { linoleum: ['vinyl', ''] },
+  gas_store: { linoleum: ['vinyl', ''] },
+  electronics: { linoleum: ['vinyl'], tile: ['marble'] },
+  gym: { concrete: ['epoxy'] },
+  garage: { concrete: ['epoxy', ''] },
+  workshop: { concrete: ['epoxy', ''] },
+  barber: { tile: ['cuban', 'terrazzo'], linoleum: [''] },
+  fastfood: { tile: ['terrazzo', ''], linoleum: ['vinyl'] },
+};
+const HOME_WALLS = [0xebe5d9, 0xe6dac4, 0xd8e2d2, 0xead7ca, 0xd5e0e8, 0xebdfb8, 0xe2d3e3, 0xf0ece4];
+const WORK_WALLS = [0xdedcd6, 0xd2d6d9, 0xe4ded1, 0xd9d4ca];
+const FABRICS = [0x8fa3c4, 0xc49a86, 0x9ab88f, 0xe2d4b4, 0x8a8a96, 0xbc94b0, 0x7fb0bc, 0xe8c27a, 0xffffff, 0xffffff];
+
+function styleOf(b: Building): Style {
+  const seed = hashStr(b.id + ':style');
+  const r = rng(seed);
+  const pick = <T,>(l: T[]) => l[Math.floor(r() * l.length)];
+  const home = b.type === 'house' || b.type === 'apartment';
+  const trade = TRADE_FLOORS[b.type] ?? {};
+  const floor: Style['floor'] = {};
+  for (const m of Object.keys(FLOOR_VARIANTS) as FloorMat[]) floor[m] = pick(trade[m] ?? (home ? FLOOR_VARIANTS[m] : [''].concat(FLOOR_VARIANTS[m].slice(1, 2))));
+  const night = b.type === 'bar' || b.type === 'nightclub';
+  const cool = !home && !night && b.type !== 'restaurant' && b.type !== 'hotel' && b.type !== 'motel';
+  return {
+    floor,
+    wall: home || b.type === 'hotel' || b.type === 'restaurant' ? pick(HOME_WALLS) : pick(WORK_WALLS),
+    fabric: pick(FABRICS),
+    light: night ? pick([0xff9a5a, 0xb07aff, 0xff6aa0]) : cool ? 0xeaf4ff : pick([0xffe2b0, 0xffd89a, 0xfff0d0]),
+    lightA: night ? 0.16 : cool ? 0.07 : 0.1,
+    seed,
+  };
+}
+
+const darker = (c: number, k: number) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+
+let fanTex: Texture | null = null;
+/** Stand-in ceiling fan (five wooden blades round a brass hub) until the art exists. */
+function fanTexture(): Texture {
+  if (fanTex) return fanTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.translate(64, 64);
+  for (let k = 0; k < 5; k++) {
+    g.save();
+    g.rotate((k * Math.PI * 2) / 5);
+    g.fillStyle = 'rgba(0,0,0,0.25)';
+    g.beginPath();
+    g.ellipse(4, 34, 9, 28, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#8a6440';
+    g.beginPath();
+    g.ellipse(0, 32, 9, 28, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+  g.fillStyle = '#c9a85a';
+  g.beginPath();
+  g.arc(0, 0, 11, 0, Math.PI * 2);
+  g.fill();
+  fanTex = Texture.from(c);
+  return fanTex;
+}
 
 let lightTex: Texture | null = null;
 function lightTexture(): Texture {
@@ -71,6 +169,10 @@ export class InteriorInstance {
   plan!: FloorPlan;
   private walls: Body | null = null;
   private lights = new Container();
+  /** Ceiling fans (turning) and TV glows (flickering). */
+  private fans: Sprite[] = [];
+  private glows: Sprite[] = [];
+  private style: Style;
 
   constructor(
     readonly b: Building,
@@ -82,6 +184,7 @@ export class InteriorInstance {
     public level = 0,
     interiorDoors = false,
   ) {
+    this.style = styleOf(b);
     this.view.zIndex = 35;
     this.view.visible = false;
     this.build(level, interiorDoors);
@@ -124,6 +227,8 @@ export class InteriorInstance {
     this.walls = null;
     for (const c of this.view.removeChildren()) c.destroy({ children: true });
     this.lights = new Container();
+    this.fans = [];
+    this.glows = [];
   }
 
   destroy(): void {
@@ -347,7 +452,7 @@ export class InteriorInstance {
     const walls = new Graphics();
     if (!roof) {
       const rooms = [...p.rooms].sort((a, b) => area(b.r) - area(a.r));
-      for (const r of rooms) this.drawFloor(floor, deco, r.r, r.floor);
+      for (const r of rooms) this.drawFloor(floor, deco, r.r, r.floor, r.id);
       // thresholds under doorways
       for (const d of p.doors) {
         const dir = norm(sub(d.b, d.a));
@@ -358,7 +463,23 @@ export class InteriorInstance {
         floor.poly([...q0, ...q1, ...add(q1, mul(n, t)), ...add(q0, mul(n, t))]).fill(0x6b6156);
       }
       const order = [...p.items].sort((a, b) => (spec(a.type).floor ? -1 : 0) - (spec(b.type).floor ? -1 : 0) || (spec(a.type).z ?? 0) - (spec(b.type).z ?? 0));
-      for (const it of order) if (!spec(it.type).hidden) items.addChild(this.itemView(it.type, it.c, it.rot));
+      order.forEach((it, i) => {
+        const s = spec(it.type);
+        if (s.hidden || s.overhead) return;
+        items.addChild(this.itemView(it.type, it.c, it.rot, i, it.room));
+        // a television throws a flickering blue light into the room
+        if (it.type === 'tv_stand' || it.type === 'tv_wall') {
+          const a = (it.rot * Math.PI) / 2;
+          const g = new Sprite(lightTexture());
+          g.anchor.set(0.5);
+          g.position.set(it.c[0] - Math.sin(a) * 1.4, it.c[1] + Math.cos(a) * 1.4);
+          g.width = g.height = 3.4;
+          g.tint = 0x8fbcff;
+          g.blendMode = 'add';
+          g.alpha = 0;
+          this.glows.push(g);
+        }
+      });
     }
     for (const s of p.stairs) this.drawStairs(deco, s.r, s.kind, roof);
     // walls
@@ -368,11 +489,12 @@ export class InteriorInstance {
       if (s.exterior) {
         const q = [s.a, s.b, add(s.b, mul(n, WALL_EXT)), add(s.a, mul(n, WALL_EXT))];
         walls.poly(q.flat()).fill(roof ? 0x8a8c92 : WALL_COLOR);
-        if (!roof) walls.poly([...add(s.a, mul(n, WALL_EXT - 0.05)), ...add(s.b, mul(n, WALL_EXT - 0.05)), ...add(s.b, mul(n, WALL_EXT)), ...add(s.a, mul(n, WALL_EXT))]).fill(WALL_TOP);
+        // the plaster face on the inside, the outer skin dark
+        if (!roof) walls.poly([...s.a, ...s.b, ...add(s.b, mul(n, 0.09)), ...add(s.a, mul(n, 0.09))]).fill(this.style.wall);
       } else {
         const a = add(s.a, mul(d, -WALL_INT / 2)), b = add(s.b, mul(d, WALL_INT / 2));
         const h = mul(n, WALL_INT / 2);
-        walls.poly([...sub(a, h), ...sub(b, h), ...add(b, h), ...add(a, h)]).fill(IWALL_COLOR);
+        walls.poly([...sub(a, h), ...sub(b, h), ...add(b, h), ...add(a, h)]).fill(this.style.wall).stroke({ width: 0.025, color: darker(this.style.wall, 0.55), alignment: 1 });
       }
     }
     for (const w of p.windows) {
@@ -390,17 +512,40 @@ export class InteriorInstance {
       s.anchor.set(0.5);
       s.position.set(l[0], l[1]);
       s.width = s.height = 7.5;
-      s.tint = 0xffe2b0;
-      s.alpha = 0.09;
+      s.tint = this.style.light;
+      s.alpha = this.style.lightA;
       s.blendMode = 'add';
       this.lights.addChild(s);
     }
-    this.view.addChild(floor, deco, items, walls, this.lights);
+    for (const g of this.glows) this.lights.addChild(g);
+    // ceiling fans over everything (the ceiling itself is cut away)
+    const overhead = new Container();
+    if (!roof)
+      for (const it of p.items) {
+        if (!spec(it.type).overhead) continue;
+        const tex = this.art?.sprite(`int_${it.type}`) ?? fanTexture();
+        const s = new Sprite(tex);
+        s.anchor.set(0.5);
+        s.position.set(it.c[0], it.c[1]);
+        s.scale.set(spec(it.type).w / Math.max(tex.width, tex.height));
+        s.alpha = 0.9;
+        s.rotation = Math.random() * 6.28;
+        this.fans.push(s);
+        overhead.addChild(s);
+      }
+    this.view.addChild(floor, deco, items, walls, this.lights, overhead);
   }
 
-  private drawFloor(g: Graphics, deco: Graphics, r: R, mat: FloorMat): void {
+  /** Flats in one block each have their own tenant: floors and upholstery differ room by room. */
+  private get perRoom(): boolean {
+    return this.b.type === 'apartment';
+  }
+
+  private drawFloor(g: Graphics, deco: Graphics, r: R, mat: FloorMat, room = 0): void {
     const [x0, y0, x1, y1] = r;
-    const tex = this.art?.texture(`tex_floor_${mat}`);
+    const vs = FLOOR_VARIANTS[mat];
+    const v = this.perRoom ? vs[Math.floor(rng(this.style.seed + room * 977)() * vs.length)] : this.style.floor[mat];
+    const tex = (v && this.art?.texture(`tex_floor_${mat}_${v}`)) || this.art?.texture(`tex_floor_${mat}`);
     if (tex) {
       const m = TILE_M[mat];
       g.rect(x0, y0, x1 - x0, y1 - y0).fill({ texture: tex, textureSpace: 'global', matrix: new Matrix().scale(m / tex.width, m / tex.height) });
@@ -498,15 +643,20 @@ export class InteriorInstance {
     return [tex.width * k, tex.height * k];
   }
 
-  private itemView(type: ItemType, c: Vec, rot: number): Container {
+  private itemView(type: ItemType, c: Vec, rot: number, i = 0, room = 0): Container {
     const s = spec(type);
-    const tex = this.art?.sprite(`int_${type}`);
+    // a second design of the same piece, where there is one: half the buildings use it
+    const alt = this.art?.sprite(`int_${type}_b`);
+    const useAlt = !!alt && rng(this.style.seed + i * 7919 + hashStr(type))() < 0.5;
+    const tex = useAlt ? alt : this.art?.sprite(`int_${type}`);
     let node: Container;
     if (tex) {
       const sp = new Sprite(tex);
       sp.anchor.set(0.5);
-      // fit inside the item's footprint without distorting the painting
-      sp.scale.set(Math.min(s.w / tex.width, s.d / tex.height));
+      // fill the item's footprint, stretching the painting a little at most
+      const sx = s.w / tex.width, sy = s.d / tex.height, k = Math.min(sx, sy);
+      sp.scale.set(Math.min(sx, k * 1.35), Math.min(sy, k * 1.35));
+      if (s.fabric && !useAlt) sp.tint = this.perRoom ? FABRICS[Math.floor(rng(this.style.seed + room * 131)() * FABRICS.length)] : this.style.fabric;
       node = sp;
     } else {
       const g = new Graphics();
@@ -523,6 +673,13 @@ export class InteriorInstance {
   show(k: number): void {
     this.view.visible = k > 0.01;
     this.view.alpha = this.onRoof ? 1 : Math.min(1, k * 1.2);
+    if (!this.view.visible) return;
+    const t = performance.now() / 1000;
+    for (let i = 0; i < this.fans.length; i++) this.fans[i].rotation = t * (2.4 + (i % 3) * 0.3) + i;
+    for (let i = 0; i < this.glows.length; i++) {
+      const f = Math.sin(t * 7.3 + i * 3) * 0.5 + Math.sin(t * 2.1 + i) * 0.35 + Math.sin(t * 13.7) * 0.15;
+      this.glows[i].alpha = 0.07 + f * 0.035;
+    }
   }
 }
 

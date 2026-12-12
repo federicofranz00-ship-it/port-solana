@@ -4,7 +4,9 @@
   "class": "sedan",
   "art": {
     "body": "veh_elantra_body",
-    "interior": "veh_elantra_body"
+    "interior": "veh_elantra_body",
+    "engine": "veh_elantra_engine",
+    "trunk": "veh_elantra_trunk"
   },
   "paint": true,
   "length": 4.71,

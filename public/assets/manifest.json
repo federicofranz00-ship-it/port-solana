@@ -9413,6 +9413,838 @@
       "published": {
         "main": "sprites/veg_oak.png"
       }
+    },
+    "veh_p911_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_p911_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_p911_engine/v1.png"
+          },
+          "size": [
+            289,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_p911_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_p911_engine/v2.png"
+          },
+          "size": [
+            289,
+            140
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_p911_engine.png"
+      }
+    },
+    "veh_p911_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_p911_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_p911_trunk/v1.png"
+          },
+          "size": [
+            289,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_p911_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_p911_trunk/v2.png"
+          },
+          "size": [
+            289,
+            140
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_p911_trunk.png"
+      }
+    },
+    "veh_bmw330i_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_bmw330i_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_engine/v1.png"
+          },
+          "size": [
+            301,
+            144
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_bmw330i_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_engine/v2.png"
+          },
+          "size": [
+            301,
+            144
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_bmw330i_engine.png"
+      }
+    },
+    "veh_bmw330i_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_bmw330i_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_trunk/v1.png"
+          },
+          "size": [
+            301,
+            144
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_bmw330i_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_bmw330i_trunk/v2.png"
+          },
+          "size": [
+            301,
+            144
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_bmw330i_trunk.png"
+      }
+    },
+    "veh_bmwx3_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_bmwx3_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_engine/v1.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_bmwx3_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_engine/v2.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_bmwx3_engine.png"
+      }
+    },
+    "veh_bmwx3_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_bmwx3_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_trunk/v1.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_bmwx3_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_bmwx3_trunk/v2.png"
+          },
+          "size": [
+            302,
+            147
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_bmwx3_trunk.png"
+      }
+    },
+    "veh_sf90_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_sf90_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_sf90_engine/v1.png"
+          },
+          "size": [
+            301,
+            154
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_sf90_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_sf90_engine/v2.png"
+          },
+          "size": [
+            301,
+            154
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sf90_engine.png"
+      }
+    },
+    "veh_sf90_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_sf90_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_sf90_trunk/v1.png"
+          },
+          "size": [
+            301,
+            154
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_sf90_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_sf90_trunk/v2.png"
+          },
+          "size": [
+            301,
+            154
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_sf90_trunk.png"
+      }
+    },
+    "veh_huracan_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_huracan_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_huracan_engine/v1.png"
+          },
+          "size": [
+            289,
+            157
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_huracan_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_huracan_engine/v2.png"
+          },
+          "size": [
+            289,
+            157
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_huracan_engine.png"
+      }
+    },
+    "veh_huracan_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_huracan_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_huracan_trunk/v1.png"
+          },
+          "size": [
+            289,
+            157
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_huracan_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_huracan_trunk/v2.png"
+          },
+          "size": [
+            289,
+            157
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_huracan_trunk.png"
+      }
+    },
+    "veh_charger_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_charger_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_charger_engine/v1.png"
+          },
+          "size": [
+            323,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_charger_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_charger_engine/v2.png"
+          },
+          "size": [
+            323,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_charger_engine.png"
+      }
+    },
+    "veh_charger_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_charger_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_charger_trunk/v1.png"
+          },
+          "size": [
+            323,
+            147
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_charger_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_charger_trunk/v2.png"
+          },
+          "size": [
+            323,
+            147
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_charger_trunk.png"
+      }
+    },
+    "veh_cayenne_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_cayenne_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_engine/v1.png"
+          },
+          "size": [
+            316,
+            152
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_cayenne_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_engine/v2.png"
+          },
+          "size": [
+            316,
+            152
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_cayenne_engine.png"
+      }
+    },
+    "veh_cayenne_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_cayenne_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_trunk/v1.png"
+          },
+          "size": [
+            316,
+            152
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_cayenne_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_cayenne_trunk/v2.png"
+          },
+          "size": [
+            316,
+            152
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_cayenne_trunk.png"
+      }
+    },
+    "veh_sclass_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_sclass_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_sclass_engine/v1.png"
+          },
+          "size": [
+            339,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_sclass_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_sclass_engine/v2.png"
+          },
+          "size": [
+            339,
+            140
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_sclass_engine.png"
+      }
+    },
+    "veh_sclass_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_sclass_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_sclass_trunk/v1.png"
+          },
+          "size": [
+            339,
+            140
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_sclass_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_sclass_trunk/v2.png"
+          },
+          "size": [
+            339,
+            140
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_sclass_trunk.png"
+      }
+    },
+    "veh_corolla_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_corolla_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_corolla_engine/v1.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_corolla_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_corolla_engine/v2.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_corolla_engine.png"
+      }
+    },
+    "veh_corolla_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_corolla_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_corolla_trunk/v1.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_corolla_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_corolla_trunk/v2.png"
+          },
+          "size": [
+            296,
+            143
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_corolla_trunk.png"
+      }
+    },
+    "veh_civic_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_civic_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_civic_engine/v1.png"
+          },
+          "size": [
+            299,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_civic_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_civic_engine/v2.png"
+          },
+          "size": [
+            299,
+            139
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_civic_engine.png"
+      }
+    },
+    "veh_civic_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_civic_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_civic_trunk/v1.png"
+          },
+          "size": [
+            299,
+            139
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_civic_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_civic_trunk/v2.png"
+          },
+          "size": [
+            299,
+            139
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_civic_trunk.png"
+      }
+    },
+    "veh_versa_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_versa_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_versa_engine/v1.png"
+          },
+          "size": [
+            288,
+            131
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_versa_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_versa_engine/v2.png"
+          },
+          "size": [
+            288,
+            131
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_versa_engine.png"
+      }
+    },
+    "veh_versa_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_versa_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_versa_trunk/v1.png"
+          },
+          "size": [
+            288,
+            131
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_versa_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_versa_trunk/v2.png"
+          },
+          "size": [
+            288,
+            131
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_versa_trunk.png"
+      }
+    },
+    "veh_elantra_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_elantra_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_elantra_engine/v1.png"
+          },
+          "size": [
+            301,
+            141
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_elantra_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_elantra_engine/v2.png"
+          },
+          "size": [
+            301,
+            141
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_elantra_engine.png"
+      }
+    },
+    "veh_elantra_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_elantra_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_elantra_trunk/v1.png"
+          },
+          "size": [
+            301,
+            141
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_elantra_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_elantra_trunk/v2.png"
+          },
+          "size": [
+            301,
+            141
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_elantra_trunk.png"
+      }
+    },
+    "veh_rio_engine": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_rio_engine_1.jpg",
+          "files": {
+            "main": "variants/veh_rio_engine/v1.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_rio_engine_2.jpg",
+          "files": {
+            "main": "variants/veh_rio_engine/v2.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        }
+      ],
+      "chosen": 1,
+      "published": {
+        "main": "sprites/veh_rio_engine.png"
+      }
+    },
+    "veh_rio_trunk": {
+      "pack": "cars",
+      "kind": "sprite",
+      "variants": [
+        {
+          "n": 1,
+          "raw": "veh_rio_trunk_1.jpg",
+          "files": {
+            "main": "variants/veh_rio_trunk/v1.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        },
+        {
+          "n": 2,
+          "raw": "veh_rio_trunk_2.jpg",
+          "files": {
+            "main": "variants/veh_rio_trunk/v2.png"
+          },
+          "size": [
+            281,
+            135
+          ]
+        }
+      ],
+      "chosen": 2,
+      "published": {
+        "main": "sprites/veh_rio_trunk.png"
+      }
     }
   }
 }

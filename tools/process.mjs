@@ -250,6 +250,8 @@ async function processSprite(asset, raw) {
   let targetW;
   if (post.lengthMeters) targetW = Math.round(post.lengthMeters * (post.pxPerMeter ?? PX_PER_M));
   else if (post.widthMeters) targetW = Math.round(post.widthMeters * PX_PER_M);
+  // never upscale past the source, and never past an atlas page (huge things are drawn scaled anyway)
+  if (targetW) targetW = Math.min(targetW, Math.max(meta.width, 64), 2000);
   if (targetW) buf = await sharp(buf).resize({ width: targetW, kernel: 'lanczos3' }).png().toBuffer();
   else if (post.maxPx) buf = await sharp(buf).resize({ width: post.maxPx, height: post.maxPx, fit: 'inside', kernel: 'lanczos3' }).png().toBuffer();
   else if (post.heightMeters)

@@ -4,7 +4,9 @@
   "class": "suv",
   "art": {
     "body": "veh_bmwx3_body",
-    "interior": "veh_bmwx3_body"
+    "interior": "veh_bmwx3_body",
+    "engine": "veh_bmwx3_engine",
+    "trunk": "veh_bmwx3_trunk"
   },
   "paint": true,
   "length": 4.72,

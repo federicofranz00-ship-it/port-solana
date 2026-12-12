@@ -4,7 +4,9 @@
   "class": "suv",
   "art": {
     "body": "veh_cayenne_body",
-    "interior": "veh_cayenne_body"
+    "interior": "veh_cayenne_body",
+    "engine": "veh_cayenne_engine",
+    "trunk": "veh_cayenne_trunk"
   },
   "paint": true,
   "length": 4.93,

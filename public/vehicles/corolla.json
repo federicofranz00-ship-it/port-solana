@@ -4,7 +4,9 @@
   "class": "sedan",
   "art": {
     "body": "veh_corolla_body",
-    "interior": "veh_corolla_body"
+    "interior": "veh_corolla_body",
+    "engine": "veh_corolla_engine",
+    "trunk": "veh_corolla_trunk"
   },
   "paint": true,
   "length": 4.63,

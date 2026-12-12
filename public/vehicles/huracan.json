@@ -4,7 +4,9 @@
   "class": "super",
   "art": {
     "body": "veh_huracan_body",
-    "interior": "veh_huracan_body"
+    "interior": "veh_huracan_body",
+    "engine": "veh_huracan_engine",
+    "trunk": "veh_huracan_trunk"
   },
   "paint": true,
   "length": 4.52,

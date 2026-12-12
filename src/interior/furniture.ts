@@ -16,20 +16,24 @@ export interface ItemSpec {
   z?: number;
   /** Taller than a gun held at chest height: stops bullets. Everything else (desks, tables, counters, beds) is shot over. */
   tall?: boolean;
+  /** Hangs from the ceiling (fans): drawn over everything, never collides. */
+  overhead?: boolean;
+  /** Upholstered: tinted with the building's fabric colour. */
+  fabric?: boolean;
 }
 
 export const ITEMS = {
   // living
-  sofa: { w: 2.1, d: 0.9, collide: true, color: 0x5b6b8a },
-  armchair: { w: 0.9, d: 0.9, collide: true, color: 0x6b5b8a },
+  sofa: { w: 2.1, d: 0.9, collide: true, color: 0x5b6b8a, fabric: true },
+  armchair: { w: 0.9, d: 0.9, collide: true, color: 0x6b5b8a, fabric: true },
   coffee_table: { w: 1.1, d: 0.6, collide: true, color: 0x7a5a3a },
   tv_stand: { w: 1.6, d: 0.45, collide: true, color: 0x2a2a2e },
-  rug: { w: 2.2, d: 1.5, collide: false, color: 0x9a5a4a, floor: true },
+  rug: { w: 2.2, d: 1.5, collide: false, color: 0x9a5a4a, floor: true, fabric: true },
   plant: { w: 0.55, d: 0.55, collide: true, color: 0x3f7a3a, z: 2 },
   bookshelf: { w: 1.2, d: 0.4, collide: true, color: 0x6a4a2a, tall: true },
   // bedroom
-  bed_double: { w: 1.6, d: 2.1, collide: true, color: 0xd8d2c4 },
-  bed_single: { w: 1.0, d: 2.0, collide: true, color: 0xc8d2d8 },
+  bed_double: { w: 1.6, d: 2.1, collide: true, color: 0xd8d2c4, fabric: true },
+  bed_single: { w: 1.0, d: 2.0, collide: true, color: 0xc8d2d8, fabric: true },
   nightstand: { w: 0.5, d: 0.45, collide: true, color: 0x7a5a3a },
   wardrobe: { w: 1.2, d: 0.6, collide: true, color: 0x6a4a2a, tall: true },
   dresser: { w: 1.2, d: 0.5, collide: true, color: 0x7a5a3a },
@@ -50,7 +54,7 @@ export const ITEMS = {
   water_cooler: { w: 0.4, d: 0.4, collide: true, color: 0x9fc8e6 },
   meeting_table: { w: 2.4, d: 1.8, collide: true, color: 0x6a5a4a },
   reception_desk: { w: 2.4, d: 0.9, collide: true, color: 0x9a8a74 },
-  waiting_chairs: { w: 2.0, d: 0.6, collide: true, color: 0x4a6a8a },
+  waiting_chairs: { w: 2.0, d: 0.6, collide: true, color: 0x4a6a8a, fabric: true },
   safe: { w: 0.8, d: 0.7, collide: true, color: 0x55595f },
   // retail
   store_counter: { w: 2.4, d: 0.8, collide: true, color: 0xb88a5a },
@@ -78,7 +82,7 @@ export const ITEMS = {
   // home extras
   floor_lamp: { w: 0.45, d: 0.45, collide: true, color: 0xe8dcc0, z: 2 },
   side_table: { w: 0.5, d: 0.5, collide: true, color: 0x8a6a4a },
-  ottoman: { w: 0.7, d: 0.7, collide: true, color: 0x8a5a4a },
+  ottoman: { w: 0.7, d: 0.7, collide: true, color: 0x8a5a4a, fabric: true },
   kitchen_island: { w: 1.9, d: 0.95, collide: true, color: 0xd8d2c8 },
   piano: { w: 1.5, d: 0.65, collide: true, color: 0x1a1a1e },
   aquarium: { w: 1.2, d: 0.45, collide: true, color: 0x2a3a4a, tall: true },
@@ -101,7 +105,7 @@ export const ITEMS = {
   display_table: { w: 1.6, d: 0.9, collide: true, color: 0xe8e4dc },
   clothes_rack: { w: 1.6, d: 0.6, collide: true, color: 0x8a6a9a, tall: true },
   // fast food
-  ff_booth: { w: 1.8, d: 1.5, collide: true, color: 0xc8402e },
+  ff_booth: { w: 1.8, d: 1.5, collide: true, color: 0xc8402e, fabric: true },
   fryer: { w: 1.2, d: 0.8, collide: true, color: 0x9aa0a6 },
   soda_fountain: { w: 1.0, d: 0.6, collide: true, color: 0x3a3a40 },
   // bank
@@ -120,7 +124,27 @@ export const ITEMS = {
   barber_station: { w: 1.1, d: 0.45, collide: true, color: 0xd8d0c4 },
   // mall
   kiosk: { w: 2.2, d: 1.4, collide: true, color: 0xd8b86a },
-  mall_bench: { w: 1.8, d: 0.55, collide: true, color: 0x8a6a4a },
+  mall_bench: { w: 1.8, d: 0.55, collide: true, color: 0x8a6a4a, fabric: true },
+  // signs of life
+  dog_bed: { w: 1.0, d: 0.8, collide: true, color: 0x8a6a4a },
+  cat_bed: { w: 0.65, d: 0.65, collide: false, color: 0x9a8a7a, floor: true, z: 1 },
+  clothes_pile: { w: 0.8, d: 0.6, collide: false, color: 0x6a7a9a, floor: true, z: 1 },
+  shoes: { w: 0.5, d: 0.35, collide: false, color: 0x3a3a3a, floor: true, z: 1 },
+  plant_palm: { w: 0.9, d: 0.9, collide: true, color: 0x3f7a3a, z: 2 },
+  plant_monstera: { w: 0.8, d: 0.8, collide: true, color: 0x3f7a3a, z: 2 },
+  rug_round: { w: 1.9, d: 1.9, collide: false, color: 0x8a7a6a, floor: true, fabric: true },
+  rug_runner: { w: 2.6, d: 0.85, collide: false, color: 0x8a4a3a, floor: true, fabric: true },
+  ceiling_fan: { w: 1.3, d: 1.3, collide: false, color: 0xd8d2c4, overhead: true },
+  stock_boxes: { w: 1.0, d: 0.8, collide: true, color: 0xa88a5a },
+  mop_bucket: { w: 0.7, d: 0.6, collide: true, color: 0xe8c43a },
+  basket_stack: { w: 0.5, d: 0.5, collide: true, color: 0xc8402e },
+  magazine_rack: { w: 1.2, d: 0.4, collide: true, color: 0x8a8f96, tall: true },
+  vending_machine: { w: 1.0, d: 0.8, collide: true, color: 0xc8402e, tall: true },
+  copier: { w: 1.0, d: 0.7, collide: true, color: 0xd8d8d4 },
+  server_rack: { w: 0.7, d: 1.0, collide: true, color: 0x22252a, tall: true },
+  arcade_machine: { w: 0.7, d: 0.8, collide: true, color: 0x3a2a6a, tall: true },
+  jukebox: { w: 0.9, d: 0.6, collide: true, color: 0x9a4a2a, tall: true },
+  office_bin: { w: 0.4, d: 0.4, collide: true, color: 0x5a5f66 },
 } satisfies Record<string, ItemSpec>;
 
 export type ItemType = keyof typeof ITEMS;

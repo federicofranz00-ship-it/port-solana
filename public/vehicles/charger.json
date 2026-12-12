@@ -4,7 +4,9 @@
   "class": "muscle",
   "art": {
     "body": "veh_charger_body",
-    "interior": "veh_charger_body"
+    "interior": "veh_charger_body",
+    "engine": "veh_charger_engine",
+    "trunk": "veh_charger_trunk"
   },
   "paint": true,
   "length": 5.04,

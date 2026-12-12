@@ -4,7 +4,9 @@
   "class": "sedan",
   "art": {
     "body": "veh_bmw330i_body",
-    "interior": "veh_bmw330i_body"
+    "interior": "veh_bmw330i_body",
+    "engine": "veh_bmw330i_engine",
+    "trunk": "veh_bmw330i_trunk"
   },
   "paint": true,
   "length": 4.71,

@@ -720,9 +720,57 @@
     "y": 0.5
    }
   },
-  "veh_sf90_body": {
+  "veh_huracan_engine": {
    "frame": {
     "x": 938,
+    "y": 1520,
+    "w": 289,
+    "h": 157
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 289,
+    "h": 157
+   },
+   "sourceSize": {
+    "w": 289,
+    "h": 157
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_huracan_trunk": {
+   "frame": {
+    "x": 1231,
+    "y": 1520,
+    "w": 289,
+    "h": 157
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 289,
+    "h": 157
+   },
+   "sourceSize": {
+    "w": 289,
+    "h": 157
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_sf90_body": {
+   "frame": {
+    "x": 1524,
     "y": 1520,
     "w": 301,
     "h": 154
@@ -746,8 +794,56 @@
   },
   "veh_sf90_body__paint": {
    "frame": {
-    "x": 1243,
-    "y": 1520,
+    "x": 2,
+    "y": 1683,
+    "w": 301,
+    "h": 154
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 301,
+    "h": 154
+   },
+   "sourceSize": {
+    "w": 301,
+    "h": 154
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_sf90_engine": {
+   "frame": {
+    "x": 307,
+    "y": 1683,
+    "w": 301,
+    "h": 154
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 301,
+    "h": 154
+   },
+   "sourceSize": {
+    "w": 301,
+    "h": 154
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_sf90_trunk": {
+   "frame": {
+    "x": 612,
+    "y": 1683,
     "w": 301,
     "h": 154
    },
@@ -770,8 +866,8 @@
   },
   "veh_speedboat_body": {
    "frame": {
-    "x": 1548,
-    "y": 1520,
+    "x": 917,
+    "y": 1683,
     "w": 461,
     "h": 153
    },
@@ -794,7 +890,7 @@
   },
   "veh_cayenne_body": {
    "frame": {
-    "x": 2,
+    "x": 1382,
     "y": 1683,
     "w": 316,
     "h": 152
@@ -818,8 +914,56 @@
   },
   "veh_cayenne_body__paint": {
    "frame": {
-    "x": 322,
+    "x": 1702,
     "y": 1683,
+    "w": 316,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 152
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_cayenne_engine": {
+   "frame": {
+    "x": 2,
+    "y": 1841,
+    "w": 316,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 152
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "veh_cayenne_trunk": {
+   "frame": {
+    "x": 322,
+    "y": 1841,
     "w": 316,
     "h": 152
    },
@@ -842,8 +986,8 @@
   },
   "prop_crates": {
    "frame": {
-    "x": 642,
-    "y": 1683,
+    "x": 1829,
+    "y": 1520,
     "w": 154,
     "h": 152
    },
@@ -866,8 +1010,8 @@
   },
   "prop_shed": {
    "frame": {
-    "x": 800,
-    "y": 1683,
+    "x": 642,
+    "y": 1841,
     "w": 192,
     "h": 150
    },
@@ -914,8 +1058,8 @@
   },
   "veh_boxtruck_body": {
    "frame": {
-    "x": 996,
-    "y": 1683,
+    "x": 838,
+    "y": 1841,
     "w": 486,
     "h": 147
    },
@@ -938,8 +1082,8 @@
   },
   "veh_boxtruck_body__paint": {
    "frame": {
-    "x": 1486,
-    "y": 1683,
+    "x": 1328,
+    "y": 1841,
     "w": 486,
     "h": 147
    },
@@ -953,126 +1097,6 @@
    },
    "sourceSize": {
     "w": 486,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_boxtruck_interior": {
-   "frame": {
-    "x": 2,
-    "y": 1839,
-    "w": 486,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 486,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 486,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_charger_body": {
-   "frame": {
-    "x": 492,
-    "y": 1839,
-    "w": 323,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 323,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 323,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_charger_body__paint": {
-   "frame": {
-    "x": 819,
-    "y": 1839,
-    "w": 323,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 323,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 323,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_policesuv_body": {
-   "frame": {
-    "x": 1146,
-    "y": 1839,
-    "w": 317,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 317,
-    "h": 147
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "veh_policesuv_engine": {
-   "frame": {
-    "x": 1467,
-    "y": 1839,
-    "w": 317,
-    "h": 147
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 317,
-    "h": 147
-   },
-   "sourceSize": {
-    "w": 317,
     "h": 147
    },
    "anchor": {
